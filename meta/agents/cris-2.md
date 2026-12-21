@@ -1,11 +1,11 @@
 # cris-2
 Agent: cris-2
 Started: 1797831658
-Events: 1
-Events-Since-Checkpoint: 1
+Events: 2
+Events-Since-Checkpoint: 2
 Checkpoints: 0
 Sessions: 1
 Last-Checkpoint: 0
 Human: crisMmolina
 Last-Session: cris-2-1797831658
-Updated: 1797831658
+Updated: 1797831671
