@@ -1,0 +1,5 @@
+# Lessons (uak learn)
+
+Append-only. Format: - N | epoch | agent | task | paths | text. `uak recall` and `uak next` show the ones for your paths.
+
+- 1 | 1797832060 | alexis-1 | QRX-001 | pyproject.toml,uv.lock,.python-version,app/__init__.py,app/main.py,app/config.py,app/db.py,app/routers/__init__.py,app/services/__init__.py,app/models/__init__.py,app/tests/__init__.py,app/tests/conftest.py,app/tests/test_health.py,alembic.ini,migrations/env.py,migrations/script.py.mako,docker-compose.yml,Dockerfile,render.yaml,.env.example,web/package.json,web/package-lock.json,web/vite.config.ts,web/index.html,web/tsconfig.json,web/tsconfig.app.json,web/tsconfig.node.json,web/eslint.config.js,web/src/main.tsx,web/src/App.tsx,web/src/index.css,web/src/lib/api.ts,web/src/vite-env.d.ts,.github/workflows/ci.yml,.uak/bin/smoke-project,.uak/bin/.smoke-project.provenance,docs/adr/0001-stack.md,docs/runbook.md,README.md | app/routers se montan solos y SIN autenticación; xhtml2pdf descarga URLs y file:// (usar link_callback antes de generar PDF)
