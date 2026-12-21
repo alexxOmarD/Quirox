@@ -221,3 +221,40 @@ def test_una_nota_firmada_no_se_edita(engine, db):
     for sql in ("UPDATE consultas SET plan = 'otro' WHERE id = :id",
                 "DELETE FROM consultas WHERE id = :id"):  # fmt: skip
         falla_con(db, "23001", lambda sql=sql: db.execute(text(sql), {"id": nota}))
+
+
+def test_una_propuesta_de_ia_no_se_reescribe(engine, db):
+    datos = consultorio_con_paciente(db)
+    propuesta = insertar(
+        db, "solicitudes_ia", consultorio_id=datos["consultorio"], funcion="dictado_nota",
+        usuario_id=datos["medico"], recurso_tipo="consulta", recurso_id=uuid.uuid4(),
+        proveedor="fake", modelo="fake", version_instrucciones="1", estado_tecnico="ok",
+        entrada_sha256="x",
+    )  # fmt: skip
+
+    def cambiar(asignacion: str):
+        db.execute(
+            text(f"UPDATE solicitudes_ia SET {asignacion} WHERE id = :id"), {"id": propuesta}
+        )
+
+    falla_con(db, "23001", lambda: cambiar("entrada_sha256 = 'otro'"))
+    cambiar("resultado = 'aceptada'")
+    falla_con(db, "23001", lambda: cambiar("resultado = 'descartada'"))
+
+
+def test_la_aplicacion_no_fecha_ni_reescribe_lo_asentado(engine, db):
+    def puede(tabla: str, columna: str, permiso: str) -> bool:
+        return db.execute(
+            text("SELECT has_column_privilege('quirox_app', :t, :c, :p)"),
+            {"t": tabla, "c": columna, "p": permiso},
+        ).scalar_one()
+
+    for tabla, columna in (("consentimientos", "secuencia"), ("consentimientos", "registrado_en"),
+                           ("avisos_privacidad", "vigente_desde"), ("pagos", "recibido_en"),
+                           ("bitacora", "creada_en")):  # fmt: skip
+        assert not puede(tabla, columna, "INSERT"), f"{tabla}.{columna}"
+    for tabla, columna in (("archivos", "sha256"), ("archivos", "clave_almacen"),
+                           ("recetas", "copia_paciente"), ("receta_medicamentos", "dosis")):  # fmt: skip
+        assert not puede(tabla, columna, "UPDATE"), f"{tabla}.{columna}"
+    assert puede("recetas", "estado", "UPDATE")
+    assert puede("archivos", "escaneo", "UPDATE")

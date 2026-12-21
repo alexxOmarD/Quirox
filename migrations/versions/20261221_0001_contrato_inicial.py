@@ -23,13 +23,16 @@ SIN_RLS = ("intentos_login",)
 SOLO_AGREGAR = (
     "intentos_login", "cargos", "lineas_cargo", "pagos", "aplicaciones", "llaves_idempotencia",
     "cajas_aperturas", "cortes", "cortes_formas", "tramite_historial", "bitacora", "eventos",
-    "adendas", "avisos_privacidad", "consentimientos",
+    "adendas", "avisos_privacidad", "consentimientos", "receta_medicamentos", "recetas", "solicitudes_ia",
 )  # fmt: skip
 MUTABLES = (
     "usuarios", "sesiones", "invitaciones", "ligas_documentos", "sedes", "solicitudes",
-    "pacientes", "polizas", "perfiles_fiscales", "citas", "casos", "consultas", "recetas",
-    "receta_medicamentos", "recetas_frecuentes", "archivos", "documentos", "audios_dictado",
-    "solicitudes_ia", "facturas", "notas_internas", "pendientes", "contadores", "tramites",
+    "pacientes", "polizas", "perfiles_fiscales", "citas", "casos", "consultas", "recetas_frecuentes", "archivos", "documentos", "audios_dictado", "facturas", "notas_internas", "pendientes", "contadores", "tramites",
+)  # fmt: skip
+# Las pone la base: la aplicación no puede fecharlas ni ordenarlas a mano.
+DEL_SERVIDOR = (
+    "secuencia", "creado_en", "creada_en", "recibido_en", "cerrado_en", "abierta_en", "en",
+    "registrado_en", "vigente_desde", "emitida_en",
 )  # fmt: skip
 CONTEXTO = "NULLIF(current_setting('app.consultorio_id', true), '')::uuid"
 
@@ -67,14 +70,52 @@ FUNCIONES = {
             RAISE EXCEPTION 'consentimientos es de solo agregar' USING ERRCODE = '23001';
         END
     """,
+    # La propuesta no cambia; el resultado se completa una sola vez (spec 002).
+    "proteger_propuesta_ia": """
+        DECLARE
+            resultado_cols text[] := ARRAY[
+                'resultado', 'resultado_por_campo', 'resuelta_en', 'resuelta_por',
+                'cerrada_por_solicitud_id'
+            ];
+            columna text;
+        BEGIN
+            IF TG_OP = 'UPDATE' AND to_jsonb(NEW) - resultado_cols = to_jsonb(OLD) - resultado_cols
+            THEN
+                FOREACH columna IN ARRAY resultado_cols LOOP
+                    IF to_jsonb(OLD) -> columna <> 'null'::jsonb
+                       AND to_jsonb(NEW) -> columna IS DISTINCT FROM to_jsonb(OLD) -> columna THEN
+                        RAISE EXCEPTION 'la propuesta ya fue resuelta' USING ERRCODE = '23001';
+                    END IF;
+                END LOOP;
+                RETURN NEW;
+            END IF;
+            RAISE EXCEPTION 'solicitudes_ia es de solo agregar' USING ERRCODE = '23001';
+        END
+    """,
+    # Una receta emitida solo se puede cancelar, con fecha y motivo.
+    "proteger_receta": """
+        DECLARE
+            cancelacion text[] := ARRAY['estado', 'cancelada_en', 'motivo_cancelacion'];
+        BEGIN
+            IF TG_OP = 'UPDATE' AND OLD.estado = 'emitida' AND NEW.estado = 'cancelada'
+               AND NEW.cancelada_en IS NOT NULL AND btrim(NEW.motivo_cancelacion) <> ''
+               AND to_jsonb(NEW) - cancelacion = to_jsonb(OLD) - cancelacion THEN
+                RETURN NEW;
+            END IF;
+            RAISE EXCEPTION 'una receta emitida solo se cancela' USING ERRCODE = '23001';
+        END
+    """,
 }
 DISPARADORES = (
+    ("recetas", "BEFORE UPDATE OR DELETE", "proteger_receta"),
+    ("receta_medicamentos", "BEFORE UPDATE OR DELETE", "rechazar_cambio"),
     ("consultas", "BEFORE UPDATE OR DELETE", "proteger_nota_firmada"),
     ("adendas", "BEFORE INSERT", "exigir_nota_firmada"),
     ("adendas", "BEFORE UPDATE OR DELETE", "rechazar_cambio"),
     ("avisos_privacidad", "BEFORE UPDATE OR DELETE", "rechazar_cambio"),
     ("consentimientos", "BEFORE UPDATE OR DELETE", "proteger_consentimiento"),
     ("bitacora", "BEFORE UPDATE OR DELETE", "rechazar_cambio"),
+    ("solicitudes_ia", "BEFORE UPDATE OR DELETE", "proteger_propuesta_ia"),
 )
 
 
@@ -115,10 +156,35 @@ def asegurar() -> None:
         )
     op.execute("GRANT USAGE ON SCHEMA public TO quirox_app, quirox_auth")
     op.execute("GRANT SELECT, UPDATE ON consultorios TO quirox_app")
-    op.execute(f"GRANT SELECT, INSERT ON {', '.join(SOLO_AGREGAR)} TO quirox_app")
-    op.execute(f"GRANT SELECT, INSERT, UPDATE ON {', '.join(MUTABLES)} TO quirox_app")
+    op.execute(f"GRANT SELECT ON {', '.join(SOLO_AGREGAR)} TO quirox_app")
+    for tabla in SOLO_AGREGAR:
+        # `intentos_login` conserva `creado_en` para que el límite se pruebe con un reloj falso.
+        vetadas = () if tabla in SIN_RLS else DEL_SERVIDOR
+        lista = ", ".join(f"'{c}'" for c in vetadas) or "''"
+        op.execute(
+            f"""
+            DO $$ BEGIN
+                EXECUTE format('GRANT INSERT (%s) ON {tabla} TO quirox_app', (
+                    SELECT string_agg(quote_ident(column_name), ', ')
+                    FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = '{tabla}'
+                      AND column_name NOT IN ({lista})
+                ));
+            END $$
+            """
+        )
+    op.execute(f"GRANT SELECT, INSERT ON {', '.join(MUTABLES)} TO quirox_app")
+    completas = [t for t in MUTABLES if t != "archivos"]
+    op.execute(f"GRANT UPDATE ON {', '.join(completas)} TO quirox_app")
+    # El hash y la clave de un archivo recibido no se reescriben.
+    op.execute("GRANT UPDATE (escaneo, escaneado_en, borrado_en) ON archivos TO quirox_app")
+    op.execute("GRANT UPDATE (estado, cancelada_en, motivo_cancelacion) ON recetas TO quirox_app")
     op.execute("GRANT UPDATE (paciente_id) ON consentimientos TO quirox_app")
     op.execute("GRANT DELETE ON recetas_frecuentes TO quirox_app")
+    op.execute(
+        "GRANT UPDATE (resultado, resultado_por_campo, resuelta_en, resuelta_por, "
+        "cerrada_por_solicitud_id) ON solicitudes_ia TO quirox_app"
+    )
 
 
 def upgrade() -> None:
@@ -779,7 +845,12 @@ def upgrade() -> None:
         sa.UniqueConstraint(
             "consultorio_id", "id", name=op.f("uq_cortes_formas_consultorio_id_id")
         ),
-        sa.UniqueConstraint("corte_id", "forma", name=op.f("uq_cortes_formas_corte_id_forma")),
+        sa.UniqueConstraint(
+            "consultorio_id",
+            "corte_id",
+            "forma",
+            name=op.f("uq_cortes_formas_consultorio_id_corte_id_forma"),
+        ),
     )
     op.create_table(
         "documentos",
@@ -929,7 +1000,9 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_lineas_cargo")),
         sa.UniqueConstraint("consultorio_id", "id", name=op.f("uq_lineas_cargo_consultorio_id_id")),
-        sa.UniqueConstraint("revierte_id", name=op.f("uq_lineas_cargo_revierte_id")),
+        sa.UniqueConstraint(
+            "consultorio_id", "revierte_id", name=op.f("uq_lineas_cargo_consultorio_id_revierte_id")
+        ),
     )
     op.create_table(
         "pendientes",
@@ -1006,7 +1079,10 @@ def upgrade() -> None:
             name=op.f("ck_tramites_modalidad"),
         ),
         sa.CheckConstraint(
-            "autorizado_centavos >= 0 AND deducible_centavos >= 0 AND coaseguro_pb >= 0 AND coaseguro_tope_centavos >= 0 AND coaseguro_centavos >= 0 AND aseguradora_paga_centavos >= 0 AND paciente_paga_centavos >= 0",
+            "coaseguro_pb BETWEEN 0 AND 10000", name=op.f("ck_tramites_coaseguro_pb_rango")
+        ),
+        sa.CheckConstraint(
+            "autorizado_centavos >= 0 AND deducible_centavos >= 0 AND coaseguro_tope_centavos >= 0 AND coaseguro_centavos >= 0 AND aseguradora_paga_centavos >= 0 AND paciente_paga_centavos >= 0",
             name=op.f("ck_tramites_montos"),
         ),
         sa.ForeignKeyConstraint(
@@ -1101,7 +1177,9 @@ def upgrade() -> None:
         sa.UniqueConstraint(
             "consultorio_id", "id", name=op.f("uq_consentimientos_consultorio_id_id")
         ),
-        sa.UniqueConstraint("liga_id", name=op.f("uq_consentimientos_liga_id")),
+        sa.UniqueConstraint(
+            "consultorio_id", "liga_id", name=op.f("uq_consentimientos_consultorio_id_liga_id")
+        ),
     )
     op.create_table(
         "consultas",
@@ -1222,7 +1300,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["consultorio_id"], ["consultorios.id"], name=op.f("fk_pagos_")),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_pagos")),
         sa.UniqueConstraint("consultorio_id", "id", name=op.f("uq_pagos_consultorio_id_id")),
-        sa.UniqueConstraint("revierte_id", name=op.f("uq_pagos_revierte_id")),
+        sa.UniqueConstraint(
+            "consultorio_id", "revierte_id", name=op.f("uq_pagos_consultorio_id_revierte_id")
+        ),
     )
     op.create_index(
         op.f("ix_pagos_consultorio_id_fecha_caja_forma"),
@@ -1367,7 +1447,9 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_aplicaciones")),
         sa.UniqueConstraint("consultorio_id", "id", name=op.f("uq_aplicaciones_consultorio_id_id")),
-        sa.UniqueConstraint("revierte_id", name=op.f("uq_aplicaciones_revierte_id")),
+        sa.UniqueConstraint(
+            "consultorio_id", "revierte_id", name=op.f("uq_aplicaciones_consultorio_id_revierte_id")
+        ),
     )
     op.create_index(op.f("ix_aplicaciones_linea_id"), "aplicaciones", ["linea_id"], unique=False)
     op.create_index(op.f("ix_aplicaciones_pago_id"), "aplicaciones", ["pago_id"], unique=False)
@@ -1480,7 +1562,10 @@ def upgrade() -> None:
             "consultorio_id", "id", name=op.f("uq_receta_medicamentos_consultorio_id_id")
         ),
         sa.UniqueConstraint(
-            "receta_id", "orden", name=op.f("uq_receta_medicamentos_receta_id_orden")
+            "consultorio_id",
+            "receta_id",
+            "orden",
+            name=op.f("uq_receta_medicamentos_consultorio_id_receta_id_orden"),
         ),
     )
     # ### end Alembic commands ###

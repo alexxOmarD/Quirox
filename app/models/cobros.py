@@ -46,7 +46,7 @@ class LineaCargo(DeConsultorio):
         fk("cargo_id", "cargos"),
         fk("revierte_id", "lineas_cargo"),
         fk("creada_por", "usuarios"),
-        UniqueConstraint("revierte_id"),
+        UniqueConstraint("consultorio_id", "revierte_id"),
         valores("responsable", *PAGADORES),
         valores("componente", *COMPONENTES),
         check("precio", "precio_centavos >= 0"),
@@ -78,7 +78,7 @@ class Pago(DeConsultorio):
         fk("comprobante_documento_id", "documentos"),
         fk("recibido_por", "usuarios"),
         fk("revierte_id", "pagos"),
-        UniqueConstraint("revierte_id"),
+        UniqueConstraint("consultorio_id", "revierte_id"),
         valores("pagador", *PAGADORES),
         valores("forma", *FORMAS_PAGO),
         check(
@@ -111,7 +111,7 @@ class Aplicacion(DeConsultorio):
         fk("linea_id", "lineas_cargo"),
         fk("revierte_id", "aplicaciones"),
         fk("creada_por", "usuarios"),
-        UniqueConstraint("revierte_id"),
+        UniqueConstraint("consultorio_id", "revierte_id"),
         check(
             "signo",
             "monto_centavos <> 0 AND (monto_centavos > 0 OR revierte_id IS NOT NULL)",
@@ -172,7 +172,7 @@ class CorteForma(DeConsultorio):
     __tablename__ = "cortes_formas"
     __table_args__ = tabla(
         fk("corte_id", "cortes"),
-        UniqueConstraint("corte_id", "forma"),
+        UniqueConstraint("consultorio_id", "corte_id", "forma"),
         valores("forma", *FORMAS_PAGO),
         check("contado", "contado_centavos >= 0"),
         check("diferencia", "diferencia_centavos = contado_centavos - esperado_centavos"),
@@ -195,9 +195,10 @@ class Tramite(DeConsultorio):
         valores("modalidad", *MODALIDADES),
         valores("estado", *TRAMITE_ESTADOS),
         valores("coaseguro_modo", "monto", "pb"),
+        check("coaseguro_pb_rango", "coaseguro_pb BETWEEN 0 AND 10000"),
         check(
             "montos",
-            "autorizado_centavos >= 0 AND deducible_centavos >= 0 AND coaseguro_pb >= 0 AND "
+            "autorizado_centavos >= 0 AND deducible_centavos >= 0 AND "
             "coaseguro_tope_centavos >= 0 AND coaseguro_centavos >= 0 AND "
             "aseguradora_paga_centavos >= 0 AND paciente_paga_centavos >= 0",
         ),

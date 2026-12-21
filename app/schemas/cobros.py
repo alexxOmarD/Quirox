@@ -83,7 +83,8 @@ class PagoLeer(Salida):
 
 
 class CajaAbrir(Entrada):
-    fecha: date
+    """La fecha la pone el servidor."""
+
     fondo_centavos: Centavos
 
 

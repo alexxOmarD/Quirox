@@ -120,7 +120,7 @@ export interface PagoLeer {
   id: Id; paciente_id: Id; pagador: Pagador; forma: FormaPago; monto_centavos: number;
   referencia: string | null; fecha_caja: Fecha; recibido_por: Id; revierte_id: Id | null;
 }
-export interface CajaAbrir { fecha: Fecha; fondo_centavos: number }
+export interface CajaAbrir { fondo_centavos: number }
 export interface CorteCrear {
   fecha: Fecha; contado: { forma: FormaPago; contado_centavos: number }[]; nota?: string | null;
 }

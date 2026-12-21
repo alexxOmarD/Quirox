@@ -107,7 +107,7 @@ class RecetaMedicamento(DeConsultorio):
     __tablename__ = "receta_medicamentos"
     __table_args__ = tabla(
         fk("receta_id", "recetas"),
-        UniqueConstraint("receta_id", "orden"),
+        UniqueConstraint("consultorio_id", "receta_id", "orden"),
         *[check(c, f"btrim({c}) <> ''") for c in MEDICAMENTO_CAMPOS],
     )
 
@@ -203,6 +203,7 @@ class AvisoPrivacidad(DeConsultorio):
 class Consentimiento(DeConsultorio):
     __tablename__ = "consentimientos"
     __table_args__ = tabla(
+        UniqueConstraint("consultorio_id", "liga_id"),
         fk("paciente_id", "pacientes"),
         fk("solicitud_id", "solicitudes"),
         fk("aviso_id", "avisos_privacidad"),
@@ -222,7 +223,7 @@ class Consentimiento(DeConsultorio):
     aviso_id: Mapped[uuid.UUID | None]
     decisiones: Mapped[dict] = mapped_column(JSONB)
     medio: Mapped[str]
-    liga_id: Mapped[uuid.UUID | None] = mapped_column(unique=True)
+    liga_id: Mapped[uuid.UUID | None]
     evidencia_documento_id: Mapped[uuid.UUID | None]
     registrado_en: Mapped[datetime] = ahora()
     registrado_por: Mapped[uuid.UUID | None]
