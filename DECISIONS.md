@@ -25,3 +25,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797877679 | QRX-002 | recorded INTEGRATED without a review by alexis | Why: PR mezclado por una persona; aprobado antes por otro agente en claims
 - 1797877697 | QRX-003 | recorded INTEGRATED without a review by alexis | Why: PR mezclado por una persona; aprobado antes por otro agente en claims
 - 1797877703 | QRX-004 | recorded INTEGRATED without a review by alexis | Why: PR mezclado por una persona; aprobado antes por otro agente en claims
+- 1797882334 | QRX-007 | RLS y permisos en la migración; funciones previas a la sesión quedan para QRX-009 | Why: sus firmas las define el login
