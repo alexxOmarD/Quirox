@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797840357
+Updated: 1797840361
 AVAILABLE: (27; last 12) ... QRX-020 QRX-021 QRX-022 QRX-023 QRX-024 QRX-025 QRX-026 QRX-027 QRX-028 QRX-029 QRX-030 QRX-031 
 CLAIMED: -
 BLOCKED: -
@@ -12,16 +12,16 @@ CANCELLED: -
 Claims (first 24; status --task ID shows detail):
 QRX-001 | REVIEW | alexis-1 | until 1797918591
 QRX-002 | REVIEW | alexis-2 | until 1797919679
-QRX-003 | REVIEW | cris-1 | until 1797926752
+QRX-003 | REVIEW | cris-1 | until 1797926761
 QRX-004 | REVIEW | cris-2 | until 1797918872
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797832472 | QRX-004 | regla de vigencia: solo líneas y pagos vigentes reciben o dan aplicaciones; agregados siguen siendo sumas sin filtro | Why: sin ella un depósito caía en
 - 1797833224 | deadline decision/QRX-001-1797832057/1797832957 | BLOCKED_OTHER_TASK | Option: Conservar .dockerignore (fuera de Paths) y que un humano lo acepte al integrar; Why: l
 - 1797833224 | deadline decision/QRX-001-1797832188/1797833088 | BLOCKED_OTHER_TASK | Option: Tocar la región product-checks de .github/workflows/uak.yml (PostgreSQL para el smoke
 - 1797833279 | QRX-002 | tres cambios a permisos.md aceptados con cris-1 | Why: spec 002 E6/P3/U1 los necesitan
 - 1797840279 | deadline abandoned/QRX-003.rejected/1797833373 | ABANDONED | QRX-003 abandoned: owner cris-1 not seen for 117 min; Claim kept, nothing released.
+- 1797840361 | QRX-003 | consentimiento como libro de solo agregar; último registro por finalidad manda; revocar por paciente | Why: revocar B revivía A y los datos volvían a sa
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

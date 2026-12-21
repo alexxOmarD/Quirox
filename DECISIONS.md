@@ -20,3 +20,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797833224 | deadline decision/QRX-001-1797832188/1797833088 | BLOCKED_OTHER_TASK | Option: Tocar la región product-checks de .github/workflows/uak.yml (PostgreSQL para el smoke); Why: el check gates fallaba sin base; OWNERS asigna .github/workflows/ a QRX-001; solo agrega un servicio; no money, accounts, publishing or scope expansion.
 - 1797833279 | QRX-002 | tres cambios a permisos.md aceptados con cris-1 | Why: spec 002 E6/P3/U1 los necesitan
 - 1797840279 | deadline abandoned/QRX-003.rejected/1797833373 | ABANDONED | QRX-003 abandoned: owner cris-1 not seen for 117 min; Claim kept, nothing released.
+- 1797840361 | QRX-003 | consentimiento como libro de solo agregar; último registro por finalidad manda; revocar por paciente | Why: revocar B revivía A y los datos volvían a salir al proveedor
