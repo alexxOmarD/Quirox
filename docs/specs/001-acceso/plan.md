@@ -8,7 +8,7 @@ La aplicación autenticada tiene un solo origen: FastAPI sirve la API y `web/dis
 3. **Permisos** en `app/services/permisos.py`, con la tabla de `permisos.md`; cada endpoint declara `requiere(recurso, accion)`. Sin declaración ni lista pública, el test de arquitectura falla.
 4. **Aislamiento** en dos capas: filtro `consultorio_id` en servicios y Row Level Security en PostgreSQL (ADR 0003). Solo filtrar en servicios se descartó porque un `WHERE` olvidado filtra datos.
 
-**Endpoints públicos (lista cerrada):** `GET /api/health`, `GET /api/ready`, `POST /api/auth/login`, `POST /api/invitaciones/aceptar`, `POST /api/ligas/{token}/documentos`, `POST /api/solicitudes`, los archivos estáticos de la web.
+**Endpoints públicos (lista cerrada):** `GET /api/health`, `GET /api/ready`, `POST /api/auth/login`, `POST /api/invitaciones/aceptar`, `GET /api/ligas/{token}`, `POST /api/ligas/{token}/documentos`, `POST /api/solicitudes`, los archivos estáticos de la web.
 
 **Alta inicial:** un comando del operador crea el consultorio y su primer médico, con la contraseña leída de la terminal (nunca en argumentos ni en el repo).
 
@@ -40,6 +40,7 @@ Además: roles de base `quirox_owner` (migra), `quirox_app` (la aplicación) y `
 | `GET /api/usuarios` · `POST /api/usuarios/{id}/desactivar` | — | 200 / 204 |
 | `POST /api/usuarios/{id}/rol` | rol | 204 · 403 · 409 |
 | `POST /api/ligas` · `DELETE /api/ligas/{id}` | paciente_id | 201 con la liga (una sola vez) / 204 |
+| `GET /api/ligas/{token}` | — | 200 `{aviso, finalidades, tipos_permitidos}` sin datos del paciente · 410 |
 | `POST /api/ligas/{token}/documentos` | archivo (spec 002) | 201 · 410 |
 
 La liga de invitación lleva el token en el fragmento (`/invitacion#token`), que el navegador no envía al servidor. La ruta de subida conserva el token en la URL porque así lo fija `IDEA.md` §4; la liga que recibe el paciente también usa fragmento.
@@ -84,7 +85,7 @@ Sin proveedor externo: sesiones y límites viven en el mismo PostgreSQL. El corr
 Ya existen en `.uak/TASKS.md`: QRX-007 (tablas y roles de arriba) → QRX-009 (login, permisos, RLS) → QRX-019 (liga del paciente) y QRX-030 (2FA); QRX-010 y QRX-011 consumen el contrato.
 
 Huecos del backlog, para un PR `plan:` aparte:
-- QRX-009 no menciona invitaciones ni desactivar usuarios (criterios I1–I6) ni la pantalla de aceptar invitación.
+- QRX-009 no menciona invitaciones ni desactivar usuarios (criterios I1–I8) ni la pantalla de aceptar invitación.
 - `/api/ready` (C4) y el `SET LOCAL` por transacción tocan `app/routers/`, su test y `app/db.py`, que son de QRX-001: QRX-009 los pide al dueño o el PR `plan:` los reasigna.
 - QRX-010 debe cumplir el aislamiento de `NOTIFY` y QRX-003 la regla de archivos subidos.
 - QRX-007 debe incluir `sesiones`, `invitaciones`, `intentos_login`, los roles de base y las políticas RLS.

@@ -26,12 +26,19 @@ Origen de la fila: **IDEA** = se desprende de `IDEA.md` §2/§4 o de un criterio
 | Cargo / Pago | L C | L C E | — | IDEA paso 6 (A registra); M: propuesta |
 | Caja / Corte | L | L C E | — | IDEA paso 6 (A); lectura de M: propuesta |
 | NotaInterna / Pendiente | L C E | L C E | — | Propuesta |
-| Bitácora / SolicitudIA | L | — | — | Propuesta. Nadie edita ni borra (QRX-011) |
+| Bitácora / SolicitudIA: leer la auditoría (4) | L | — | — | Propuesta. Nadie edita ni borra (QRX-011) |
+| Consentimiento | L C E (5) | L C E (5) | C (6) | Spec 002 P3, P6, U2b: propuesta |
+| Aviso de privacidad (texto vigente) | L | L | L (7) | Spec 002 U1: propuesta. Editarlo es «Consultorio (datos)» |
 
 1. El formulario web público crea una Solicitud **sin** sesión ni liga (`IDEA.md` §4 paso 1). No puede leer nada.
 2. El paciente solo sube archivos (fila Documento); los campos extraídos los confirma la asistente.
 
 3. Nadie se desactiva ni se quita el rol a sí mismo, y siempre queda al menos un médico activo.
+
+4. La fila cubre solo leer la auditoría. Crear y resolver una propuesta de IA se autoriza con el permiso de editar el recurso de destino (spec 002, E10).
+5. «E» es solo revocar: un consentimiento no se reescribe.
+6. El paciente crea el suyo al subir con la liga; no lee ninguno.
+7. Es la única lectura del consultorio que permite la liga, junto con los tipos permitidos (spec 001, L7); no es dato del expediente.
 
 Una nota firmada no se edita con ningún rol: solo recibe adendas.
 
