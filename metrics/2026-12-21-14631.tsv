@@ -1,4 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797831052	next	-	0	-	7000	alexis-0	claude-code
 1797831146	status	-	0	-	1000	alexis-0	claude-code
 1797831175	hook-digest	-	0	-	1000	-	claude-code
@@ -26,3 +27,36 @@
 1797831666	deploy	-	0	-	0	alexis-1	claude-code
 1797831597	init-smoke	-	0	-	8000	alexis-1	claude-code
 1797831640	inbox	-	0	-	1000	alexis-1	claude-code
+1797831664	msg	-	0	-	5000	alexis-1	claude-code
+1797831676	inbox	-	0	-	13000	alexis-1	claude-code
+1797831699	msg	-	0	-	3000	alexis-1	claude-code
+1797831709	msg	-	0	-	3000	alexis-2	claude-code
+1797831712	msg	-	0	-	3000	alexis-2	claude-code
+1797831727	done	QRX-002	0	-	5000	alexis-2	claude-code
+1797831734	checkpoint	QRX-002	0	-	3000	alexis-2	claude-code
+1797831779	status	-	0	-	3000	alexis-0	claude-code
+1797832030	msg	-	0	-	1000	alexis-1	claude-code
+1797832046	done	QRX-001	0	-	7000	alexis-1	claude-code
+1797832057	decision	QRX-001	0	-	3000	alexis-1	claude-code
+1797832060	learn	-	0	-	4000	alexis-1	claude-code
+1797832064	checkpoint	QRX-001	0	-	4000	alexis-1	claude-code
+1797832078	init-smoke	-	0	-	2000	alexis-1	claude-code
+1797832107	status	-	0	-	1000	alexis-0	claude-code
+1797832113	status	QRX-003	0	-	1000	alexis-0	claude-code
+1797832129	review	QRX-004	0	-	4000	alexis-2	claude-code
+1797832133	status	QRX-004	0	-	0	alexis-2	claude-code
+1797832134	inbox	-	0	-	1000	alexis-2	claude-code
+1797832145	status	QRX-004	0	-	1000	alexis-2	claude-code
+1797832182	done	QRX-001	0	-	6000	alexis-1	claude-code
+1797832188	decision	QRX-001	0	-	3000	alexis-1	claude-code
+1797832191	checkpoint	QRX-001	0	-	3000	alexis-1	claude-code
+1797832294
+1797832194	status	QRX-001	1	-	1000	alexis-1	claude-code
+1797832214	review	QRX-003	0	-	4000	alexis-1	claude-code
+1797832226	status	QRX-003	0	-	0	-	claude-code
+1797832227	status	QRX-002	0	-	0	-	claude-code
+1797832243	status	QRX-003	0	-	1000	-	claude-code
+1797832267	review	QRX-004	0	-	5000	alexis-2	claude-code
+1797832279	status	QRX-004	0	-	3000	alexis-2	claude-code
+1797832283	status	QRX-003	0	-	0	alexis-2	claude-code
+1797832284	review	QRX-003	0	-	9000	alexis-1	claude-code
