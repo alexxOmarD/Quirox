@@ -1,12 +1,12 @@
 # worklog/WL-1797831198-alexis-2-QRX-002-hack.QEuZvf.md · QRX-002
 
 ## Live summary
-- Done: spec 001, plan STRIDE, permisos, ADR 0002/0003; PR #1 en REVIEW
+- Done: Verify de QRX-002 exit 0; smoke --affected exit 0
 - Decision: sesión opaca en cookie; filtro en servicios + RLS; argon2id
 - Why: revocación inmediata y aislamiento en la base
 - Failing: ninguno
 - Commands: Verify de QRX-002; smoke --affected
-- Next: Wait for review of SHA c799429; PR plan: para huecos del backlog (plan.md §Tasks)
+- Next: Another agent reviews https://github.com/alexxOmarD/Quirox/pull/1; run .uak/bin/smoke
 
 ## History
 - 1797831198 | CLAIMED | alexis-2 | claim; next: copiar plantillas de spec a docs/specs/001-acceso/ y redactar spec.md EARS | Harness: claude-code | Model: claude-sonnet-5-5
@@ -14,3 +14,4 @@
 - 1797831727 | REVIEW | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/1; evidence: test -s spec.md && test -s plan.md && grep -q STRIDE plan.md exit 0; smoke --affected exit 0; EARS, STRIDE, matriz, ADR 0002/0003; security-reviewer sin HIGH, MEDIUM aplicados en c799429; reviewer: - | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797831734 | REVIEW | alexis-2 | checkpoint; next: Wait for review of SHA c799429; PR plan: para huecos del backlog (plan.md §Tasks) | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797831930 | REVIEW | cris-1 | review; approve; SHA c799429ae10304742552c14c9c2150174fcee90b; reviewer cris-1 (checks green) | Harness: unknown | Model: unknown
+- 1797833266 | REVIEW | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/1; evidence: Verify de QRX-002 exit 0; smoke --affected exit 0; reviewer: - | Harness: claude-code | Model: claude-sonnet-5-5
