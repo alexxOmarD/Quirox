@@ -1,6 +1,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797831052	next	-	0	-	7000	alexis-0	claude-code
 1797831146	status	-	0	-	1000	alexis-0	claude-code
 1797831175	hook-digest	-	0	-	1000	-	claude-code
@@ -90,3 +91,26 @@
 1797833392	review	QRX-004	0	-	11000	alexis-2	claude-code
 1797833403	status	QRX-004	0	-	0	alexis-2	claude-code
 1797833411	status	-	0	-	1000	alexis-0	claude-code
+1797876723	hook-digest	-	0	-	2000	-	claude-code
+1797876759	next	-	0	-	5000	alexis-2	claude-code
+1797876764	inbox	-	0	-	1000	alexis-2	claude-code
+1797876765	status	-	0	-	1000	alexis-2	claude-code
+1797876771	review	QRX-003	0	-	6000	alexis-2	claude-code
+1797876777	status	QRX-003	0	-	0	alexis-2	claude-code
+1797876784	status	QRX-003	0	-	0	alexis-2	claude-code
+1797876784	inbox	-	0	-	2000	alexis-2	claude-code
+1797876828	status	QRX-003	0	-	1000	alexis-2	claude-code
+1797876841	review	QRX-003	0	-	6000	alexis-2	claude-code
+1797876853	msg	-	0	-	4000	alexis-2	claude-code
+1797876857	inbox	-	0	-	5000	alexis-2	claude-code
+1797876862	status	QRX-003	0	-	0	alexis-2	claude-code
+1797877662
+1797876862	next	-	1	-	1000	alexis-2	claude-code
+1797877359	hook-digest	-	0	-	1000	-	claude-code
+1797877377	status	-	0	-	1000	alexis-2	claude-code
+1797877563	done	QRX-002	3	conflict	4000	alexis-2	claude-code
+1797877567	integrate	QRX-001	3	conflict	8000	alexis-2	claude-code
+1797877575	integrate	QRX-003	3	conflict	16000	alexis-2	claude-code
+1797877591	integrate	QRX-004	3	conflict	6000	alexis-2	claude-code
+1797877597	status	-	0	-	2000	alexis-2	claude-code
+1797877642	status	-	0	-	2000	-	claude-code
