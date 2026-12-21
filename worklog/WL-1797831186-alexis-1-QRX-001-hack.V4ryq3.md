@@ -6,7 +6,7 @@
 - Why: gates sin base
 - Failing: docker compose sin probar (no hay Docker)
 - Commands: gh pr checks 4
-- Next: Wait for review of SHA b5afa64
+- Next: Integrated in main: da1f8ed4a3a702c923daf14aee41c95c07d6b7fc (recorded by alexis)
 
 ## History
 - 1797831186 | CLAIMED | alexis-1 | claim; next: seguir STACK.md fastapi-react; tests rojos de app/tests/test_health.py | Harness: unknown | Model: unknown
@@ -20,3 +20,4 @@
 - 1797832188 | REVIEW | alexis-1 | pending decision QRX-001-1797832188; option: Tocar la región product-checks de .github/workflows/uak.yml (PostgreSQL para el smoke); Why: el check gates fallaba sin base; OWNERS asigna .github/workflows/ a QRX-001; solo agrega un servicio | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797832191 | REVIEW | alexis-1 | checkpoint; next: Wait for review of SHA b5afa64 | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797833340 | REVIEW | cris-rev | review; approve; SHA b5afa6410134ad9eaefcb562dd8e8dfeeeb54099; reviewer cris-rev (checks green) | Harness: devin | Model: claude-fable-5.2
+- 1797877673 | INTEGRATED | alexis | integrate; recorded by alexis; PR https://github.com/alexxOmarD/Quirox/pull/4; merged da1f8ed4a3a702c923daf14aee41c95c07d6b7fc; proof ancestry; outside the gate, approval cris-rev@b5afa64; unreviewed | Harness: claude-code | Model: unknown
