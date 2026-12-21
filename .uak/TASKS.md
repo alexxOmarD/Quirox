@@ -168,17 +168,20 @@ Supuestos del plan:
 - **Rubric / Spec:** `docs/specs/001-acceso/`
 - **Depends on:** QRX-001, QRX-002, QRX-007
 - **Uses contract:** QRX-008
-- **Paths:** app/routers/auth.py, app/services/auth.py, app/services/permisos.py, app/deps.py, app/tests/test_auth.py, app/tests/test_aislamiento.py, web/src/features/login/
+- **Paths:** app/routers/auth.py, app/services/auth.py, app/services/permisos.py, app/deps.py, app/tests/test_auth.py, app/tests/test_aislamiento.py, web/src/features/login/, web/src/features/invitacion/, app/routers/usuarios.py, app/routers/invitaciones.py, app/services/usuarios.py, app/services/invitaciones.py, migrations/versions/, app/main.py, app/db.py, app/config.py, app/tests/test_health.py, .env.example, docs/runbook.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Login con correo y contraseña (hash argon2 o bcrypt), sesión en cookie `HttpOnly`, `Secure`, `SameSite=Lax`, logout que la invalida
   - Dependencias `usuario_actual` y `consultorio_actual` en `app/deps.py` que el resto de los routers usan
   - Un usuario de un consultorio nunca lee ni escribe datos de otro (filtro en servicios + RLS)
   - Permisos por rol según la matriz de la spec 001; límite de intentos de login
+  - Invitaciones de un solo uso, desactivar usuarios y cambiar su rol (criterios I1 a I8 y R5, R6 de la spec 001), con la pantalla para aceptar la invitación
+  - Migración propia: funciones `SECURITY DEFINER` para lo previo a la sesión y políticas `TO quirox_auth` (ADR 0003)
+  - La aplicación se conecta como `quirox_app` y las migraciones con el dueño de las tablas; `/api/ready` responde 503 si el rol evade RLS (criterio C4)
   - Revisión de `security-reviewer` sin hallazgos HIGH
   - Es una sola tarea porque sesión, permisos y aislamiento se prueban juntos: separarlos deja huecos de seguridad entre tareas
-- **Tests:** login_correcto_crea_sesion, login_con_contrasena_incorrecta_no_crea_sesion, usuario_no_ve_pacientes_de_otro_consultorio, asistente_no_puede_firmar_notas, demasiados_intentos_bloquean_temporalmente
-- **Verify:** `uv run pytest -q app/tests/test_auth.py app/tests/test_aislamiento.py`
+- **Tests:** login_correcto_crea_sesion, login_con_contrasena_incorrecta_no_crea_sesion, login_no_revela_si_el_correo_existe, demasiados_intentos_bloquean_temporalmente, limite_por_ip_frena_el_rociado_de_contrasenas, techo_por_cuenta_demora_sin_bloquear, contrasena_se_guarda_como_hash, bloqueo_de_una_ip_no_bloquea_otra, contrasena_corta_se_rechaza, sin_sesion_responde_401, logout_invalida_la_sesion, sesion_expirada_se_rechaza, desactivar_usuario_cierra_sus_sesiones, cambiar_contrasena_cierra_las_demas_sesiones, cambiar_contrasena_exige_la_actual, escritura_de_otro_origen_se_rechaza, usuario_tiene_un_rol_y_un_consultorio, asistente_no_puede_firmar_notas, permisos_por_rol_siguen_la_matriz, rol_y_consultorio_no_se_toman_del_cliente, todo_endpoint_declara_permiso, solo_el_autor_firma_su_nota, no_se_puede_quitar_el_ultimo_medico, medico_invita_usuario, asistente_no_puede_invitar, aceptar_invitacion_crea_usuario_en_el_consultorio, invitacion_vencida_o_usada_se_rechaza, invitacion_no_mueve_usuarios_entre_consultorios, usuario_desactivado_no_entra_y_conserva_registros, desactivar_revoca_sus_invitaciones, invitacion_solo_se_usa_una_vez, invitar_no_revela_correos_de_otro_consultorio, usuario_no_ve_pacientes_de_otro_consultorio, referencia_a_otro_consultorio_se_rechaza, rls_oculta_filas_sin_filtro_en_el_servicio, sin_consultorio_fijado_no_hay_filas, ready_falla_si_el_rol_de_la_base_evade_rls
+- **Verify:** `uv run pytest -q app/tests/test_auth.py app/tests/test_aislamiento.py app/tests/test_health.py`
 - **Next step:** escribir los tests de aislamiento con dos consultorios en `conftest`
 
 ## QRX-010 · Tiempo real: eventos por WebSocket con respaldo por sondeo
