@@ -6,6 +6,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797829172	start	-	1	-	5000	-	claude-code
 1797830388	start	-	1	-	7000	-	claude-code
 1797830388	start	-	1	-	7000	-	other
@@ -128,3 +129,21 @@
 1797835570	status	-	0	-	2000	cris-rev	devin
 1797835575	wait	-	4	-	541000	cris-rev	devin
 1797836115	status	-	0	-	2000	cris-rev	devin
+1797840275	status	-	0	-	7000	cris-1	other
+1797840282	next	-	0	-	1000	cris-1	other
+1797840286	inbox	-	0	-	1000	cris-1	other
+1797840287	next	-	0	-	1000	cris-3	other
+1797840299	inbox	-	0	-	1000	cris-1	other
+1797840342	msg	-	0	-	4000	cris-1	other
+1797840352	done	QRX-003	0	-	5000	cris-1	other
+1797840357	wait	-	0	-	82000	cris-rev	devin
+1797840358	status	-	0	-	2000	cris-rev	devin
+1797840357	inbox	-	0	-	4000	cris-1	other
+1797840361	checkpoint	QRX-003	0	-	4000	cris-1	other
+1797840380	wait	-	4	-	541000	cris-rev	devin
+1797840903	status	-	0	-	1000	cris-rev	devin
+1797840367	wait	QRX-003	4	-	541000	cris-1	other
+1797840912	status	QRX-001	0	-	0	-	other
+1797840917	status	QRX-008	0	-	2000	cris-3	other
+1797840919	claim	QRX-008	3	overlap	5000	cris-3	other
+1797840928	status	-	0	-	2000	-	other
