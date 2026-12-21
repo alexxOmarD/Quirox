@@ -42,7 +42,7 @@ Cada criterio termina con el nombre del test en que se convierte y la tarea que 
 - N13. If dos guardados parten de la misma versión del borrador, the system shall aceptar el primero y responder 409 al segundo, sin mezclar contenido. · `guardado_con_version_vieja_se_rechaza` (QRX-015)
 - N14. When el médico autor descarta un borrador, the system shall marcarlo `descartada` sin borrarlo físicamente y excluirlo del historial. · `borrador_descartado_no_aparece_en_el_historial` (QRX-015)
 - N15. When se firma una nota o se agrega una adenda, the system shall registrarlo en la bitácora con ids (quién, qué, cuándo), sin texto clínico. · `firma_y_adenda_quedan_en_bitacora` (QRX-015)
-- N16. The system shall incluir en el historial clínico en PDF solo notas `firmada`, cada una seguida de sus adendas en orden cronológico, y registrar la descarga en la bitácora. · `historial_incluye_notas_firmadas_y_adendas`* , `historial_excluye_borradores` (QRX-024)
+- N16. The system shall incluir en el historial clínico en PDF solo notas `firmada`, cada una seguida de sus adendas en orden cronológico, y registrar la descarga en la bitácora. · `historial_incluye_notas_firmadas_y_adendas`* , `historial_respeta_orden_cronologico`* , `historial_excluye_borradores` (QRX-024; el aislamiento es `otro_consultorio_no_descarga_el_historial`*)
 
 ### Dictado → propuesta de nota (QRX-016)
 - D1. When el médico autor envía un audio de {audio permitido} para un borrador suyo, the system shall guardar el audio, transcribirlo y crear una propuesta de nota por secciones, sin modificar la nota. · `dictado_llena_signos_vitales_del_audio`* , `dictado_no_modifica_la_nota_hasta_aceptar` (QRX-016)
@@ -89,6 +89,8 @@ La liga (crear, vencer, revocar, un solo paciente) es L1–L5 de la spec 001. Aq
 - U15. When la asistente o el médico confirma un documento `por revisar` indicando su tipo, the system shall pasarlo a `confirmado`; when lo rechaza con motivo, a `rechazado`. Ambos quedan en la bitácora. · `asistente_confirma_documento_por_revisar`, `rechazo_de_documento_guarda_motivo` (QRX-019)
 - U16. When un usuario del consultorio sube un documento con su sesión, the system shall aplicar U3–U9 y U15 igual que a la liga, con canal `consultorio`. · `subida_del_consultorio_pasa_las_mismas_validaciones` (QRX-019)
 - U17. When se descarga un documento o el historial, the system shall registrarlo en la bitácora con ids. · `descarga_de_documento_queda_en_bitacora` (QRX-019)
+- U18. If una imagen supera {píxeles máximos} o un PDF supera {páginas máximas}, the system shall rechazarlo antes de decodificarlo completo. · `imagen_con_dimensiones_excesivas_se_rechaza` (QRX-019)
+- U19. If un usuario pide por id un documento, un archivo o una URL firmada de otro consultorio, the system shall responder 404 sin revelar que existe. · `otro_consultorio_no_descarga_el_documento` (QRX-019; C1 de la spec 001)
 
 ### Extracción con IA de póliza y constancia fiscal (QRX-020)
 - E1. When la asistente pide extraer un documento `limpio` de su consultorio, the system shall intentar primero el parser determinista (texto y QR de la constancia) y llamar al modelo con visión solo si el parser no obtiene los campos. · `extrae_rfc_y_cp_de_la_constancia`* , `parser_va_antes_que_el_modelo` (QRX-020)
@@ -109,6 +111,8 @@ La liga (crear, vencer, revocar, un solo paciente) es L1–L5 de la spec 001. Aq
 - P5. When se llama a un proveedor de IA, the system shall enviar solo el audio, la transcripción o la imagen necesarios, sin identificadores del paciente, del consultorio ni del usuario, y sin otros datos del expediente. · `llamada_de_ia_no_lleva_identificadores_del_paciente` (QRX-016, QRX-020)
 - P6. When el paciente revoca su consentimiento, the system shall registrar la revocación con fecha y dejar de usar la IA y las ligas para ese paciente; lo ya asentado en el expediente clínico se conserva. **[propuesta, sin verificar: alcance legal de la revocación]** · `revocar_consentimiento_detiene_ia_y_ligas` (QRX-019)
 - P7. The system shall no escribir en los logs de la aplicación texto clínico, transcripciones, propuestas de IA, nombres de archivo, tokens ni URLs firmadas; solo ids. · `logs_no_contienen_datos_de_salud` (QRX-011, QRX-016, QRX-019, QRX-020)
+- P8. If un usuario supera {llamadas de IA por usuario}, the system shall responder 429 sin llamar al proveedor y ofrecer la captura manual. · `limite_de_llamadas_de_ia_por_usuario` (QRX-016, QRX-020)
+- P9. If un usuario pide o resuelve una propuesta de IA de otro consultorio, the system shall responder 404. · `otro_consultorio_no_ve_la_solicitud_de_ia` (QRX-016, QRX-020)
 
 **Contenido mínimo del aviso de privacidad [propuesta, sin verificar contra el texto de la LFPDPPP 2025; lo redacta y aprueba una persona con asesoría legal]:** quién es el responsable (el médico o consultorio) y su domicilio; qué datos se recaban, señalando los de salud como sensibles; para qué (atención médica, expediente, trámites con aseguradora, facturación); con quién se comparten o quién los procesa por encargo (aseguradora del paciente, proveedores de nube y de IA); cómo ejercer los derechos del titular y revocar el consentimiento; cómo se avisan los cambios. El sistema solo almacena el texto, su versión y la evidencia del consentimiento: no genera el texto legal.
 
@@ -125,7 +129,9 @@ Ninguno sale de `IDEA.md`. Se configuran por entorno.
 | {tipos permitidos} de documento | PDF, JPEG y PNG |
 | {tamaño máximo} | 10 MB por archivo |
 | {archivos por liga} / {subidas por IP} | 10 archivos / 30 subidas por hora |
+| {píxeles máximos} / {páginas máximas} | 50 megapíxeles / 20 páginas |
 | {vida url firmada} | 5 min |
+| {llamadas de IA por usuario} | 30 por hora |
 | Longitud de textos de propuesta | razón social 300 caracteres; secciones de nota 4000 |
 
 ## Non-functional
