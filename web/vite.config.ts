@@ -11,7 +11,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
     // Manifiesto, iconos y caché se afinan en QRX-027.
-    VitePWA({ registerType: 'autoUpdate', manifest: { name: 'Quirox', lang: 'es-MX' } }),
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: { name: 'Quirox', lang: 'es-MX' },
+      // Las rutas de /api las responde el servidor, nunca el index.html de la app.
+      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+    }),
   ],
   // El único .env vive en la raíz del repo.
   envDir: '..',
