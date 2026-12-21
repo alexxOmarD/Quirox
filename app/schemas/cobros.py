@@ -1,0 +1,159 @@
+"""Spec 003: cargos, pagos, caja, trámites y facturas."""
+
+from datetime import date, datetime
+from typing import Literal
+
+from pydantic import Field
+
+from app.schemas.base import (
+    Centavos,
+    CentavosPositivos,
+    Entrada,
+    FormaPago,
+    Id,
+    Pagador,
+    Salida,
+    Texto,
+)
+
+Modalidad = Literal["pago_directo", "programacion", "reembolso"]
+EstadoTramite = Literal[
+    "borrador", "documentos_pendientes", "enviado", "en_revision",
+    "autorizado", "rechazado", "pagado", "cerrado",
+]  # fmt: skip
+Componente = Literal["aseguradora", "deducible", "coaseguro", "no_cubierto"]
+
+
+class LineaCrear(Entrada):
+    concepto: Texto
+    descripcion_interna: Texto | None = None
+    cantidad: int = Field(gt=0, le=1000)
+    precio_centavos: Centavos
+    responsable: Pagador
+
+
+class LineaLeer(Salida):
+    concepto: str
+    descripcion_interna: str | None
+    cantidad: int
+    precio_centavos: int
+    responsable: Pagador
+    componente: Componente | None
+    revierte_id: Id | None
+
+
+class CargoCrear(Entrada):
+    paciente_id: Id
+    origen_tipo: Literal["consulta", "cirugia"]
+    origen_id: Id
+    lineas: list[LineaCrear] = Field(min_length=1, max_length=50)
+
+
+class CargoLeer(Salida):
+    paciente_id: Id
+    origen_tipo: Literal["consulta", "cirugia"]
+    origen_id: Id
+    lineas: list[LineaLeer]
+
+
+class AplicacionCrear(Entrada):
+    linea_id: Id
+    monto_centavos: CentavosPositivos
+
+
+class PagoCrear(Entrada):
+    paciente_id: Id
+    pagador: Pagador
+    forma: FormaPago
+    monto_centavos: CentavosPositivos
+    referencia: str | None = Field(default=None, max_length=100)
+    comprobante_documento_id: Id | None = None
+    aplicaciones: list[AplicacionCrear] | None = None
+
+
+class PagoLeer(Salida):
+    paciente_id: Id
+    pagador: Pagador
+    forma: FormaPago
+    monto_centavos: int
+    referencia: str | None
+    fecha_caja: date
+    recibido_por: Id
+    revierte_id: Id | None
+
+
+class CajaAbrir(Entrada):
+    fecha: date
+    fondo_centavos: Centavos
+
+
+class CorteForma(Entrada):
+    forma: FormaPago
+    contado_centavos: Centavos
+
+
+class CorteCrear(Entrada):
+    fecha: date
+    contado: list[CorteForma]
+    nota: Texto | None = None
+
+
+class CorteFormaLeer(Entrada):
+    forma: FormaPago
+    esperado_centavos: int
+    contado_centavos: int
+    diferencia_centavos: int
+
+
+class CorteLeer(Salida):
+    fecha: date
+    cerrado_por: Id
+    cerrado_en: datetime
+    formas: list[CorteFormaLeer]
+
+
+class TramiteCrear(Entrada):
+    paciente_id: Id
+    caso_id: Id
+    aseguradora: Texto
+    modalidad: Modalidad
+
+
+class TramiteLeer(Salida):
+    paciente_id: Id
+    caso_id: Id
+    aseguradora: str
+    modalidad: Modalidad
+    estado: EstadoTramite
+    folio: str | None
+    cargo_id: Id | None
+    autorizado_centavos: int | None
+    deducible_centavos: int | None
+    coaseguro_centavos: int | None
+    aseguradora_paga_centavos: int | None
+    paciente_paga_centavos: int | None
+    version: int
+
+
+class PerfilFiscalCrear(Entrada):
+    paciente_id: Id
+    rfc: Texto
+    razon_social: Texto
+    cp: str = Field(pattern=r"^\d{5}$")
+    regimen: Texto
+    uso_cfdi: Texto
+    constancia_fecha: date | None = None
+    documento_id: Id | None = None
+
+
+class PerfilFiscalLeer(PerfilFiscalCrear, Salida):
+    pass
+
+
+class FacturaLeer(Salida):
+    paciente_id: Id
+    cargo_id: Id | None
+    uuid_fiscal: Id
+    total_centavos: int
+    forma_pago: str
+    rfc_receptor: str
