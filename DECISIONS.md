@@ -10,3 +10,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797831957 | QRX-003 | sin cambios | Why: -
 - 1797831964 | QRX-004 | servicios libro/caja/tramites no se importan, se comunican por tablas de QRX-007; candados consultivos; corte como acta | Why: QRX-021 y QRX-022 corren en paralelo y quirox_app no tiene UPDATE en el libro
 - 1797831996 | QRX-004 | contrato #14 enviado a QRX-007/021/022/023 | Why: plan.md §Data fija tablas y permisos de la migración inicial
+- 1797832064 | QRX-001 | xhtml2pdf, argon2-cffi, TS ~6.0, ESLint | Why: ADR 0001
