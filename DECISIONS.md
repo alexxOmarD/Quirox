@@ -7,3 +7,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797831846 | QRX-003 | IA solo propone; propuesta separada de la nota; escaneo separado del estado por revisar; legal no verificado va a Open questions | Why: principios 4, 6 y 7 de PROJECT.md; contrato de spec 001 sobre archivos
 - 1797831895 | QRX-004 | reversos con signo contrario; saldo derivado; reparto con coaseguro monto o pb y redondeo (base*pb+5000)//10000; duplicado por paciente+forma+referencia | Why: append-only deja intacto un corte cerrado y hace el saldo una suma simple
 - 1797831927 | QRX-003 | entrega de archivos por servicio propio con URL HMAC en origen aparte; ningun proveedor elegido hasta spikes; propuesta de IA separada del expediente | Why: contrato spec 001; sin precios ni contratos verificados
+- 1797831957 | QRX-003 | sin cambios | Why: -
