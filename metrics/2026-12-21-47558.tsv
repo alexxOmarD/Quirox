@@ -5,6 +5,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797829172	start	-	1	-	5000	-	claude-code
 1797830388	start	-	1	-	7000	-	claude-code
 1797830388	start	-	1	-	7000	-	other
@@ -108,3 +109,22 @@
 1797833261	status	QRX-001	0	-	0	cris-rev	devin
 1797833276	status	QRX-001	0	-	1000	cris-rev	devin
 1797833340	review	QRX-001	0	-	5000	cris-rev	devin
+1797840275	bb	-	0	-	3000	cris-rev	devin
+1797833350	status	-	0	-	0	cris-rev	devin
+1797833352	status	QRX-002	0	-	0	cris-rev	devin
+1797833355	review	QRX-002	0	-	4000	cris-rev	devin
+1797833368	status	QRX-002	0	-	2000	cris-rev	devin
+1797833384	review	QRX-002	0	-	12000	cris-rev	devin
+1797833390	status	-	0	-	0	cris-rev	devin
+1797833410	wait	-	4	-	541000	cris-rev	devin
+1797833933	status	-	0	-	2000	cris-rev	devin
+1797833939	wait	-	4	-	541000	cris-rev	devin
+1797834478	status	-	0	-	2000	cris-rev	devin
+1797834483	status	-	0	-	0	cris-rev	devin
+1797834485	wait	-	4	-	540000	cris-rev	devin
+1797835023	status	-	0	-	2000	cris-rev	devin
+1797835028	status	-	0	-	0	cris-rev	devin
+1797835031	wait	-	4	-	540000	cris-rev	devin
+1797835570	status	-	0	-	2000	cris-rev	devin
+1797835575	wait	-	4	-	541000	cris-rev	devin
+1797836115	status	-	0	-	2000	cris-rev	devin
