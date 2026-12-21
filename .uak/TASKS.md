@@ -611,3 +611,19 @@ Supuestos del plan:
 - **Tests:** desactivar_usuario_cierra_sus_sesiones, no_se_puede_quitar_el_ultimo_medico, medico_invita_usuario, asistente_no_puede_invitar, aceptar_invitacion_crea_usuario_en_el_consultorio, invitacion_vencida_o_usada_se_rechaza, invitacion_no_mueve_usuarios_entre_consultorios, usuario_desactivado_no_entra_y_conserva_registros, desactivar_revoca_sus_invitaciones, invitacion_solo_se_usa_una_vez, invitar_no_revela_correos_de_otro_consultorio
 - **Verify:** `uv run pytest -q app/tests/test_usuarios.py && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** escribir `medico_invita_usuario` contra las dependencias de QRX-009
+
+## QRX-033 · El service worker no debe responder las rutas de /api
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 1 h
+- **Rubric / Spec:** revisión posterior al merge de QRX-001 (b5afa64)
+- **Depends on:** QRX-001
+- **Paths:** web/vite.config.ts, app/tests/test_pwa.py
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con el service worker activo, abrir `/api/health` (o un PDF o archivo bajo `/api`) devuelve la respuesta del servidor y no el HTML de la aplicación
+  - `workbox.navigateFallbackDenylist` excluye `/api/`
+- **Tests:** el_service_worker_no_intercepta_api
+- **Verify:** `uv run pytest -q app/tests/test_pwa.py && npm --prefix web run build`
+- **Next step:** escribir el test y verlo fallar
