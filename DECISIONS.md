@@ -13,3 +13,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797832064 | QRX-001 | xhtml2pdf, argon2-cffi, TS ~6.0, ESLint | Why: ADR 0001
 - 1797832191 | QRX-001 | Postgres en uak.yml región product-checks | Why: gates sin base
 - 1797832279 | deadline decision/QRX-001-1797831372/1797832272 | BLOCKED_OTHER_TASK | Option: Instalar las dependencias de QRX-001 (lista en sus criterios; PDF con xhtml2pdf, sin libs de sistema); Why: guard bloquea uv add y npm install a agentes en marathon; las corre el humano con qrx-001-deps.sh; no money, accounts, publishing or scope expansion.
+- 1797832298 | deadline decision/QRX-002-1797831381/1797832281 | BLOCKED_OTHER_TASK | Option: argon2id (argon2-cffi) para contraseñas, propuesto en ADR 0002; lo agrega QRX-001; Why: no revocable JWT descartado; hash con coste de memoria; dependencia nueva a revisar por humano; no money, accounts, publishing or scope expansion.
