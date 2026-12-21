@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797832267
+Updated: 1797832279
 AVAILABLE: (27; last 12) ... QRX-020 QRX-021 QRX-022 QRX-023 QRX-024 QRX-025 QRX-026 QRX-027 QRX-028 QRX-029 QRX-030 QRX-031 
 CLAIMED: -
 BLOCKED: -
@@ -17,11 +17,11 @@ QRX-004 | REVIEW | cris-2 | until 1797918396
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797831957 | QRX-003 | sin cambios | Why: -
 - 1797831964 | QRX-004 | servicios libro/caja/tramites no se importan, se comunican por tablas de QRX-007; candados consultivos; corte como acta | Why: QRX-021 y QRX-022 corren en 
 - 1797831996 | QRX-004 | contrato #14 enviado a QRX-007/021/022/023 | Why: plan.md §Data fija tablas y permisos de la migración inicial
 - 1797832064 | QRX-001 | xhtml2pdf, argon2-cffi, TS ~6.0, ESLint | Why: ADR 0001
 - 1797832191 | QRX-001 | Postgres en uak.yml región product-checks | Why: gates sin base
+- 1797832279 | deadline decision/QRX-001-1797831372/1797832272 | BLOCKED_OTHER_TASK | Option: Instalar las dependencias de QRX-001 (lista en sus criterios; PDF con xhtml2pdf, sin l
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

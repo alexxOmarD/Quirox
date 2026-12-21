@@ -12,3 +12,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797831996 | QRX-004 | contrato #14 enviado a QRX-007/021/022/023 | Why: plan.md §Data fija tablas y permisos de la migración inicial
 - 1797832064 | QRX-001 | xhtml2pdf, argon2-cffi, TS ~6.0, ESLint | Why: ADR 0001
 - 1797832191 | QRX-001 | Postgres en uak.yml región product-checks | Why: gates sin base
+- 1797832279 | deadline decision/QRX-001-1797831372/1797832272 | BLOCKED_OTHER_TASK | Option: Instalar las dependencias de QRX-001 (lista en sus criterios; PDF con xhtml2pdf, sin libs de sistema); Why: guard bloquea uv add y npm install a agentes en marathon; las corre el humano con qrx-001-deps.sh; no money, accounts, publishing or scope expansion.
