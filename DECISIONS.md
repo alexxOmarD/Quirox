@@ -22,3 +22,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797840279 | deadline abandoned/QRX-003.rejected/1797833373 | ABANDONED | QRX-003 abandoned: owner cris-1 not seen for 117 min; Claim kept, nothing released.
 - 1797840361 | QRX-003 | consentimiento como libro de solo agregar; último registro por finalidad manda; revocar por paciente | Why: revocar B revivía A y los datos volvían a salir al proveedor
 - 1797877673 | QRX-001 | recorded INTEGRATED without a review by alexis | Why: PR mezclado por una persona; aprobado antes por otro agente en claims
+- 1797877679 | QRX-002 | recorded INTEGRATED without a review by alexis | Why: PR mezclado por una persona; aprobado antes por otro agente en claims

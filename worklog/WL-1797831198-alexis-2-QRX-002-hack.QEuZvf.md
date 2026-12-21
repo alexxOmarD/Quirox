@@ -6,7 +6,7 @@
 - Why: spec 002 E6/P3/U1 los necesitan
 - Failing: ninguno
 - Commands: Verify de QRX-002; smoke --affected
-- Next: Wait for review of SHA 668662c
+- Next: Integrated in main: 676552c2a7e31e909bb790206c44888a514e1773 (recorded by alexis)
 
 ## History
 - 1797831198 | CLAIMED | alexis-2 | claim; next: copiar plantillas de spec a docs/specs/001-acceso/ y redactar spec.md EARS | Harness: claude-code | Model: claude-sonnet-5-5
@@ -17,3 +17,4 @@
 - 1797833266 | REVIEW | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/1; evidence: Verify de QRX-002 exit 0; smoke --affected exit 0; reviewer: - | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797833279 | REVIEW | alexis-2 | checkpoint; next: Wait for review of SHA 668662c | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797833384 | REVIEW | cris-rev | review; approve; SHA 668662c95559c071c7bb55d2dbfe0a9aac76a2f5; reviewer cris-rev (checks green) | Harness: devin | Model: claude-fable-5.2
+- 1797877679 | INTEGRATED | alexis | integrate; recorded by alexis; PR https://github.com/alexxOmarD/Quirox/pull/1; merged 676552c2a7e31e909bb790206c44888a514e1773; proof ancestry; outside the gate, approval cris-rev@668662c; unreviewed | Harness: claude-code | Model: unknown
