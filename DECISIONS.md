@@ -8,3 +8,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797831895 | QRX-004 | reversos con signo contrario; saldo derivado; reparto con coaseguro monto o pb y redondeo (base*pb+5000)//10000; duplicado por paciente+forma+referencia | Why: append-only deja intacto un corte cerrado y hace el saldo una suma simple
 - 1797831927 | QRX-003 | entrega de archivos por servicio propio con URL HMAC en origen aparte; ningun proveedor elegido hasta spikes; propuesta de IA separada del expediente | Why: contrato spec 001; sin precios ni contratos verificados
 - 1797831957 | QRX-003 | sin cambios | Why: -
+- 1797831964 | QRX-004 | servicios libro/caja/tramites no se importan, se comunican por tablas de QRX-007; candados consultivos; corte como acta | Why: QRX-021 y QRX-022 corren en paralelo y quirox_app no tiene UPDATE en el libro
