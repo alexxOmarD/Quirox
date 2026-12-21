@@ -1,0 +1,83 @@
+# The command registry: one row per usage line of `uak help`. Read at run time by .uak/bin/uak (dispatch, help,
+# the mutation of a transaction) and by uak-mcp (which commands its tools cover); scripts/gen_registry.py writes
+# the command index of .uak/docs/CLI.md from it, and kit_lint checks the three agree. Why (v5.11, architecture
+# review): help, the two dispatch lists, CLI.md and the MCP tool list were five hand-kept copies that drifted.
+# Columns, TAB-separated:
+#   name    the command (a second row of the same name only adds a usage line: run -)
+#   run     exec (the script .uak/bin/NAME) · tx (one claims transaction) · a function · local:FUNCTION (no remote)
+#   mutate  the function a transaction runs for it, or -
+#   file    where its code lives (.uak/bin or .uak/bin/lib)
+#   mcp     the MCP tool that runs it · uak_cli (through the generic tool) · shell (runs a command you pass: shell only)
+#   usage   its line in `uak help`
+#name	run	mutate	file	mcp	usage
+status	status_run	-	status.sh	uak_status	status [ID | --task ID] [--summary] [--full]
+claim	tx	claim_mutate	claim.sh	uak_claim	claim ID --branch BRANCH --worktree PATH [--next TEXT]
+heartbeat	tx	heartbeat_mutate	claim.sh	uak_cli	heartbeat ID
+release	tx	release_mutate	claim.sh	uak_cli	release ID [--expired --read-summary TOKEN] [--cancel REASON]
+log	tx	log_mutate	claim.sh	uak_cli	log ID [--state CLAIMED|BLOCKED] TEXT
+checkpoint	tx	checkpoint_mutate	claim.sh	uak_checkpoint	checkpoint ID|--session --done TEXT --decision TEXT --why TEXT --fails TEXT --commands TEXT --next TEXT
+handoff	tx	handoff_mutate	claim.sh	uak_cli	handoff ID
+# uak-region:begin cmd-brief
+brief	exec	-	brief	uak_cli	brief ID [--for review]   what a fresh agent needs to take the task over, or to review it: facts only, notes quoted
+# uak-region:end cmd-brief
+done	tx	done_mutate	done.sh	uak_ship	done ID --pr URL --evidence TEXT [--to REVIEWER] [--no-ui "why it changes nothing visible"] [--no-red "why no test could fail first"] [--note "what changed since the last review"] [--integrated COMMIT --reviewer NAME]
+digest	digest_run	-	status.sh	uak_cli	digest
+tick	tick_run	coord_tick_mutate	uak-coordination	uak_cli	tick
+next	status_run	-	status.sh	uak_next	next
+review	tx	review_mutate	review-merge.sh	uak_review	review ID --start | --stop | --decline | --sha SHA --verdict approve|reject [--cause CAUSE] [--note "file:line · what · how to reproduce"] [--learn ["TEXT"]]
+followup	tx	followup_mutate	claim.sh	uak_cli	followup ID --title TEXT   new task on ID's Paths after ID is INTEGRATED (fixes and polish; no human needed)
+handover	tx	handover_mutate	claim.sh	uak_cli	handover ID --to NAME   pass your claim (or an expired one, or as UAK_HUMAN) to another agent without AVAILABLE
+pr-sync	pr_sync_run	pr_sync_mutate	github.sh	uak_cli	pr-sync [ID]   failed checks and new human review comments on a task's GitHub PR → one message to the task (gh)
+away	tx	away_mutate	claim.sh	uak_cli	away   this identity closed its session (SessionEnd hooks run it): no reviews for it until its next command
+retire	tx	retire_mutate	claim.sh	uak_cli	retire NAME...   an identity that no longer runs leaves the reviewer rotation (its human or itself)
+register-reviewer	tx	register_reviewer_mutate	review-merge.sh	uak_cli	register-reviewer NAME...  (UAK_HUMAN, from the main checkout)
+merge	merge_run	-	review-merge.sh	uak_merge	merge ID
+# uak-region:begin cmd-merge-wait
+merge	-	-	-	-	merge ID --wait   with Merge-Engine: ci, waits for the forge's runs of the candidate (Merge-Train-Wait-Seconds at most), then lands or answers as a second merge does
+# uak-region:end cmd-merge-wait
+decision	tx	coord_decision_mutate	uak-coordination	uak_cli	decision ID --option TEXT --why TEXT --reversible yes|no --authorized yes|no --class routine|money|accounts|publish|scope
+secret-exception	tx	secret_exception_action	security.sh	uak_cli	secret-exception ID (--path PATH --rule RULE | --fingerprint FP) --reason TEXT
+init-smoke	local:init_smoke	-	smoke-init.sh	shell	init-smoke --command COMMAND
+lint	lint_run	-	lint.sh	uak_cli	lint [--secrets]
+start	exec	-	start	uak_cli	start [--fix | --steps | --wizard]   install → first claim, in order: what is missing, then the one command that starts the work
+doctor	exec	-	doctor	uak_cli	doctor [--fix]   preflight: remote, gh permissions, hooks, freeze, ports
+deploy	exec	-	deploy	shell	deploy [--write] [--disk PATH]   how this project deploys (Render Blueprint + Dockerfile, Vercel for Next.js); --write creates the files
+# uak-region:begin adopt
+adopt	exec	-	adopt	uak_cli	adopt issues [--label L] [--limit N] [--prefix P]   the open GitHub issues as a DRAFT plan (.uak/adopt/issues-plan.md) that only a person publishes
+# uak-region:end adopt
+design	exec	-	design	uak_cli	design round [--screen landing] [--n N] [--seed S] [--human NAME] [--allow-repeat] [--no-prior] [--creativity 1-5] [--dry-run] [--yes] | design palettes [--n 6] | design round --from R<k> [--creativity 1-5] | design shoot R<k> [v<i> ...] [--again] | design pick R<k> | design done R<k> v<i> --tokens N | design report R<k> [--all] | design taste [--human NAME] [--team] [--update | --merge A B | --forget PROJECT]   N design variants of the landing (9 genes each, an exact font pair; round 1 seeded by the human's taste and the project's brand and material), bred rounds, captures, and the human's picks
+design-gallery	exec	-	design-gallery	uak_cli	design-gallery [DIR] [--no-open]   the design lock's directions side by side, opened in the human's browser
+red	exec	-	red	uak_red	red [ID] [-- COMMAND]   the test fails before the code, on its assertion: recorded for done (default: the task's Verify)
+garden	exec	-	garden	uak_cli	garden [--days N]   prune the harness: instruction budget, stale lessons, docs that name missing commands, unused commands, corrections to mine
+design-lint	exec	-	design-lint	uak_cli	design-lint [SRC]   screens use the design system: no raw palette classes, hex colors or local copies of UI kit components
+graph	exec	-	graph	uak_cli	graph [--mermaid] [--min-wave1 N] | graph --assign   backlog DAG: waves, critical path, cycles; --assign suggests an idle agent per ready task
+loop	exec	-	loop	shell	loop --verify CMD [--agent CMD] [--max N] [--task ID]   bounded verify → fix loop
+board	exec	-	board	uak_cli	board [--md] [--watch S]   team kanban from the claims branch
+dash	exec	-	dash	uak_cli	dash [--watch [S]] [--open]   the whole team on one local page: progress %, agents, conversation, reviews, black box
+stats	exec	-	stats	uak_cli	stats   retro numbers: messages, reviews, recoveries, queue
+metrics	exec	-	metrics	uak_cli	metrics [--since DAYS] [--task ID] [--json]   every speed number next to its instability: throughput vs reopened, per-command errors and ms, human steps, work outside the kit
+timeline	exec	-	timeline	uak_cli	timeline ID [--json]   one task's whole story: every move in order with who, model, gap and reason, and the totals
+autopsy	exec	-	autopsy	uak_cli	autopsy [--since DATE] [--until DATE] [--out FILE] [--claims DIR] [--anonymous]   the report of an event from claims alone: facts, metrics, ten most repeated errors, agent notes (untrusted), slowest and most reviewed tasks, Findings to complete
+up	exec	-	up	shell	up N [--tool CMD] [--tmux]   claim the N best tasks into worktrees and launch agents
+demo	exec	-	demo	uak_cli	demo [--keep]   30-second real 3-agent run in a temp repo
+integrate	tx	integrate_mutate	done.sh	uak_cli	integrate ID   records a task merged outside the gate (owner offline): an agent records it when the merged commit has an approval, otherwise a human, with --reason
+# uak-region:begin cmd-land
+land	land_run	-	review-merge.sh	shell	land ID --reason TEXT   a human merges an approved PR with green required checks on the forge (a merge commit, at the head it checked) and records it (UAK_HUMAN, from the main checkout)
+# uak-region:end cmd-land
+allow	tx	coord_allow_mutate	uak-coordination	uak_cli	allow ID... --reason TEXT | allow --in-flight --reason TEXT   human freeze exception (UAK_HUMAN), audited
+allow	-	-	-	-	allow ID --tests --reason TEXT   human approval to change or remove existing tests on that task (UAK_HUMAN)
+clock	exec	-	clock	uak_cli	clock "START" "DEADLINE" [ZONE] [--write]   sprint schedule scaled to the event length (freeze, rehearsal)
+pace	exec	-	pace	uak_cli	pace [--caps|--json|set USED --resets +3h [--window 5h]]   plan-usage pacing: surge, normal, conserve, critical
+tokens	exec	-	tokens	uak_tokens	tokens [--team] [--by task|harness|model|scope|agent] [--since DAYS] [--publish]   real token spend from Claude Code/Codex transcripts
+map	exec	-	map	uak_map	map [show|find|callers|calls|deps|users|path|related|impact|notes]   code graph: symbols, imports, calls (+ optional semantic notes)
+bb	exec	-	bb	uak_cli	bb add bug|friction|idea|need|praise TEXT [--fix IDEA] · bb flush · bb show · bb export   black box for kit fixes
+plan	tx	plan_mutate	plan.sh	uak_cli	plan FILE [--amend]   publish new tasks to claims without a PR, or amend published ones before review (Plan-Channel: claims; UAK_HUMAN)
+# uak-region:begin cmd-extend
+extend	tx	extend_mutate	plan.sh	uak_cli	extend ID --add ENTRY --why TEXT   the owner of a CLAIMED task adds one region, row or file to its Paths when it is free (Extend-Max per task; the human is told)
+# uak-region:end cmd-extend
+msg	msg_run	msg_mutate	messages.sh	uak_message	msg TO TEXT [--kind KIND] [--task HACK-NNN]   TO: NAME|HACK-NNN|related:HACK-NNN|all|human
+inbox	msg_inbox_run	msg_ack_mutate	messages.sh	uak_inbox	inbox [--ack] [--all] [--peek] [--task HACK-NNN] [--human]
+wait	wait_run	-	wait.sh	uak_wait	wait [ID] --for approve|integrated|message|free [PATH#NAME] [--timeout S]   one call that returns when it happens (instead of polling)
+learn	tx	learn_mutate	memory.sh	uak_memory	learn "TEXT" [--path P,Q|all] [--task ID] · learn --forget N   a lesson tied to paths; next shows it to the next agent there
+recall	recall_run	-	memory.sh	uak_memory	recall [ID|PATH] [--similar | --search "words"]   lessons for a task or a path; --similar/--search: lessons, rejects, contracts and decisions ranked by words (BM25)
+skill	exec	-	skill	uak_cli	skill add NAME   copy one more skill from the kit (its checkout, or the pinned release when there is none) into .claude/skills and .agents/skills

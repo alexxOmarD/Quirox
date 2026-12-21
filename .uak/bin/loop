@@ -1,0 +1,181 @@
+#!/usr/bin/env bash
+# uak loop: bounded autonomous verify → fix loop (loop engineering). Bash 3.2+.
+#   loop --verify CMD [--agent CMD] [--prompt FILE] [--max N] [--minutes M] [--tail L] [--task ID]
+#        [--parallel N --each "CMD {}"] [--protect REGEX]
+# Each iteration runs --verify; pass → exit 0. On failure, the agent gets a short prompt on stdin
+# (also in $UAK_PROMPT_FILE) with the command, exit code and the last L lines of output.
+# Stops on: pass (0) · budget (3) · same failure twice = stuck (3) · the agent changed nothing (3) ·
+# the agent edited or deleted an existing test, the verifier (3) · usage (2).
+# --parallel N --each "pytest -q {}": one loop per failing test file (pytest, jest/vitest, go list), at most N,
+# each in a temporary worktree of the current state; passing fixes are applied back here, then Verify runs once.
+# Logs: <git dir>/uak-out/loop-*.log, never your context. With --task: heartbeat each iteration and BLOCKED with
+# the exact error on exhaustion.
+# Why: LOOPS.md rule 5 ("a loop never edits its own verifier") and rule 3 ("stop on no progress") were text
+# only; v5 enforces both. Parallel: one failing file per agent keeps each prompt small (roadmap v3.2).
+set -u
+[ -z "${UAK_LG_OWED:-}" ] || { . "${0%/*}/lib/ledger.sh"; ledger_owed; }  # closes the ledger line (UAK-136)
+LC_ALL=C; export LC_ALL
+verify= agent=${UAK_LOOP_AGENT:-} prompt_file= max=5 minutes=0 tail_n=40 task= parallel=0 each=
+protect= protect_set=
+# loop's own folder, through a link to loop (macOS has no `readlink -f`): the table and `uak` sit beside the real file (UAK-318).
+me=$0
+case "$me" in */*) :;; *) [ -e "$me" ] || me=$(command -v -- "$me" 2>/dev/null || printf '%s' "$me");; esac  # `bash loop` found on PATH
+while [ -L "$me" ]; do l=$(readlink "$me"); case "$l" in /*) me=$l;; *) case "$me" in */*) me=${me%/*}/$l;; *) me=$l;; esac;; esac; done
+case "$me" in */*) here=${me%/*}; here=$(cd "${here:-/}" && pwd);; *) here=$PWD;; esac
+# A pattern of protected files is usable when grep -E takes it and it does not match an ordinary source path (`a|`, `()` or
+# `.*` match every file, and an edit to any file would read as "the agent edited a test"). The table ($2 set) must also
+# match the test names every version of it protects: one that lost its real patterns protects nothing, silently.
+protect_ok() {
+  local want=$'tests/test_x.py\ntest_x.py\npkg/x_test.go\nweb/a.spec.ts' m
+  [ -n "$1" ] || return 1
+  m=$(printf '%s\nsrc/main.c\n' "$want" | grep -E -e "$1" 2>/dev/null) || [ "$?" -eq 1 ] || return 1
+  case $'\n'"$m" in *$'\n'src/main.c) return 1;; esac
+  [ -z "${2:-}" ] || [ "$m" = "$want" ]
+}
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --verify) verify=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --agent) agent=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --prompt) prompt_file=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --max) max=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --minutes) minutes=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --tail) tail_n=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --task) task=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --parallel) parallel=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --each) each=${2:-}; shift $(($# > 1 ? 2 : 1));;
+    --protect) protect=${2:-} protect_set=1; shift $(($# > 1 ? 2 : 1));;
+    -h|--help) sed -n '2,13p' "$0"; exit 0;;
+    *) printf 'loop: unknown option %s\n' "$1" >&2; exit 2;;
+  esac
+done
+[ -n "$verify" ] || { printf 'loop: --verify CMD is required (a machine check; no verifier, no loop)\n' >&2; exit 2; }
+for n in "$max" "$minutes" "$tail_n" "$parallel"; do case "$n" in ''|*[!0-9]*) printf 'loop: numeric options need integers\n' >&2; exit 2;; esac; done
+[ -z "$prompt_file" ] || [ -f "$prompt_file" ] || { printf 'loop: --prompt %s not found\n' "$prompt_file" >&2; exit 2; }
+[ "$parallel" -eq 0 ] || { [ -n "$each" ] && [ -n "$agent" ]; } || { printf 'loop: --parallel needs --each "CMD {}" and --agent\n' >&2; exit 2; }
+if [ -n "$protect_set" ]; then
+  protect_ok "$protect" || { printf 'loop: --protect needs a regular expression that grep -E accepts and that does not match an ordinary source path such as src/main.c (got: %s); nothing was run\n' "${protect:-nothing}" >&2; exit 2; }
+else
+  # The one table of test files (UAK-318). Only the value is taken: what the file prints goes nowhere, and a TF_PROTECT
+  # from the environment is not the table.
+  protect=$(exec 3>&1 >/dev/null 2>&1 </dev/null; unset TF_PROTECT; . "$here/lib/tests.sh"; printf '%s' "${TF_PROTECT:-}" >&3)
+  protect_ok "$protect" tests || { printf 'LOOP_STOP the table of test files is empty or unusable: %s/lib/tests.sh must define TF_PROTECT as a regular expression that grep -E accepts, that matches test files (tests/test_x.py, test_x.py, pkg/x_test.go, web/a.spec.ts) and not an ordinary source path such as src/main.c (missing, unreadable or edited?). Restore that file from the kit, or pass --protect REGEX; nothing was run.\n' "$here"; exit 3; }
+fi
+gd=$(git rev-parse --absolute-git-dir 2>/dev/null || printf '%s' "${TMPDIR:-/tmp}")
+mkdir -p "$gd/uak-out" 2>/dev/null || true
+run_id="loop-$(date +%s)-$$"
+log="$gd/uak-out/$run_id.log" out="$gd/uak-out/$run_id.verify" pf="$gd/uak-out/$run_id.prompt"
+start=$(date +%s) last_sig= same=0 i=0
+: > "$log"
+uak() { [ -z "$task" ] || bash "$here/uak" "$@" >/dev/null 2>&1 || true; }
+last_line() { grep -v '^[[:space:]]*$' "$1" | tail -n 1 | cut -c 1-"${2:-120}"; }
+# Hash of the tracked test files: the verifier. New tests are fine; editing or deleting existing ones is not.
+tests_sig() {
+  git ls-files 2>/dev/null | grep -E -e "$protect" | while IFS= read -r f; do
+    if [ -f "$f" ]; then printf '%s %s\n' "$f" "$(git hash-object -- "$f")"; else printf '%s deleted\n' "$f"; fi
+  done | cksum | awk '{print $1}'
+}
+work_sig() {
+  { git diff HEAD 2>/dev/null
+    git ls-files --others --exclude-standard 2>/dev/null | while IFS= read -r f; do printf '%s %s\n' "$f" "$(git hash-object -- "$f" 2>/dev/null)"; done
+  } | cksum | awk '{print $1}'
+}
+
+# ---- parallel: one sub-loop per failing test file ----
+if [ "$parallel" -gt 0 ]; then
+  bash -c "$verify" > "$out" 2>&1 < /dev/null && { printf 'LOOP_PASS iteration=0 · %s\n' "$(last_line "$out")"; exit 0; }
+  files=$(sed -n -E 's/^(FAILED|ERROR) ([^: ]+)(::| ).*/\2/p; s/^ *FAIL +([^ ]+\.(js|jsx|ts|tsx|mjs|cjs)).*/\1/p; s/^FAIL[[:space:]]+([^[:space:]]+\/[^[:space:]]+)[[:space:]].*/\1/p' "$out" |
+    awk '!seen[$0]++' | head -n "$parallel")
+  [ -n "$files" ] || { printf 'LOOP_STOP no failing test files found in the output (pytest FAILED/ERROR, jest/vitest FAIL, go FAIL): use a plain loop\n'; exit 3; }
+  base=$(git stash create 2>/dev/null); [ -n "$base" ] || base=$(git rev-parse HEAD)
+  n=0 pids=
+  for f in $files; do
+    n=$((n + 1)); d="$gd/uak-out/$run_id-wt$n"
+    git worktree add -q --detach "$d" "$base" 2>> "$log" || { printf 'loop: could not create a worktree for %s\n' "$f" >> "$log"; continue; }
+    # The file goes in as a variable, never as text in the command: a test file name parsed from the output could
+    # carry shell (audit, Oct 2026). `pytest -q {}` runs `pytest -q "$UAK_LOOP_FILE"`.
+    sub=$(printf '%s' "$each" | awk '{ gsub(/\{\}/, "\"$UAK_LOOP_FILE\""); print }')
+    ( cd "$d" && UAK_LOOP_FILE=$f UAK_LOOP_AGENT= bash "$here/loop" --verify "$sub" --agent "$agent" --max "$max" --minutes "$minutes" --tail "$tail_n" \
+        ${prompt_file:+--prompt "$prompt_file"} --protect "$protect" > "$d.result" 2>&1 ) &
+    pids="$pids $!"
+    printf '%s\n' "$f" > "$d.file"
+  done
+  printf 'LOOP_PARALLEL %s sub-loop(s): %s\n' "$n" "$(printf '%s ' $files)"
+  for p in $pids; do wait "$p"; done
+  applied= failed=
+  for d in "$gd/uak-out/$run_id"-wt*; do
+    [ -d "$d" ] || continue
+    f=$(cat "$d.file" 2>/dev/null)
+    if grep -q '^LOOP_PASS' "$d.result" 2>/dev/null; then
+      git -C "$d" add -A >/dev/null 2>&1
+      git -C "$d" diff --cached --binary "$base" > "$d.patch"
+      if [ ! -s "$d.patch" ] || git apply --3way "$d.patch" 2>> "$log" || git apply "$d.patch" 2>> "$log"; then applied="$applied $f"
+      else failed="$failed $f(patch: $d.patch)"; fi
+    else
+      failed="$failed $f($(grep '^LOOP_STOP' "$d.result" | cut -c 11-90))"
+    fi
+    cat "$d.result" >> "$log"
+    rm -rf "$d"
+  done
+  git worktree prune 2>/dev/null
+  printf 'LOOP_MERGE applied:%s · not fixed:%s\n' "${applied:- none}" "${failed:- none}"
+  bash -c "$verify" > "$out" 2>&1 < /dev/null; code=$?
+  if [ "$code" -eq 0 ]; then printf 'LOOP_PASS parallel · %s\n' "$(last_line "$out")"; uak log "$task" "parallel loop pass: $verify"; exit 0; fi
+  printf 'LOOP_STOP parallel: Verify still fails · %s · log %s\n' "$(last_line "$out" 160)" "$log"
+  uak log "$task" --state BLOCKED "parallel loop: Verify still fails: $(last_line "$out" 160)"
+  exit 3
+fi
+
+# ---- sequential ----
+tests0=$(tests_sig)
+# A parallel sub-loop runs `… "$UAK_LOOP_FILE"`; its agent reads the file name itself.
+shown=$verify
+[ -z "${UAK_LOOP_FILE:-}" ] || shown=$(printf '%s\n' "$verify" | awk -v f="$UAK_LOOP_FILE" '{ t = "\"$UAK_LOOP_FILE\""
+  while ((i = index($0, t)) > 0) $0 = substr($0, 1, i - 1) f substr($0, i + length(t)); print }')
+while :; do
+  i=$((i + 1))
+  bash -c "$verify" > "$out" 2>&1 < /dev/null; code=$?
+  if [ "$code" -eq 0 ]; then
+    printf 'LOOP_PASS iteration=%s · %s\n' "$i" "$(last_line "$out")"
+    printf 'LOOP_SUMMARY %s iteration(s) · %s s · changed: %s · log %s\n' "$i" "$(( $(date +%s) - start ))" \
+      "$(git diff --shortstat HEAD 2>/dev/null | sed 's/^ //')" "$log"
+    uak log "$task" "loop pass after $i iteration(s): $verify"
+    exit 0
+  fi
+  sig=$(tail -n "$tail_n" "$out" | sed 's/[0-9][0-9.]*m*s//g; s/0x[0-9a-f]*//g' | cksum | awk '{print $1}')
+  if [ "$sig" = "$last_sig" ]; then same=$((same + 1)); else same=0; fi
+  last_sig=$sig
+  printf 'LOOP_FAIL iteration=%s exit=%s · %s\n' "$i" "$code" "$(last_line "$out")"
+  reason=
+  [ "$same" -lt 1 ] || reason="stuck: same failure twice"
+  [ "$i" -lt "$max" ] || reason=${reason:-"budget: $max iterations"}
+  if [ "$minutes" -gt 0 ] && [ $(( $(date +%s) - start )) -ge $((minutes * 60)) ]; then reason=${reason:-"budget: $minutes min"}; fi
+  [ -n "$agent" ] || reason=${reason:-"no --agent: verify-only run"}
+  if [ -n "$reason" ]; then
+    printf 'LOOP_STOP %s · last error: %s · log %s\n' "$reason" "$(last_line "$out" 160)" "$log"
+    uak log "$task" --state BLOCKED "loop stopped ($reason) on: $verify · $(last_line "$out" 160)"
+    exit 3
+  fi
+  {
+    printf 'You are fixing a failing check in this repository (iteration %s of %s).\n' "$i" "$max"
+    [ -z "$prompt_file" ] || { printf '\nTask context:\n'; cat "$prompt_file"; printf '\n'; }
+    printf '\nCheck: %s\nExit code: %s\nLast %s lines of output:\n' "$shown" "$code" "$tail_n"
+    tail -n "$tail_n" "$out"
+    [ "$i" -eq 1 ] || { printf '\nYour changes so far (diff stat):\n'; git diff --stat HEAD 2>/dev/null | tail -n 15; }
+    printf '\nRules: find the root cause and make the smallest correct change. Do not weaken, skip, edit or delete existing tests or the check (the loop stops if you do). Do not touch files outside the task. Do not commit, push or deploy. When the change is done, stop.\n'
+  } > "$pf"
+  printf '\n===== iteration %s =====\n' "$i" >> "$log"
+  before=$(work_sig)
+  UAK_PROMPT_FILE="$pf" bash -c "$agent" < "$pf" >> "$log" 2>&1 || printf 'agent exit %s\n' "$?" >> "$log"
+  if [ "$(tests_sig)" != "$tests0" ]; then
+    printf 'LOOP_STOP verifier edited: the agent changed or deleted an existing test (%s). Review it: git diff -- %s · log %s\n' \
+      "$(git diff --name-only HEAD 2>/dev/null | grep -E -e "$protect" | head -n 3 | tr '\n' ' ')" "$(git diff --name-only HEAD 2>/dev/null | grep -E -e "$protect" | head -n 1)" "$log"
+    uak log "$task" --state BLOCKED "loop stopped: the agent edited an existing test; a human or reviewer decides"
+    exit 3
+  fi
+  if [ "$(work_sig)" = "$before" ]; then
+    printf 'LOOP_STOP no progress: the agent changed nothing in iteration %s · last error: %s · log %s\n' "$i" "$(last_line "$out" 160)" "$log"
+    uak log "$task" --state BLOCKED "loop stopped (agent made no change) on: $verify · $(last_line "$out" 160)"
+    exit 3
+  fi
+  uak heartbeat "$task"
+done

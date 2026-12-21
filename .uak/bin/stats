@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# uak stats: retro numbers from the claims branch (feeds /uak-retro). Read-only.
+#   stats [--dir CLAIMS_CHECKOUT]
+# Messages by kind and agent, review load, lease recoveries, human-queue reasons, throughput.
+set -u
+[ -z "${UAK_LG_OWED:-}" ] || { . "${0%/*}/lib/ledger.sh"; ledger_owed; }  # closes the ledger line (UAK-136)
+MSYS2_ARG_CONV_EXCL="refs/;origin/;HEAD;FETCH_HEAD;:"; export MSYS2_ARG_CONV_EXCL  # Git Bash: keep ref:path arguments
+LC_ALL=C; export LC_ALL
+dir=
+[ "${1:-}" != --dir ] || dir=${2:-}
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/uak-stats.XXXXXX") || exit 2
+trap 'rm -rf "$tmp"' EXIT
+if [ -z "$dir" ]; then
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || { printf 'stats: not a Git repository\n' >&2; exit 2; }
+  git -C "$root" fetch -q "${UAK_REMOTE:-origin}" claims 2>/dev/null || { printf 'stats: no remote claims branch yet\n' >&2; exit 2; }
+  commits=$(git -C "$root" rev-list --count FETCH_HEAD)
+  git -C "$root" archive FETCH_HEAD | tar -x -C "$tmp"; dir=$tmp
+else
+  commits=$(git -C "$dir" rev-list --count HEAD 2>/dev/null || printf '?')
+fi
+log="$dir/inbox/log.md"
+printf 'UAK STATS · claims commits %s\n' "$commits"
+states=$(for f in "$dir"/tasks/*.md; do [ -f "$f" ] && sed -n 's/^State: //p' "$f" | head -n 1; done | sort | uniq -c | awk '{printf "%s %s · ", $2, $1}')
+printf 'tasks: %s\n' "${states% · }"
+# Work recorded by `uak integrate` after it reached the base outside the gate, apart from the gated merges.
+outside=$(for f in "$dir"/tasks/*.md; do [ -f "$f" ] && grep -l '^Integrated-Outside: yes' "$f"; done 2>/dev/null | wc -l | tr -d ' ')
+[ "${outside:-0}" -eq 0 ] || printf 'integrated outside the gate: %s (the rest went through uak merge)\n' "$outside"
+unrev=$(for f in "$dir"/tasks/*.md; do [ -f "$f" ] && grep -l '^Unreviewed: yes' "$f"; done 2>/dev/null | wc -l | tr -d ' ')
+[ "${outside:-0}" -eq 0 ] || printf '  unreviewed: %s of them (code on %s with no valid approval)\n' "${unrev:-0}" "${UAK_BASE:-main}"
+# Merged without a review and not yet reviewed after (UAK-290): the digest, metrics and doctor count it the same way.
+set -- "$dir"/tasks/*.md
+if [ -f "$1" ]; then
+  rd_ids=$(awk '
+function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+function fin(   i) {
+  if (cur == "") return
+  i = (id != "") ? id : stem
+  if (i ~ /^[A-Z][A-Z0-9]*-[0-9]+$/) d[i] = (st == "INTEGRATED" && un == "yes" && ram == "")
+}
+FNR == 1 { fin(); cur = FILENAME; stem = FILENAME; sub(/^.*\//, "", stem); sub(/\.md$/, "", stem); id = st = un = ram = ""; hi = hs = hu = hr = 0 }
+{ gsub(/\r/, "")
+  if (!hi && index($0, "ID: ") == 1) { hi = 1; id = trim(substr($0, 5)) }
+  else if (!hs && index($0, "State: ") == 1) { hs = 1; st = trim(substr($0, 8)) }
+  else if (!hu && index($0, "Unreviewed: ") == 1) { hu = 1; un = trim(substr($0, 13)) }
+  else if (!hr && index($0, "Reviewed-After-Merge: ") == 1) { hr = 1; ram = trim(substr($0, 23)) } }
+END { fin(); for (i in d) if (d[i]) print i }' "$@" | LC_ALL=C sort -t- -k1,1 -k2,2n -k2)
+  N=$(printf '%s' "$rd_ids" | grep -c .)
+  [ "${N:-0}" -eq 0 ] || printf '  not yet reviewed after the merge: %s (%s)\n' "$N" "$(printf '%s\n' "$rd_ids" | awk -v n="$N" 'NR <= 5 { s = s (NR > 1 ? ", " : "") $0 } END { if (n > 5) s = s ", and " (n - 5) " more"; print s }' )"
+fi
+if [ -f "$log" ]; then
+  awk -F' [|] ' '/^- [0-9]/ {
+      n++; kind[$5]++; from[$3]++; if (first == "" || $2 < first) first = $2; if ($2 > last) last = $2
+      if ($5 == "approve" || $5 == "reject") { rv[$3]++; verdict[$5]++ }
+    }
+    function top(arr, label,   k, s, i, best, bk, used) {
+      s = ""; for (i = 1; i <= 6; i++) { best = -1; bk = ""
+        for (k in arr) if (!(k in used) && arr[k] > best) { best = arr[k]; bk = k }
+        if (bk == "") break; used[bk] = 1; s = s sprintf("%s %d · ", bk, best) }
+      printf "%s %s\n", label, substr(s, 1, length(s) - 3)
+    }
+    END {
+      if (n == 0) { print "messages: 0"; exit }
+      h = (last - first) / 3600
+      if (h >= 0.1) printf "messages: %d in %.1f h (%.0f/h)\n", n, h, n / h; else printf "messages: %d\n", n
+      top(kind, "  by kind:"); top(from, "  by agent:")
+      if (verdict["approve"] + verdict["reject"] > 0) { printf "reviews: approve %d · reject %d\n", verdict["approve"], verdict["reject"]; top(rv, "  by reviewer:") }
+      if (kind["integrated"] > 0 && n > 0) printf "noise: %d%% of messages were integrated notices\n", 100 * kind["integrated"] / n
+    }' "$log"
+fi
+# Commits on the base branch that no task merge brought in. Why (deus-ex-machina): 120 of 155 first-parent commits on
+# main were agents committing in the main checkout; no task, review or tokens behind them. A task merge has two parents.
+sroot=$(git rev-parse --show-toplevel 2>/dev/null) || sroot=
+if [ -n "$sroot" ]; then
+  bref=refs/remotes/${UAK_REMOTE:-origin}/${UAK_BASE:-main}
+  git -C "$sroot" rev-parse -q --verify "$bref" >/dev/null 2>&1 || bref=refs/heads/${UAK_BASE:-main}
+  if git -C "$sroot" rev-parse -q --verify "$bref" >/dev/null 2>&1; then
+    fp_all=$(git -C "$sroot" rev-list --first-parent --count "$bref" 2>/dev/null || printf 0)
+    # Not direct: merges, the root commit, and a squash-merged task PR (subject starts with a task ID or ends with (#N)).
+    fp_direct=$(git -C "$sroot" log --first-parent --format='%P|%s' "$bref" 2>/dev/null | awk -F'|' '{
+      n = split($1, p, " "); s = substr($0, length($1) + 2)
+      if (n == 1 && s !~ /^[A-Z][A-Z0-9]*-[0-9][0-9][0-9]+/ && s !~ /\(#[0-9]+\)$/) d++ } END { print d + 0 }')
+    [ "${fp_all:-0}" -eq 0 ] || printf 'Direct to main: %s of %s first-parent commits\n' "$fp_direct" "$fp_all"
+  fi
+fi
+rec=$(grep -c 'REQUIRES_RECOVERY' "$dir/DECISIONS.md" 2>/dev/null || true)
+printf 'lease recoveries: %s\n' "${rec:-0}"
+if ls "$dir"/queue/*.md >/dev/null 2>&1; then
+  # Escalations only (State: HUMAN): a WAITING entry is the merge queue working. Why (QA round C, 2026-11-14):
+  # "human-queue reasons: Waiting for queue ×2" sent the retro looking for a human step that never existed.
+  q=$(for f in "$dir"/queue/*.md; do grep -q '^State: HUMAN' "$f" && sed -n 's/^Reason: //p' "$f"; done | sed 's/: .*//' | sort | uniq -c | sort -rn | head -n 3 | awk '{c=$1; $1=""; printf "%s%s ×%d", (NR > 1 ? " · " : ""), substr($0,2), c}')
+  printf 'human-queue reasons: %s\n' "${q:-none}"
+fi
+# Token spend published by every machine (uak tokens): the real bill, by harness and lead vs subagent.
+if ls "$dir"/tokens/*.md >/dev/null 2>&1; then
+  sed -n 's/^- //p' "$dir"/tokens/*.md | awk -F' [|] ' '{t = $6 + $7 + $8 + $9; T += t; R += $8; h[$2] += t; s[$4] += t; k[$1] += t}
+    function M(n) { return n >= 1e6 ? sprintf("%.1fM", n / 1e6) : sprintf("%.0fk", n / 1e3) }
+    END { if (!T) exit; printf "tokens: %s · cache hit %d%%", M(T), 100 * R / T
+      printf " · by harness:"; for (x in h) printf " %s %s", x, M(h[x]); printf " · by scope:"; for (x in s) printf " %s %s", x, M(s[x])
+      best = ""; for (x in k) if (x != "main" && (best == "" || k[x] > k[best])) best = x
+      if (best != "") printf " · top task %s %s", best, M(k[best]); printf "\n" }'
+fi
+# Local subagent usage (written by guard agent): tiers decide the bill.
+gd=$(git rev-parse --git-dir 2>/dev/null || true)
+if [ -n "$gd" ] && [ -s "$gd/uak-agents.log" ]; then
+  awk '{t[$3]++; a[$4]++; n++} END {
+    s = ""; for (k in t) s = s sprintf("%s %d · ", k, t[k]); printf "subagents (this clone): %d · %s\n", n, substr(s, 1, length(s) - 3)
+    s = ""; for (k in a) s = s sprintf("%s %d · ", k, a[k]); printf "  by type: %s\n", substr(s, 1, length(s) - 3)
+  }' "$gd/uak-agents.log"
+fi
+# Harness adoption: what agents called themselves (hook-* calls are the harness's own) per claimed task, from the
+# black box usage lines. Why (MLB hackathon): availability is not adoption; 9 map calls for 67 Claude Code tasks
+# only showed up after recounting the raw files by hand.
+if ls "$dir"/blackbox/*.md >/dev/null 2>&1; then
+  printf 'harness adoption (agent calls per task; lens = map lines the hooks pushed):\n'
+  grep -h '^- ' "$dir"/blackbox/*.md | awk -F' [|] ' '$6 == "usage" {
+      n = split($8, kv, " "); for (i = 1; i <= n; i++) { c = index(kv[i], ":"); if (!c) continue
+        k = substr(kv[i], 1, c - 1); v = substr(kv[i], c + 1) + 0; u[$3, k] += v; H[$3] = 1 } }
+    function r(x, y) { return y ? sprintf("%.1f", x / y) : "-" }
+    END { for (h in H) { t = u[h, "claim"]; d = u[h, "done"]
+        polls = u[h, "status"] + u[h, "inbox"] + u[h, "board"] + u[h, "digest"]
+        printf "  %s: %d claims · %d done · map %s/task · lens %s/task · wait %s/done · polls %s/done · checkpoint %s/task · learn %d · recall %d\n",
+          h, t, d, r(u[h, "map"], t), r(u[h, "lens"], t), r(u[h, "wait"], d), r(polls, d), r(u[h, "checkpoint"], t), u[h, "learn"], u[h, "recall"] } }'
+fi

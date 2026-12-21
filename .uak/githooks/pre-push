@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Refuses a push by an agent to the base branch or to the claims branch from outside the engine. Git passes the refs it
+# is about to update on stdin ("<local ref> <local sha> <remote ref> <remote sha>"), so a ref built by a command or a
+# script written to a file is seen as what it is; the guard's text filter cannot see it (review of UAK-111).
+# The engine's own pushes (claims transactions, the merge gate) run in a temporary repository, where no project hook
+# exists, so they need no marker. A human pushes with UAK_DIRECT_MAIN=1 (as pre-commit); no identity at all (the
+# maintainer's own shell) passes too: only an agent identity (UAK_AGENT, the worktree's .uak-env, uak.agent) is refused.
+# Deleting a ref is refused only for those two branches as well; creating the base on a remote without it passes.
+set -u
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+refs=$(cat)
+# UAK-247: before every exit below (no backlog yet, a human, no identity, UAK_DIRECT_MAIN=1), the commits about to be
+# sent that no remote has are read for a line that names an AI tool as co-author or source (.uak/bin/lib/trailers.sh:
+# the rule, the range, the way out without a force-push), in any project with the kit, a fresh install with no
+# .uak/TASKS.md yet included. Commit-msg can be skipped with --no-verify; this is the second look.
+lib=$root/.uak/bin/lib/trailers.sh
+[ -f "$lib" ] || lib=$(dirname "$0")/../.uak/bin/lib/trailers.sh   # the kit's own repository: kit/.githooks
+if [ -f "$lib" ]; then printf '%s\n' "$refs" | bash "$lib" pre-push || exit 1; fi
+[ -f "$root/.uak/TASKS.md" ] && [ -f "$root/.uak/bin/guard" ] || exit 0
+if [ "${UAK_DIRECT_MAIN:-}" = 1 ]; then
+  cd "$root" 2>/dev/null && gd=$(git rev-parse --git-common-dir 2>/dev/null) &&
+    printf '%s %s push\n' "$(date +%s 2>/dev/null)" "${UAK_AGENT:-${UAK_HUMAN:-human}}" >> "$gd/uak-direct-main.log" 2>/dev/null
+  exit 0
+fi
+# UAK_AGENT set but empty is a human who said so (UAK_HUMAN=NAME UAK_AGENT=): no other source overrules it.
+[ "${UAK_AGENT+set}" != set ] || [ -n "$UAK_AGENT" ] || exit 0
+agent=${UAK_AGENT:-}
+if [ -z "$agent" ] && [ -f "$root/.uak-env" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in UAK_AGENT=*) agent=${line#UAK_AGENT=}; agent=$(printf '%s' "$agent" | tr -d "\"' \r");; esac
+  done < "$root/.uak-env"
+fi
+[ -n "$agent" ] || agent=$(git config --get uak.agent 2>/dev/null) || agent=
+[ -n "$agent" ] || exit 0
+zeros() { case "$1" in *[!0]*) return 1;; *) return 0;; esac; }
+while read -r _lref lsha rref rsha; do
+  [ -n "${rref:-}" ] || continue
+  # Creating the base on a remote that has none (the remote sha is all zeros) skips no merge gate: there is none yet.
+  # `uak demo` and a new project's first push do exactly this. An update, a delete and any push to claims stay refused.
+  if zeros "${rsha:-x}" && ! zeros "${lsha:-0}"; then
+    case "${rref#refs/heads/}" in claims) ;; *) continue;; esac
+  fi
+  UAK_AGENT=$agent bash "$root/.uak/bin/guard" push-ref "$rref" || {
+    printf '%s\n' "pre-push: $rref refused (a human, for a hotfix: UAK_DIRECT_MAIN=1 git push …)" >&2; exit 1; }
+done <<EOF
+$refs
+EOF
+exit 0

@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "sonnet",
+  "advisorModel": "opus",
+  "effortLevel": "medium",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "env": {
+    "BASH_MAX_OUTPUT_LENGTH": "12000",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "haiku",
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "4",
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
+    "MCP_TOOL_TIMEOUT": "600000"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "bash \"$(git rev-parse --show-toplevel)/.uak/bin/statusline\"",
+    "refreshInterval": 60
+  },
+  "permissions": {
+    "allow": [
+      "Bash(bash .uak/bin/uak:*)",
+      "Bash(bash .uak/bin/wt pr:*)",
+      "Bash(bash .uak/bin/wt stop:*)",
+      "Bash(bash .uak/bin/uak bb:*)",
+      "Bash(bash .uak/bin/uak pace:*)",
+      "Bash(bash .uak/bin/wt:*)",
+      "Bash(bash .uak/bin/q:*)",
+      "Bash(bash .uak/bin/smoke:*)",
+      "Bash(bash .uak/bin/smoke-project:*)",
+      "Bash(bash .uak/bin/secret-scan:*)",
+      "Bash(bash .uak/bin/policy:*)",
+      "Bash(bash .uak/bin/doctor:*)",
+      "Bash(bash .uak/bin/guard check:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git fetch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push origin feat/*)",
+      "Bash(git push -u origin feat/*)",
+      "Bash(git push -u origin HEAD)",
+      "Bash(git merge origin/main)",
+      "Bash(git merge --no-edit origin/main)",
+      "Bash(git rebase origin/main)",
+      "Bash(git switch:*)",
+      "Bash(git branch:*)",
+      "Bash(git worktree list:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(gh pr create:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh pr review:*)",
+      "Bash(gh pr list:*)",
+      "Bash(uv sync:*)",
+      "Bash(uv run:*)",
+      "Bash(pytest:*)",
+      "Bash(ruff:*)",
+      "Bash(curl -s http://localhost:*)",
+      "Bash(curl -s http://127.0.0.1:*)",
+      "Bash(rg:*)",
+      "Bash(ls:*)",
+      "Bash(npm --prefix web run:*)",
+      "Bash(npm --prefix web ci:*)",
+      "Bash(npm run:*)",
+      "Bash(uv add:*)",
+      "Bash(npm --prefix web install:*)",
+      "Bash(uv run python .claude/skills/webapp-testing/scripts/with_server.py:*)",
+      "WebSearch",
+      "WebFetch",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(grep:*)",
+      "Bash(tr:*)",
+      "Bash(diff:*)",
+      "Bash(stat:*)",
+      "Bash(du:*)",
+      "Bash(basename:*)",
+      "Bash(dirname:*)",
+      "Bash(realpath:*)",
+      "Bash(readlink:*)",
+      "Bash(git ls-files:*)",
+      "Bash(git blame:*)",
+      "Bash(git ls-tree:*)",
+      "Bash(git cat-file:*)",
+      "Bash(git rev-list:*)",
+      "Bash(git merge-base:*)",
+      "Bash(git describe:*)",
+      "Bash(git check-ignore:*)",
+      "Bash(git remote -v)",
+      "Bash(gh issue view:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh repo view:*)",
+      "Bash(gh search:*)",
+      "Bash(gh run list:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh release list:*)",
+      "Bash(gh release view:*)",
+      "mcp__uak"
+    ],
+    "ask": [
+      "Bash(rg *--pre*)",
+      "Bash(git log *--ou*)",
+      "Bash(git show *--ou*)",
+      "Bash(git diff *--ou*)",
+      "Bash(git blame *--ou*)",
+      "Bash(git fetch *--upl*)",
+      "Bash(git blame *--con*)",
+      "Bash(git blame *-*S*)",
+      "Bash(git blame *--ignore-revs*)",
+      "Bash(git rev-list *--ou*)",
+      "Bash(git ls-files *-*X*)",
+      "Bash(git ls-files *--exclude-f*)",
+      "Bash(git ls-files *--exclude-p*)",
+      "Bash(git diff *--no-i*)",
+      "Bash(git diff /*)",
+      "Bash(git diff * /*)",
+      "Bash(git diff *'/*)",
+      "Bash(git diff *\"/*)",
+      "Bash(git diff ~*)",
+      "Bash(git diff * ~*)",
+      "Bash(git diff *../*)",
+      "Bash(git diff *$*)",
+      "Bash(git diff *:/*)",
+      "Bash(wc *--f*)",
+      "Bash(du *--f*)",
+      "Bash(gh pr view *-*q*)",
+      "Bash(gh pr list *-*q*)",
+      "Bash(gh pr checks *-*q*)",
+      "Bash(gh issue view *-*q*)",
+      "Bash(gh issue list *-*q*)",
+      "Bash(gh repo view *-*q*)",
+      "Bash(gh search *-*q*)",
+      "Bash(gh run list *-*q*)",
+      "Bash(gh run view *-*q*)",
+      "Bash(gh release list *-*q*)",
+      "Bash(gh release view *-*q*)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git push origin --delete:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean -f:*)",
+      "Bash(git worktree remove --force:*)",
+      "Bash(git branch -D:*)",
+      "Bash(sudo:*)",
+      "Bash(rm -rf /:*)",
+      "Bash(rm -rf ~:*)",
+      "Bash(rm -rf ..:*)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Read(./.env.prod)",
+      "Read(./.env.development)",
+      "Read(./.env.dev)",
+      "Read(./.env.staging)",
+      "Read(./.env.test)",
+      "Read(./**/.env.local)",
+      "Read(./**/.env)",
+      "Read(./secrets/**)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Bash(gh pr merge:*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push origin master:*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.kube/config)",
+      "Read(~/.npmrc)",
+      "Read(~/.pypirc)",
+      "Read(~/.netrc)",
+      "Read(~/.git-credentials)",
+      "Read(./**/id_rsa)",
+      "Read(./**/id_ecdsa)",
+      "Read(./**/id_ed25519)",
+      "Read(//proc/*/environ)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.bash_history)",
+      "Read(~/.zsh_history)",
+      "Read(~/.cargo/credentials.toml)",
+      "Read(~/.azure/**)",
+      "Read(~/.vault-token)",
+      "Read(~/.config/op/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/hook\" session-start",
+            "timeout": 45
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/guard\" prompt",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/guard\" bash claude",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/guard\" agent",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/hook\" tick",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/hook\" output",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/hook\" stop",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/guard\" agent-stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.uak/bin/hook\" session-end",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "uak"
+  ]
+}

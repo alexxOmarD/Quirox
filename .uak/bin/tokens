@@ -1,0 +1,467 @@
+#!/usr/bin/env bash
+# uak tokens: what the agents of this project really spent, per task, harness, model and lead vs subagent.
+#   tokens [--team] [--by task|harness|model|scope|agent|step] [--since DAYS] [--publish] [--quiet] [--json]
+#   tokens --budget-check ID [--local]   one line when the task's tokens crossed `Token-Budget: N` of PROJECT.md, nothing otherwise
+#     (a budget that is not a positive number, 1500, 1.5M or 500k, is ignored. With --local the scan runs in the background: the line
+#     comes from the last finished scan, nothing the first time; UAK_TOKENS_SYNC=1 waits for it)
+# --since DAYS (default 30) keeps the messages whose own timestamp is in the window. A file is first skipped unread when its mtime is
+# older than the window (find -mtime), so --since 0, an empty window, reads nothing; a file touched after its last message (a copy,
+# a restore) is read and filtered by message time, and one whose mtime is older than its messages (a clock set back) is missed.
+# A message with a missing or malformed timestamp counts only without an explicit --since and is skipped inside one.
+# Reads the local transcripts that Claude Code and Codex already write. No API key, no network for the local view:
+#   Claude Code  ~/.claude/projects/<encoded cwd>/*.jsonl (+ <session>/subagents/*.jsonl): message.usage, deduped by id
+#   Codex        ~/.codex/sessions/**/rollout-*.jsonl: the last token_count (total_token_usage) of each session
+#   Cursor       no local token log: read the Cursor dashboard (uak pace set covers plan pacing)
+# A transcript belongs to this project when its cwd is the main checkout or a worktree under <repo>-wt/ (where
+# `wt new` puts them), so a removed worktree still counts. The task is the worktree name (hack-016 → HACK-016).
+# A session that started elsewhere (the home directory: the usual place to drive a repo from) counts too, from the
+# moment its calls run in the main checkout or in a worktree: each message goes to the place of its tool calls (their
+# paths and `cd`, or the cwd the line records), so its subagents land on the task whose worktree they worked in.
+# Step of a task: author (work in its worktree), review (`uak review ID`), merge (`uak merge ID`: the gate), lead
+# (coordination: the main checkout, `uak claim|done|status … ID` from there). Only counts, model names and task IDs
+# are read out of a transcript, never its text.
+# --publish writes this machine's totals to claims:tokens/<machine>.md (one file per machine, replaced); a failed
+# publish leaves one black box line with the reason; after a failure to reach the remote the quiet publish of the hooks
+# waits 24 h (git dir uak-tokens.unreachable). --team adds every machine's file (the agent column comes from the
+# task owner on claims), names the machines that worked but never published, and shows the main checkout's share.
+# Why: "it burns tokens reading the same stuff again and again" was the top complaint at Reap and MLB, and the
+# kit could only count calls; tiers, the output cap and dedupe are only real if the bill shows it.
+set -u
+[ -z "${UAK_LG_OWED:-}" ] || { . "${0%/*}/lib/ledger.sh"; ledger_owed; }  # closes the ledger line (UAK-136)
+MSYS2_ARG_CONV_EXCL="refs/;origin/;HEAD;FETCH_HEAD;:"; export MSYS2_ARG_CONV_EXCL
+LC_ALL=C; export LC_ALL
+say() { printf '%s\n' "$*"; }
+die() { printf 'tokens: %s\n' "$*" >&2; exit 2; }
+team=no by=task since=30 publish=no quiet=no json=no budget_id= here_only=no since_set=no refresh=no
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --team) team=yes;;
+    --by) by=${2:-}; shift; case "$by" in task|harness|model|scope|agent|step) ;; *) die "--by task|harness|model|scope|agent|step";; esac;;
+    --budget-check) budget_id=${2:-}; shift; case "$budget_id" in [A-Za-z]*-[0-9]*) ;; *) die "--budget-check takes a task ID (UAK-124)";; esac;;
+    --local) here_only=yes;;
+    --since) since=${2:-}; shift; case "$since" in ''|*[!0-9]*) die "--since takes days";; esac; since_set=yes;;
+    --refresh) refresh=yes;;
+    --publish) publish=yes;;
+    --quiet) quiet=yes;;
+    --json) json=yes;;
+    -h|--help) sed -n '2,9p' "$0" | sed 's/^# *//'; exit 0;;
+    *) die "unknown option $1 (tokens --help)";;
+  esac; shift
+done
+top=$(git rev-parse --show-toplevel 2>/dev/null) || die "not a Git repository"
+common=$(git -C "$top" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || common="$top/.git"
+main=$(cd "$common/.." && pwd -P)
+REMOTE=${UAK_REMOTE:-origin}
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$here/lib/config.sh"
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/uak-tokens.XXXXXX") || exit 2
+trap 'rm -rf "$tmp"' EXIT
+# The transcript directory name is the cwd with every non-alphanumeric character turned into "-", counted the
+# way Claude Code counts them (UTF-16 units): é is one "-", an emoji two. Why: under LC_ALL=C sed saw é as two
+# bytes, so a home like C:\Users\José never matched its transcripts.
+enc() {
+  local u4 u2; u4=$(printf '[\360-\367][\200-\277]*'); u2=$(printf '[\300-\357][\200-\277]*')
+  printf '%s' "$1" | LC_ALL=C sed -e "s/$u4/--/g" -e "s/$u2/-/g" -e 's/[^A-Za-z0-9]/-/g'
+}
+prefixes() {
+  local m=$main w
+  printf '%s\n' "$(enc "$m")"
+  w=$(cygpath -m "$m" 2>/dev/null) && [ -n "$w" ] && printf '%s\n' "$(enc "$w")"
+}
+# Rows: task|harness|model|scope|sessions|input|cache_write|cache_read|output|step (rows published by an older
+# machine have no step: they fold under "")
+# Seconds of an ISO timestamp (2026-11-20T10:11:12.345Z) since 1970, in awk: a message belongs to the window of --since by
+# its own time. The file mtime (find -mtime) only picks files cheaply: a file with a message in the window is newer.
+TS2E='function ts_ok(t) { return t ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]/ && (substr(t, 6, 2) + 0) >= 1 && (substr(t, 6, 2) + 0) <= 12 && (substr(t, 9, 2) + 0) >= 1 && (substr(t, 9, 2) + 0) <= 31 && (substr(t, 12, 2) + 0) <= 23 && (substr(t, 15, 2) + 0) <= 59 && (substr(t, 18, 2) + 0) <= 59 }
+        function ts2e(t,   y, m, d, era, yoe, doy, doe) {
+          y = substr(t, 1, 4) + 0; m = substr(t, 6, 2) + 0; d = substr(t, 9, 2) + 0
+          if (m <= 2) y--
+          era = int(y / 400); yoe = y - era * 400; doy = int((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1
+          doe = yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy
+          return (era * 146097 + doe - 719468) * 86400 + substr(t, 12, 2) * 3600 + substr(t, 15, 2) * 60 + substr(t, 18, 2) }'
+scan_local() {
+  local cutoff; cutoff=$(( $(date +%s) - since * 86400 ))
+  local claude=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects codex=${CODEX_HOME:-$HOME/.codex}/sessions p d name task f
+  : > "$tmp/rows"
+  if [ -d "$claude" ]; then
+    # Where a transcript lives tells where its session started: the main checkout, a worktree of it, or elsewhere. A
+    # session from elsewhere is read only when it names this repository at all (a plain grep of the paths).
+    plist=$(prefixes | sort -u)
+    { printf '%s\n' "$main"; w=$(cygpath -m "$main" 2>/dev/null) && [ -n "$w" ] && { printf '%s\n' "$w"; printf '%s\n' "$w" | sed 's,/,\\\\,g'; }; } > "$tmp/pats"
+    find "$claude" -maxdepth 4 -name '*.jsonl' -mtime "-$since" 2>/dev/null | while IFS= read -r f; do
+      rel=${f#"$claude"/}; name=${rel%%/*}; start=known
+      for p in $plist; do
+        case "$name" in
+          "$p") start=main;;
+          "$p"-wt-*) start=$(printf '%s' "${name#"$p"-wt-}" | sed -E 's/^([A-Za-z][A-Za-z0-9]*-[0-9]+).*/\1/' | tr '[:lower:]' '[:upper:]');;
+        esac
+        [ "$start" = known ] || break
+      done
+      if [ "$start" = known ]; then grep -q -F -f "$tmp/pats" "$f" 2>/dev/null || continue; start=; fi
+      case "$f" in */subagents/*) scope=subagent;; *) scope=lead;; esac
+      awk -v start="$start" -v scope="$scope" -v cutoff="$cutoff" -v strict="$since_set" -v main="$main" -v wmain="$(cygpath -m "$main" 2>/dev/null)" '
+        function norm(s) { gsub(/\\\\/, "/", s); return s }
+        '"$TS2E"'
+        # A worktree name is a task (hack-016-app → HACK-016); a folder that is not a task name stays as it is.
+        function task_of(t) {
+          sub("[/\"'"'"' ;)].*", "", t)
+          if (match(t, /^[A-Za-z][A-Za-z0-9]*-[0-9]+/)) t = substr(t, 1, RLENGTH)
+          return toupper(t) }
+        # The place of a path: "main" (the main checkout), a task ID (its worktree) or "". anchored: the path starts
+        # the text (a cwd); otherwise the first mention of the repository anywhere in it (a tool call).
+        function find_loc(s, anchored,   i, r, p, c, rest) {
+          for (i = 1; i <= 2; i++) { r = (i == 1) ? main : wmain; if (r == "") continue
+            if (anchored) { if (index(s, r "-wt/") == 1) return task_of(substr(s, length(r) + 5)); continue }
+            p = index(s, r "-wt/"); if (p) return task_of(substr(s, p + length(r) + 4)) }
+          for (i = 1; i <= 2; i++) { r = (i == 1) ? main : wmain; if (r == "") continue
+            if (anchored) { if (s == r || index(s, r "/") == 1) return "main"; continue }
+            rest = s
+            while ((p = index(rest, r)) > 0) { c = substr(rest, p + length(r), 1)
+              if (c !~ /[A-Za-z0-9_.-]/) return "main"
+              rest = substr(rest, p + length(r)) } }
+          return "" }
+        # The first `uak COMMAND` of a tool call: review and merge by name, any other command with a task ID as
+        # coordination. Sets sig and sigid.
+        function uak_cmd(s,   c, rest) {
+          sig = ""; sigid = ""
+          if (!match(s, /(bin\/uak|[ "'"'"'`;(&|]uak)[ ]+[a-z][a-z-]*/)) return
+          c = substr(s, RSTART, RLENGTH); sub(/^.*uak[ ]+/, "", c)
+          rest = substr(s, RSTART + RLENGTH); sub(/["\\].*/, "", rest)
+          if (match(rest, /[A-Z][A-Z0-9]*-[0-9][0-9]*/)) sigid = substr(rest, RSTART, RLENGTH)
+          if (c == "merge" || c == "review") sig = c; else if (sigid != "") sig = "coord" }
+        function str(key,   v) { if (!match($0, "\"" key "\": ?\"[^\"]+\"")) return ""; v = substr($0, RSTART, RLENGTH); sub(/^"[^"]*": ?"/, "", v); sub(/"$/, "", v); return v }
+        function num(key,   v) { if (!match($0, "\"" key "\": ?[0-9]+")) return 0; v = substr($0, RSTART, RLENGTH); sub(/^"[^"]*": ?/, "", v); return v + 0 }
+        BEGIN { cur = start }
+        {
+          isa = ($0 ~ /"type": ?"assistant"/ && index($0, "\"usage\"") > 0)
+          loc = ""
+          # The cwd the line records, then the paths of its tool calls: the call is where the work ran.
+          if (match($0, /"cwd": ?"[^"]*"/)) { c = substr($0, RSTART, RLENGTH); sub(/^"cwd": ?"/, "", c); sub(/"$/, "", c); loc = find_loc(norm(c), 1) }
+          tu = 0; sig = ""; sigid = ""
+          if (isa && $0 ~ /"type": ?"tool_use"/) { tu = 1; L = norm($0); p = find_loc(L, 0); if (p != "") loc = p; uak_cmd(L) }
+          # A call outside the repository takes the session out of it; a message with no call keeps the place of the
+          # latest call, inside or outside.
+          if (loc != "") cur = loc; else if (tu) cur = ""
+          if (tu) {
+            if (sig == "merge" || sig == "review") { if (sigid != "") cur = sigid; curstep = sig }
+            else { curstep = ""; if (sig == "coord" && (loc == "main" || loc == "")) { if (cur == "main" || cur == "") { cur = sigid; } } }
+          }
+          if (!isa) next
+          id = str("id"); if (id !~ /^msg_/) next
+          if (!(id in m)) { it[id] = cur; is_[id] = curstep }
+          if (tu) { it[id] = cur; if (sig == "merge" || sig == "review") is_[id] = sig; else if (sig == "coord" && it[id] == sigid) is_[id] = "lead" }
+          model = str("model"); if (model == "") model = "?"
+          m[id] = model; tm[id] = str("timestamp")
+          in_[id] = num("input_tokens"); cw[id] = num("cache_creation_input_tokens")
+          cr[id] = num("cache_read_input_tokens"); out[id] = num("output_tokens")
+        }
+        END { for (id in m) { t = it[id]; if (t == "") continue
+                if (ts_ok(tm[id])) { if (ts2e(tm[id]) < cutoff) continue } else if (strict == "yes") continue
+                st = is_[id]; if (st == "") st = (t == "main") ? "lead" : "author"
+                k = t "|" m[id] "|" st; I[k] += in_[id]; W[k] += cw[id]; R[k] += cr[id]; O[k] += out[id] }
+              for (k in I) if (I[k] + W[k] + R[k] + O[k] > 0) { split(k, a, "|")
+                printf "%s|claude-code|%s|%s|1|%d|%d|%d|%d|%s\n", a[1], a[2], scope, I[k], W[k], R[k], O[k], a[3] } }' "$f"
+    done >> "$tmp/rows"
+  fi
+  if [ -d "$codex" ]; then
+    # UAK-332: one line per session, keyed by its session_meta id (a session found in two files, a copy or a restored
+    # backup, counts once: the larger count); "#missing" for a session of this project whose rollout holds no whole
+    # token_count, "#unread" for a non-empty file with no session record and cwd (a format this reader does not know).
+    # Read as codex-rs writes it (protocol.rs and history/src/rollout_payload.rs at 4a7cc49a, 2026-12-06): a line is
+    # {"timestamp", "type": "event_msg", "payload": {"type": "token_count", "info": {"total_token_usage": {…}}, …}}. A line
+    # cut mid-way (Codex still writing it) is never read as a smaller number: the usage object must close on that line.
+    # The model name is shown on the board: letters, digits and . _ : / - only, at most 64, else "?".
+    local n=0 miss=0 unread=0 note= gmain=
+    # The main checkout as Git prints it too (Git for Windows: UTF-8, D:/…). Under LC_ALL=C, Git Bash's pwd and cygpath
+    # gave a folder named with letters outside ASCII (C:\Users\José) in other bytes than the rollout's UTF-8 cwd, and no
+    # session of it was counted (Windows CI, 2026-12-06). awk reads it from a file: no conversion on the way.
+    gmain=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && gmain=${gmain%$'\r'} && gmain=${gmain%/*} || gmain=
+    printf '%s\n' "$gmain" > "$tmp/gmain"
+    find "$codex" -name 'rollout-*.jsonl' -mtime "-$since" 2>/dev/null | while IFS= read -r f; do
+      n=$((n + 1))
+      awk -v cutoff="$cutoff" -v main="$main" -v wmain="$(cygpath -m "$main" 2>/dev/null)" -v gfile="$tmp/gmain" -v fileno="$n" '
+        BEGIN { if ((getline gmain < gfile) <= 0) gmain = ""; close(gfile) }
+        function norm(s) { gsub(/\\\\/, "/", s); return s }
+        '"$TS2E"'
+        function sval(s, key,   v) { if (!match(s, "\"" key "\": ?\"[^\"]+\"")) return ""; v = substr(s, RSTART, RLENGTH); sub(/^"[^"]*": ?"/, "", v); sub(/"$/, "", v); return v }
+        function val(s, key,   v) { if (!match(s, "\"" key "\": ?[0-9]+")) return -1; v = substr(s, RSTART, RLENGTH); sub(/^"[^"]*": ?/, "", v); return v + 0 }
+        # The task of a working directory: main, a task ID (its worktree) or "".
+        function where(d,   i, r, t) {
+          for (i = 1; i <= 3; i++) { r = (i == 1) ? main : (i == 2) ? wmain : gmain; if (r == "") continue
+            if (d == r) return "main"
+            if (index(d, r "-wt/") == 1) { t = substr(d, length(r) + 5); sub(/\/.*/, "", t); return toupper(t) } }
+          return "" }
+        { sub(/\r$/, ""); if ($0 != "") lines++ }
+        sid == "" && /"type": ?"session_meta"/ { v = sval($0, "id"); if (v ~ /^[A-Za-z0-9-]+$/ && length(v) <= 64) sid = v }
+        cwd == "" && /"cwd"/ { cwd = norm(sval($0, "cwd")) }
+        # A session started elsewhere: its first tool call (workdir) that ran in the repository decides.
+        wloc == "" && /workdir/ && match($0, /workdir\\?": ?\\?"[^"\\]+/) {
+          v = substr($0, RSTART, RLENGTH); sub(/^workdir\\?": ?\\?"/, "", v); wloc = where(norm(v)) }
+        /"model"/ { v = sval($0, "model"); if (v ~ /^[A-Za-z0-9._:\/-]+$/ && length(v) <= 64) model = v; else if (v != "") model = "?" }
+        /"total_token_usage"/ && /"type": ?"token_count"/ {
+          s = substr($0, index($0, "\"total_token_usage\"")); e = index(s, "}")
+          if (!e) next
+          s = substr(s, 1, e); i = val(s, "input_tokens"); c = val(s, "cached_input_tokens"); o = val(s, "output_tokens")
+          if (i < 0 || o < 0) next
+          if (c < 0) c = 0
+          I = i; C = c; O = o; seen = 1
+          # The total is cumulative: what the session had spent when the window began is taken off at the end.
+          v = sval($0, "timestamp"); if (ts_ok(v) && ts2e(v) < cutoff) { BI = I; BC = C; BO = O } }
+        END {
+          if (cwd == "") { if (lines) print "#unread"; exit }
+          task = where(cwd); if (task == "") task = wloc
+          if (task == "") exit
+          if (!seen) { print "#missing"; exit }
+          I -= BI; C -= BC; O -= BO
+          if (I + O == 0) exit
+          printf "%s|%s|codex|%s|lead|1|%d|0|%d|%d|%s\n", (sid == "" ? "file-" fileno : sid), task, (model == "" ? "?" : model), I - C, C, O, (task == "main" ? "lead" : "author") }' "$f"
+    done > "$tmp/codex-rows"
+    awk -F'|' -v notes="$tmp/codex-notes" '
+      $1 == "#missing" { miss++; next }
+      $1 == "#unread" { unread++; next }
+      NF == 11 { t = $7 + $9 + $10; if (!($1 in best) || t > bt[$1]) { best[$1] = $0; bt[$1] = t } }
+      END { for (k in best) { r = best[k]; sub(/^[^|]*\|/, "", r); print r }
+            printf "%d %d\n", miss, unread > notes }' "$tmp/codex-rows" >> "$tmp/rows"
+    # Said once, to a person (never in the hooks quiet publish or the budget check): a session whose spend could not be
+    # read is not a zero spend. Under --json the line goes to stderr, so the JSON stays whole.
+    if [ "$quiet" = no ] && [ -z "$budget_id" ] && [ -s "$tmp/codex-notes" ]; then
+      read -r miss unread < "$tmp/codex-notes" || :
+      case "$miss$unread" in *[!0-9]*|'') miss=0 unread=0;; esac
+      note=
+      [ "$miss" -eq 0 ] || note=" Codex data was not found for $miss Codex session(s) of this project (no token_count in its rollout file): their spend is not counted, it is not zero."
+      [ "$unread" -eq 0 ] || note="$note $unread Codex session file(s) were not recognised (no session record with a cwd) and were not read."
+      if [ -n "$note" ]; then if [ "$json" = yes ]; then say "TOKENS:$note" >&2; else say "TOKENS:$note"; fi; fi
+    fi
+  fi
+}
+# Sums rows by key columns 1-4 and the step (sessions added too).
+fold() { awk -F'|' '{k = $1 "|" $2 "|" $3 "|" $4 "|" $10; s[k] += $5; i[k] += $6; w[k] += $7; r[k] += $8; o[k] += $9}
+  END {for (k in s) { split(k, a, "|"); printf "%s|%s|%s|%s|%d|%d|%d|%d|%d|%s\n", a[1], a[2], a[3], a[4], s[k], i[k], w[k], r[k], o[k], a[5] }}' | sort; }
+machine() { (hostname 2>/dev/null || uname -n) | cksum | awk '{print $1 % 100000}'; }
+# The reason of a failed publish as shown: the remote's text cleaned by the shared cleaner (a control byte, a bad byte or
+# a hidden character is `?`), then an address's user and password, up to its last @, become <credentials>. Cleaned
+# first: a CR or a zero-width character inside the address would otherwise stop the match and leave the password.
+# Why (UAK-301): git prints the remote's URL, and the URL can carry a password.
+shown_why() {
+  . "$here/lib/untrusted.sh" || return 1
+  printf '%s' "$1" | uak_clean 0 | LC_ALL=C sed -E 's#([A-Za-z][A-Za-z0-9+.-]*://)[^[:space:]:/@]*:[^[:space:]]*@#\1<credentials>@#g'
+}
+# Epoch seconds as "YYYY-MM-DD HH:MM:SS UTC", in awk (days to a civil date): one way on GNU, BSD and Git Bash dates.
+utc_time() { awk -v t="$1" 'BEGIN { s = t % 86400; z = (t - s) / 86400 + 719468; era = int(z / 146097); doe = z - era * 146097
+  yoe = int((doe - int(doe / 1460) + int(doe / 36524) - int(doe / 146096)) / 365); doy = doe - (365 * yoe + int(yoe / 4) - int(yoe / 100))
+  mp = int((5 * doy + 2) / 153); d = doy - int((153 * mp + 2) / 5) + 1; m = (mp < 10) ? mp + 3 : mp - 9; y = yoe + era * 400 + (m <= 2)
+  printf "%04d-%02d-%02d %02d:%02d:%02d UTC", y, m, d, int(s / 3600), int((s % 3600) / 60), s % 60 }'; }
+publish_rows() {
+  local url ok=1 rel attempt
+  PUB_WHY= PUB_UNREACHED=no
+  url=$(git -C "$top" config --get "remote.$REMOTE.url") || { PUB_WHY="no remote $REMOTE"; return 1; }
+  case "$url" in /*|[A-Za-z]:*|*://*|*@*:*) ;; *) url="$main/$url";; esac
+  rel="tokens/$(machine).md"
+  git -C "$tmp" init -q repo && git -C "$tmp/repo" remote add origin "$url" &&
+    git -C "$tmp/repo" config user.name "${UAK_AGENT:-uak}" && git -C "$tmp/repo" config user.email uak@localhost || { PUB_WHY="git init failed"; return 1; }
+  for attempt in 1 2 3 4; do
+    # ls-remote --exit-code: 0 the branch exists, 2 the remote answered and has no such branch, anything else (128) the
+    # remote could not be read at all (no network, no credentials, a wrong path). Why: all three said "no claims branch".
+    reach=0; git -C "$tmp/repo" ls-remote --exit-code --heads origin claims >/dev/null 2> "$tmp/reach-err" || reach=$?
+    if [ "$reach" = 0 ]; then
+      git -C "$tmp/repo" fetch -q --depth 1 origin refs/heads/claims 2> "$tmp/pub-err" && git -C "$tmp/repo" checkout -q -B claims FETCH_HEAD || { PUB_WHY="fetch of claims failed: $(head -n 1 "$tmp/pub-err" 2>/dev/null)"; return 1; }
+    elif [ "$reach" = 2 ]; then
+      git -C "$tmp/repo" checkout -q --orphan claims 2> "$tmp/pub-err" || { PUB_WHY="no claims branch to publish to: $(grep -v '^[[:space:]]*$' "$tmp/pub-err" 2>/dev/null | head -n 1)"; return 1; }
+    else
+      PUB_UNREACHED=yes
+      PUB_WHY="could not reach the remote $REMOTE: $(grep -v '^[[:space:]]*$' "$tmp/reach-err" 2>/dev/null | head -n 1)"
+      return 1
+    fi
+    mkdir -p "$tmp/repo/tokens"
+    { printf '# Tokens · machine %s · updated %s · last %s days\n\n' "$(machine)" "$(date -u +%Y-%m-%dT%H:%MZ)" "$since"
+      printf 'Root: %s\nRoot: %s-wt\n' "$main" "$main"
+      printf 'task | harness | model | scope | sessions | input | cache_write | cache_read | output | step\n\n'
+      sed 's/|/ | /g; s/^/- /' "$1"; } > "$tmp/repo/$rel"
+    git -C "$tmp/repo" add "$rel"
+    git -C "$tmp/repo" diff --cached --quiet && { ok=0; break; }
+    git -C "$tmp/repo" commit -q -m "uak: tokens $(machine)" || { PUB_WHY="git commit failed"; return 1; }
+    if git -C "$tmp/repo" push -q origin HEAD:refs/heads/claims 2> "$tmp/pub-err"; then ok=0; break; fi
+    PUB_WHY="push to claims failed: $(grep -v '^[[:space:]]*$' "$tmp/pub-err" 2>/dev/null | head -n 1)"
+    sleep "$attempt"
+  done
+  return "$ok"
+}
+team_rows() {
+  local d
+  git -C "$top" fetch -q "$REMOTE" claims 2>/dev/null || die "no remote claims branch"
+  # Each directory on its own: a pathspec that matches nothing makes git archive fail and print nothing, and a claims
+  # branch with no blackbox/ yet (or no tokens/ on an older one) must not take the others with it. bsdtar (macOS)
+  # exits 0 on empty input, so the failure could not be told by the pipeline's status. Why (UAK-043, CI macos).
+  for d in tokens tasks blackbox; do
+    git -C "$top" cat-file -e "FETCH_HEAD:$d" 2>/dev/null || continue
+    git -C "$top" archive FETCH_HEAD "$d" 2>/dev/null | tar -x -C "$tmp" 2>/dev/null
+  done
+  [ -d "$tmp/tokens" ] || die "no machine has published yet: bash .uak/bin/tokens --publish (the Stop hook does it every 30 min)"
+  cat "$tmp"/tokens/*.md | sed -n 's/^- //p' | sed 's/ | /|/g' | fold
+  for f in "$tmp"/tasks/*.md; do [ -f "$f" ] && printf '%s %s\n' "$(sed -n 's/^ID: //p' "$f" | head -n 1)" "$(sed -n 's/^Owner: //p' "$f" | head -n 1)"; done > "$tmp/owners"
+}
+# Machines that worked on the project (a black box file per day and machine; a task worktree outside every root a
+# published file lists) without a tokens file of their own. Why (deus-ex-machina and DevDay, Nov 2026): tokens came
+# from 1 of 3 Macs and read 100 % "main"; nobody could tell the other two had never published.
+# Sets COV_PUBLISHED, COV_TOTAL and COV_TEXT (empty when every machine reported).
+coverage() {
+  local f h legacy=no pubs=' ' unrep_hosts= unrep_dirs= w d npub=0 nh=0 nd=0
+  COV_PUBLISHED=0 COV_TOTAL=0 COV_TEXT=; : > "$tmp/roots"
+  for f in "$tmp"/tokens/*.md; do
+    [ -f "$f" ] || continue
+    h=${f##*/}; pubs="$pubs${h%.md} "; npub=$((npub + 1))
+    if grep -q '^Root: ' "$f"; then sed -n 's/^Root: //p' "$f" >> "$tmp/roots"; else legacy=yes; fi
+  done
+  for f in "$tmp"/blackbox/*.md; do
+    [ -f "$f" ] || continue
+    h=${f##*-}; h=${h%.md}
+    case "$pubs$unrep_hosts" in *" $h "*) ;; *) unrep_hosts="$unrep_hosts$h "; nh=$((nh + 1));; esac
+  done
+  if [ "$legacy" = no ] && [ "$npub" -gt 0 ]; then
+    for f in "$tmp"/tasks/*.md; do
+      [ -f "$f" ] || continue
+      w=$(sed -n 's/^Worktree: //p' "$f" | head -n 1); case "$w" in ''|-) continue;; esac
+      case "$w" in /*|[A-Za-z]:*) ;; *) continue;; esac
+      while IFS= read -r d; do case "$w" in "$d"|"$d"/*) continue 2;; esac; done < "$tmp/roots"
+      d=${w%/*}
+      case "$unrep_dirs|" in *"|$d|"*) ;; *) unrep_dirs="$unrep_dirs|$d"; nd=$((nd + 1));; esac
+    done
+  fi
+  COV_PUBLISHED=$npub
+  COV_TOTAL=$((npub + (nd > nh ? nd : nh)))
+  [ "$COV_TOTAL" -gt "$npub" ] || return 0
+  COV_TEXT="NOT REPORTED: $((COV_TOTAL - npub)) machine(s)"
+  [ -z "$unrep_dirs" ] || COV_TEXT="$COV_TEXT (worktrees under $(printf '%s' "$unrep_dirs" | sed 's/^|//; s/|/, /g')$([ -z "$unrep_hosts" ] || printf '; black box hosts %s' "$(printf '%s' "$unrep_hosts" | sed 's/ $//; s/ /, /g')"))"
+  [ -n "$unrep_dirs" ] || COV_TEXT="$COV_TEXT (black box hosts $(printf '%s' "$unrep_hosts" | sed 's/ $//; s/ /, /g'))"
+  COV_TEXT="$COV_TEXT: run bash .uak/bin/tokens --publish there. Totals are from $COV_PUBLISHED of $COV_TOTAL machines."
+}
+# The main checkout's share of the spend: coordination and work outside tasks. Above 50 % the per-task cost is not
+# measurable. Why (DevDay): 406 M tokens, 78 % in "main", one coordinator session alone 178 M cache reads.
+main_share() { # view file
+  awk -F'|' '{ t = $6 + $7 + $8 + $9; T += t; if ($1 == "main") M += t }
+    END { if (T > 0 && M > 0) { p = int(100 * M / T + 0.5)
+      printf "main (coordination and work outside tasks) %d%%", p
+      if (p > 50) printf "\nWARNING: %d%% of the spend is not attributed to any task: start tasks with wt new ID so each has its own worktree, and keep the coordinator session short.", p
+      printf "\n" } }' "$1"
+}
+report() {
+  local col
+  case "$by" in task) col=1;; harness) col=2;; model) col=3;; scope) col=4;; agent) col=0;; step) col=10;; esac
+  awk -F'|' -v col="$col" -v owners="$tmp/owners" -v json="$json" '
+    BEGIN { while ((getline l < owners) > 0) { split(l, a, " "); own[a[1]] = a[2] } }
+    { key = (col == 0) ? (($1 == "main") ? "main" : (($1 in own) ? own[$1] : "?")) : $col
+      if (key == "") key = "unknown"
+      s[key] += $5; i[key] += $6; w[key] += $7; r[key] += $8; o[key] += $9
+      T += $6 + $7 + $8 + $9; TR += $8; TO += $9; TS += $5 }
+    function h(n) { if (n >= 1e9) return sprintf("%.1fB", n / 1e9); if (n >= 1e6) return sprintf("%.1fM", n / 1e6); if (n >= 1e3) return sprintf("%.0fk", n / 1e3); return n "" }
+    END {
+      if (json == "yes") { printf "["; c = 0; for (k in s) { printf "%s{\"key\":\"%s\",\"sessions\":%d,\"input\":%d,\"cache_write\":%d,\"cache_read\":%d,\"output\":%d}", (c++ ? "," : ""), k, s[k], i[k], w[k], r[k], o[k] } print "]"; exit }
+      if (T == 0) { print "TOKENS: no transcripts of this project found (Claude Code or Codex) in the window"; exit }
+      printf "TOKENS total %s · output %s · cache hit %d%% · %d transcript(s)\n", h(T), h(TO), 100 * TR / T, TS
+      printf "%-22s %8s %8s %8s %8s %8s %6s %6s\n", "", "input", "cache-w", "cache-r", "output", "total", "share", "hit%"
+      n = 0; for (k in s) keys[++n] = k
+      for (x = 1; x <= n; x++) for (y = x + 1; y <= n; y++) {
+        tx = i[keys[x]] + w[keys[x]] + r[keys[x]] + o[keys[x]]; ty = i[keys[y]] + w[keys[y]] + r[keys[y]] + o[keys[y]]
+        if (ty > tx) { t = keys[x]; keys[x] = keys[y]; keys[y] = t } }
+      for (x = 1; x <= n && x <= 25; x++) { k = keys[x]; t = i[k] + w[k] + r[k] + o[k]
+        printf "%-22s %8s %8s %8s %8s %8s %5d%% %5d%%\n", substr(k, 1, 22), h(i[k]), h(w[k]), h(r[k]), h(o[k]), h(t), 100 * t / T, (t ? 100 * r[k] / t : 0) }
+      if (n > 25) printf "... %d more\n", n - 25
+    }' "$1"
+}
+# `Token-Budget: N` of .uak/PROJECT.md (per task; 500k, 1.5M or a plain number). One line when the task's tokens crossed
+# it, nothing when there is no budget or the task is under it. The published totals of every machine when claims has
+# them, this machine's transcripts otherwise. `uak next` and `uak status --task` call this to warn.
+refresh_spawn() { # ID LOCK NOW: starts the scan unless one lives; the scan holds the lock and removes it when it ends
+  mkdir -p "$common/uak-budget" 2>/dev/null || return 0
+  # One background process takes the lock (uak_lock_take of lib/lock.sh) and execs the scan, so the holder is the scan
+  # itself (exec keeps the PID and its start time): alive, it is waited for however long it scans; killed, the next
+  # call breaks its lock at once; its EXIT trap (budget_check) removes the lock. 20 looks, 2 s, resolve two takers that
+  # both "made" the lock (the earlier name stays) and then give up on a live scan, in the background: the caller never
+  # waits. Why (UAK-293): a `mkdir LOCK` let two callers both start a scan under a mkdir that is not exclusive (uutils,
+  # lib/lock.sh), and a lock older than 120 s was broken, a live scan's too.
+  # A lock of a kit before UAK-293 holds `at`, its scan's start, and no name: waited for while under 120 s old, as that
+  # kit did, then removed by the one caller whose rm took `at` (the folder stays in place until then: no taker gets in).
+  # A subshell with its own & detaches on bash 3.2 and Git Bash alike (no setsid, no disown); every fd is closed so nothing waits for it.
+  ( UAK_LG_OWED= bash -c 'l=$2 a=
+    if [ -f "$l/at" ]; then
+      { IFS= read -r a; } < "$l/at" 2>/dev/null; a=${a%%[!0-9]*}
+      [ $(($3 - ${a:-0})) -ge 120 ] && rm "$l/at" 2>/dev/null || exit 0
+      rm -rf "$l"
+    fi
+    . "$1" && uak_lock_take "$l" 20 && exec bash "$4" --budget-check "$5" --local --refresh' uak-budget-scan \
+      "$here/lib/lock.sh" "$2" "$3" "$0" "$1" < /dev/null > /dev/null 2>&1 & )
+}
+budget_check() { # ID
+  local id limit used src=published bc now at lim_at stale= lock bud
+  id=$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')
+  uak_cfg_var "$top/.uak/PROJECT.md" Token-Budget
+  # Only a positive number (1500, 1.5M, 500k) is a budget: -5, abc, 5x or an empty value warn nothing and fail nothing.
+  bud=$(printf '%s' "$CFG" | tr -d ' ,_')
+  case "$bud" in ''|*[!0-9.kKmMbB]*|*[kKmMbB]?*|[kKmMbB]*|.*|*.*.*) return 0;; esac
+  limit=$(printf '%s' "$bud" | awk '{ n = $0 + 0; u = tolower(substr($0, length($0))); if (u == "k") n *= 1e3; else if (u == "m") n *= 1e6; else if (u == "b") n *= 1e9; printf "%.0f", n }')
+  case "$limit" in ''|0|*[!0-9]*) return 0;; esac
+  # --local (what next and status ask): this machine's transcripts only, no fetch. The total is kept 300 s beside the clone.
+  # A cache older than that is still printed from, and one background scan (an atomic mkdir lock; a lock older than 120 s is a
+  # scan that died) writes the new total through a temp file and mv: status never waits for the transcripts (UAK-143).
+  if [ "$here_only" = yes ]; then
+    bc="$common/uak-budget/$id"; lock="$bc.lock"; now=$(date +%s); src="this machine"; at=; lim_at=; used=
+    [ ! -f "$bc" ] || { { IFS= read -r at; IFS= read -r lim_at; IFS= read -r used; } < "$bc" 2>/dev/null || :; }
+    case "$at$lim_at$used" in
+      ''|*[!0-9]*) used=;;
+      *) stale=$used; { [ "$lim_at" = "$limit" ] && [ "$at" -le "$now" ] && [ $((now - at)) -lt 300 ]; } || used=;;
+    esac
+    if [ "$refresh" = yes ]; then trap "rm -rf \"$tmp\" \"$lock\"" EXIT
+    elif [ -z "$used" ] && [ -z "${UAK_TOKENS_SYNC:-}" ]; then
+      refresh_spawn "$id" "$lock" "$now"
+      used=$stale; [ -n "$used" ] || return 0
+    fi
+  else used=; fi
+  if [ -z "$used" ]; then
+    if [ "$here_only" = yes ] || ! ( team_rows ) > "$tmp/view" 2>/dev/null || [ ! -s "$tmp/view" ]; then scan_local; fold < "$tmp/rows" > "$tmp/view"; src="this machine"; fi
+    used=$(awk -F'|' -v id="$id" '$1 == id { t += $6 + $7 + $8 + $9 } END { printf "%.0f", t }' "$tmp/view")
+    [ "$here_only" != yes ] || { mkdir -p "$common/uak-budget" 2>/dev/null && printf '%s\n%s\n%s\n' "$now" "$limit" "${used:-0}" > "$bc.$$" 2>/dev/null && mv -f "$bc.$$" "$bc" 2>/dev/null || rm -f "$bc.$$" 2>/dev/null || :; }
+  fi
+  [ "$refresh" != yes ] || return 0
+  [ "${used:-0}" -gt "$limit" ] || return 0
+  say "TOKENS_BUDGET: $id spent $(awk -v n="$used" 'BEGIN { if (n >= 1e6) printf "%.1fM", n / 1e6; else printf "%.0fk", n / 1e3 }') tokens, over its Token-Budget of $CFG ($src; Token-Budget in .uak/PROJECT.md). Split it, narrow it or raise the budget with the human."
+}
+: > "$tmp/owners"
+if [ -n "$budget_id" ]; then budget_check "$budget_id"; exit 0; fi
+if [ "$team" = yes ]; then
+  team_rows > "$tmp/view"
+else
+  scan_local; fold < "$tmp/rows" > "$tmp/view"
+  if [ "$publish" = yes ]; then
+    # After a failure to reach the remote the hooks' quiet publish waits 24 h (stamp = epoch seconds, in the git directory,
+    # shared by the worktrees); a person's publish always tries. Why: the same line was written at every Stop hook.
+    # $pause is the one value of that wait: the check below and the line that tells a person both read it (UAK-301).
+    unreached="$common/uak-tokens.unreachable" pause=86400
+    if [ "$quiet" = yes ] && [ -f "$unreached" ]; then
+      since_fail=$(head -n 1 "$unreached" 2>/dev/null | tr -cd '0-9')
+      now_s=$(date +%s)
+      if [ -n "$since_fail" ] && [ "$since_fail" -le "$now_s" ] && [ $((now_s - since_fail)) -lt "$pause" ]; then exit 0; fi
+    fi
+    if publish_rows "$tmp/view"; then
+      rm -f "$unreached" 2>/dev/null || :
+      [ "$quiet" = yes ] || say "TOKENS: published to claims:tokens/$(machine).md"
+    else
+      # The pause is said only when its stamp was written (an unwritable git directory sets none), with the time it
+      # ends, to a person only: the hooks have nobody to tell. Why (review of UAK-262): a person was not told.
+      paused=
+      if [ "$PUB_UNREACHED" = yes ]; then
+        fail_s=$(date +%s)
+        { printf '%s\n' "$fail_s" > "$unreached"; } 2>/dev/null && paused=$((fail_s + pause))
+      fi
+      why=$(shown_why "${PUB_WHY:-unknown reason}") || why="unknown reason (the error text could not be shown)"
+      [ "$quiet" = yes ] || say "TOKENS: could not publish: $why" >&2
+      [ "$quiet" = yes ] || [ -z "$paused" ] || say "TOKENS: the hooks' automatic publish waits until $(utc_time "$paused") ($((pause / 3600)) h after this failure); to try at once: bash .uak/bin/tokens --publish (a success ends the wait)" >&2
+      # A silent background failure left a whole machine out of the bill. Why (deus-ex-machina): 1 of 3 Macs published.
+      bash "$here/bb" add friction "tokens publish failed: $why" --fix "tokens --publish must reach claims from every machine; check the remote and the claims branch permissions" --cmd "uak tokens --publish" > /dev/null 2>&1 || true
+    fi
+    [ "$quiet" = no ] || exit 0
+  fi
+fi
+[ "$quiet" = yes ] && exit 0
+report "$tmp/view"
+[ "$json" = yes ] || { main_share "$tmp/view"; [ "$team" != yes ] || { coverage; [ -z "$COV_TEXT" ] || say "$COV_TEXT"; }; }
+[ "$team" = yes ] || [ "$json" = yes ] || say "(this machine; --team adds every machine; Cursor keeps no local token log)"
