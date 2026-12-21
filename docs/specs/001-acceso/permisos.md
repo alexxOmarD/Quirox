@@ -8,14 +8,14 @@ Origen de la fila: **IDEA** = se desprende de `IDEA.md` §2/§4 o de un criterio
 | Recurso | M | A | P | Origen |
 |---|---|---|---|---|
 | Consultorio (datos) | L E | L | — | Propuesta |
-| Usuario: invitar, desactivar, cambiar rol | C E | — | — | Propuesta |
+| Usuario: invitar, desactivar, cambiar rol (3) | C E | — | — | Propuesta |
 | Usuario: lista del consultorio | L | L | — | Propuesta |
 | Usuario: su propio perfil y contraseña | L E | L E | — | Propuesta |
 | Solicitud | L C E | L C E | — (1) | IDEA paso 2 (A); M: propuesta |
 | Paciente | L C E | L C E | — | IDEA paso 2 (A crea); resto propuesta |
 | Cita | L C E | L C E | — | IDEA paso 2 (A crea); resto propuesta |
 | Consulta: capturar borrador y dictado | L C E | L | — | IDEA paso 3 (M); lectura de A: propuesta |
-| Consulta: firmar | C | — | — | IDEA paso 3 · QRX-009 |
+| Consulta: firmar (solo la propia) | C | — | — | IDEA paso 3 · QRX-009 |
 | Consulta: adenda | C | — | — | Propuesta |
 | Receta | L C E | L | — | IDEA paso 3 (M); lectura de A: propuesta |
 | Caso / Cirugía | L C E | L C E | — | IDEA paso 4 (M registra); A: propuesta |
@@ -30,6 +30,8 @@ Origen de la fila: **IDEA** = se desprende de `IDEA.md` §2/§4 o de un criterio
 
 1. El formulario web público crea una Solicitud **sin** sesión ni liga (`IDEA.md` §4 paso 1). No puede leer nada.
 2. El paciente solo sube archivos (fila Documento); los campos extraídos los confirma la asistente.
+
+3. Nadie se desactiva ni se quita el rol a sí mismo, y siempre queda al menos un médico activo.
 
 Una nota firmada no se edita con ningún rol: solo recibe adendas.
 

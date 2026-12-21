@@ -10,7 +10,7 @@ Aplicación web y PWA en el mismo origen que la API, con datos de salud. Hay que
 - Cookie `__Host-quirox_sesion` con `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, sin `Domain`. Token nuevo en cada login.
 - Expiración por inactividad y vida máxima (valores propuestos en la spec 001). Logout, cambio de contraseña y desactivación revocan en la base.
 - El token nunca va en el cuerpo de la respuesta, en `localStorage` ni en la URL.
-- CSRF: además de `SameSite=Lax`, toda petición distinta de `GET`, `HEAD` u `OPTIONS` exige un `Origin` igual al configurado. Ningún `GET` cambia estado. El WebSocket hace la misma comprobación.
+- CSRF: además de `SameSite=Lax`, toda escritura autenticada por cookie, el login y la aceptación de invitación exigen un `Origin` igual al configurado. El formulario público y la subida por liga no usan cookie y se protegen con límites propios. Ningún `GET` cambia estado. El WebSocket hace la misma comprobación.
 - Contraseñas con **argon2id** (`argon2-cffi`, parámetros por defecto de la librería, rehash al entrar si cambian). La dependencia requiere `uak decision` y la agrega el dueño de `pyproject.toml` (QRX-001).
 
 ## Alternatives

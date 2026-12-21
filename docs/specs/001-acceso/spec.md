@@ -23,20 +23,25 @@ Los valores entre llaves están en la tabla «Parámetros» y son **[propuesta, 
 - A2. If la contraseña es incorrecta, the system shall responder 401 sin crear sesión. · `login_con_contrasena_incorrecta_no_crea_sesion`* (QRX-009)
 - A3. If el correo no existe o el usuario está desactivado, the system shall responder con el mismo código, cuerpo y trabajo de hash que A2. · `login_no_revela_si_el_correo_existe` (QRX-009)
 - A4. If se acumulan {intentos} fallos para el mismo correo desde la misma IP dentro de {ventana}, the system shall responder 429 con `Retry-After` durante {bloqueo}, aunque la contraseña sea correcta. · `demasiados_intentos_bloquean_temporalmente`* (QRX-009)
+- A6. If una misma IP supera {techo IP} intentos en {ventana} entre todos los correos, al entrar o al aceptar una invitación, the system shall responder 429 antes de calcular el hash. La IP se toma solo del salto del proxy de confianza configurado. · `limite_por_ip_frena_el_rociado_de_contrasenas` (QRX-009)
+- A7. When una cuenta supera el techo por cuenta, the system shall demorar la respuesta sin bloquearla. · `techo_por_cuenta_demora_sin_bloquear` (QRX-009)
 - A5. The system shall guardar las contraseñas solo como hash argon2id. · `contrasena_se_guarda_como_hash` (QRX-009)
 
 ### Sesión
 - S1. While la petición no tenga una sesión vigente, the system shall responder 401 en todo endpoint que no sea público (lista en `plan.md`). · `sin_sesion_responde_401` (QRX-009)
 - S2. When el usuario cierra sesión, the system shall invalidarla en el servidor, de modo que la misma cookie deje de servir. · `logout_invalida_la_sesion` (QRX-009)
 - S3. If una sesión supera {inactividad} sin uso o {vida máxima} desde su creación, the system shall rechazarla. · `sesion_expirada_se_rechaza` (QRX-009)
-- S4. When un usuario cambia su contraseña o es desactivado, the system shall invalidar sus demás sesiones. · `desactivar_usuario_cierra_sus_sesiones` (QRX-009)
-- S5. If una petición que escribe no trae un `Origin` igual al de la aplicación, the system shall responder 403 sin efectos. · `escritura_de_otro_origen_se_rechaza` (QRX-009)
+- S4. When un usuario cambia su contraseña o es desactivado, the system shall invalidar sus sesiones (al cambiar contraseña, todas menos la actual). · `desactivar_usuario_cierra_sus_sesiones` (QRX-009)
+- S5. If una petición que escribe autenticada por cookie, el login o la aceptación de una invitación no trae un `Origin` igual al de la aplicación, the system shall responder 403 sin efectos. · `escritura_de_otro_origen_se_rechaza` (QRX-009)
 
 ### Roles
 - R1. The system shall asignar a cada usuario exactamente un rol, `medico` o `asistente`, y un solo consultorio **[propuesta: un solo consultorio]**. · `usuario_tiene_un_rol_y_un_consultorio` (QRX-009)
 - R2. If un asistente intenta firmar una nota clínica, the system shall responder 403 y dejar la nota sin firmar. · `asistente_no_puede_firmar_notas`* (QRX-009)
 - R3. If un rol no tiene permiso según `permisos.md`, the system shall responder 403, sin importar lo que muestre la pantalla. · `permisos_por_rol_siguen_la_matriz` (QRX-009)
-- R4. The system shall tomar el rol y el consultorio de la sesión en el servidor e ignorar los que envíe el cliente. · `rol_y_consultorio_no_se_toman_del_cliente` (QRX-009)
+- R4. The system shall tomar el usuario y el consultorio de la sesión en el servidor, leer su rol vigente de `usuarios` en cada petición e ignorar los que envíe el cliente. · `rol_y_consultorio_no_se_toman_del_cliente` (QRX-009)
+
+- R5. If un médico intenta firmar la nota de otro médico, the system shall responder 403. · `solo_el_autor_firma_su_nota` (QRX-009)
+- R6. If un médico intenta desactivarse, quitarse el rol o dejar al consultorio sin médico activo, the system shall rechazarlo. · `no_se_puede_quitar_el_ultimo_medico` (QRX-009)
 
 ### Invitación de usuarios
 - I1. When un médico invita un correo con un rol, the system shall crear una liga de un solo uso con vencimiento {vida invitación}. · `medico_invita_usuario` (QRX-009)
@@ -44,7 +49,9 @@ Los valores entre llaves están en la tabla «Parámetros» y son **[propuesta, 
 - I3. When el invitado acepta una liga vigente y define su contraseña, the system shall crear el usuario en el consultorio de quien invitó, con el rol de la invitación. · `aceptar_invitacion_crea_usuario_en_el_consultorio` (QRX-009)
 - I4. If la liga de invitación está vencida, usada, revocada o no existe, the system shall rechazarla con la misma respuesta. · `invitacion_vencida_o_usada_se_rechaza` (QRX-009)
 - I5. If el correo invitado ya pertenece a un usuario, the system shall no crear una segunda cuenta ni cambiar su consultorio. · `invitacion_no_mueve_usuarios_entre_consultorios` (QRX-009)
-- I6. When un médico desactiva un usuario de su consultorio, the system shall impedirle entrar y conservar sus registros. · `desactivar_usuario_cierra_sus_sesiones` (QRX-009)
+- I6. When un médico desactiva un usuario de su consultorio, the system shall impedirle entrar, conservar sus registros y revocar las invitaciones pendientes que creó. · `usuario_desactivado_no_entra_y_conserva_registros`, `desactivar_revoca_sus_invitaciones` (QRX-009)
+- I7. When se acepta una invitación, the system shall consumirla de forma atómica y exigir que quien la creó siga activo. · `invitacion_solo_se_usa_una_vez` (QRX-009)
+- I8. The system shall responder igual al invitar, exista o no el correo en otro consultorio; aceptar una invitación de un correo ya registrado responde como I4. · `invitar_no_revela_correos_de_otro_consultorio` (QRX-009)
 
 ### Acceso del paciente por liga con token
 - L1. When un médico o asistente genera una liga de documentos, the system shall ligarla a un solo paciente y un solo consultorio, con vencimiento {vida liga}, y permitir revocarla. · `liga_queda_ligada_a_un_paciente` (QRX-019)
@@ -59,11 +66,13 @@ Los tipos, tamaños y estados de los archivos son de la spec 002.
 - C1. If un usuario pide o modifica por id un registro de otro consultorio, the system shall responder 404 sin cambiar nada. · `usuario_no_ve_pacientes_de_otro_consultorio`* (QRX-009)
 - C2. While la aplicación esté conectada a la base con el consultorio A, the system shall devolver cero filas de otros consultorios aunque la consulta no filtre. · `rls_oculta_filas_sin_filtro_en_el_servicio` (QRX-009)
 - C3. If no se ha fijado el consultorio en la transacción, the system shall devolver cero filas y rechazar escrituras. · `sin_consultorio_fijado_no_hay_filas` (QRX-009)
-- C4. If el rol de base de datos de la aplicación es superusuario, tiene `BYPASSRLS` o es dueño de las tablas, the system shall declararse no listo (`/api/ready` 503). · `ready_falla_si_el_rol_de_la_base_evade_rls` (QRX-009)
+- C4. If el rol de base de datos de la aplicación es superusuario, tiene `BYPASSRLS`, es dueño de las tablas, es miembro de `quirox_auth` o `quirox_owner`, o puede crear objetos en `public`, the system shall declararse no listo (`/api/ready` 503). · `ready_falla_si_el_rol_de_la_base_evade_rls` (QRX-009)
 
-### Verificación en dos pasos (P1)
+### Verificación en dos pasos (P1 en el backlog; requisito antes del primer dato real)
 - T1. While un médico no haya activado TOTP, the system shall permitirle solo activarlo, una vez que QRX-030 esté desplegado. · `medico_sin_2fa_solo_puede_activarlo` (QRX-030)
 - T2. When la contraseña es correcta y el usuario tiene TOTP, the system shall no crear la sesión hasta recibir un código válido. · `codigo_totp_valido_completa_el_login`*, `codigo_invalido_no_completa_el_login`* (QRX-030)
+- T4. While falta el segundo paso, the system shall guardar solo un boleto pendiente en el servidor, válido {vida boleto} y {intentos TOTP} intentos; después pide la contraseña otra vez. · `boleto_2fa_vence_y_limita_intentos` (QRX-030)
+- T5. If se repite un código TOTP ya aceptado, the system shall rechazarlo. · `codigo_totp_no_se_reutiliza` (QRX-030)
 - T3. When se usa un código de respaldo, the system shall no aceptarlo otra vez. · `codigo_de_respaldo_solo_sirve_una_vez`* (QRX-030)
 
 ## Parámetros [propuesta, no verificado]
@@ -72,7 +81,9 @@ Ninguno sale de `IDEA.md`. Se configuran por entorno.
 | Parámetro | Propuesta |
 |---|---|
 | {intentos} / {ventana} / {bloqueo} | 5 / 15 min / 15 min |
-| Techo por cuenta, cualquier IP | 20 fallos por hora |
+| Techo por cuenta, cualquier IP (solo demora) | 20 fallos por hora |
+| {techo IP} | 30 intentos / 15 min |
+| {vida boleto} / {intentos TOTP} | 5 min / 5 |
 | {inactividad} / {vida máxima} de sesión | 12 h / 7 días |
 | {vida invitación} | 72 h |
 | {vida liga} | 72 h |
@@ -98,4 +109,5 @@ Ninguno sale de `IDEA.md`. Se configuran por entorno.
 - [ ] ¿La asistente puede leer las notas clínicas? Aquí: sí, porque prepara el informe médico. · responde el médico piloto
 - [ ] ¿Solo el médico invita y desactiva usuarios? · responde el médico piloto
 - [ ] ¿Qué pasa si alguien olvida su contraseña? Aquí: el operador la restablece con un comando. · responde Alexis
+- [ ] ¿El formulario de solicitud es una página de Quirox enlazada desde la web del doctor (mismo origen) o va incrustado en su dominio (CORS solo para ese origen)? · responde el cliente
 - [ ] ¿Se aceptan los parámetros propuestos? · responde Alexis
