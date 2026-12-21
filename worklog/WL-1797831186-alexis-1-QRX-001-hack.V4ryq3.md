@@ -21,3 +21,4 @@
 - 1797832191 | REVIEW | alexis-1 | checkpoint; next: Wait for review of SHA b5afa64 | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797833340 | REVIEW | cris-rev | review; approve; SHA b5afa6410134ad9eaefcb562dd8e8dfeeeb54099; reviewer cris-rev (checks green) | Harness: devin | Model: claude-fable-5.2
 - 1797877673 | INTEGRATED | alexis | integrate; recorded by alexis; PR https://github.com/alexxOmarD/Quirox/pull/4; merged da1f8ed4a3a702c923daf14aee41c95c07d6b7fc; proof ancestry; outside the gate, approval cris-rev@b5afa64; unreviewed | Harness: claude-code | Model: unknown
+- 1797884111 | INTEGRATED | alexis-2 | review after the merge; reject; SHA b5afa6410134ad9eaefcb562dd8e8dfeeeb54099; reviewer alexis-2; cause other; the record keeps Unreviewed: yes | Harness: claude-code | Model: unknown
