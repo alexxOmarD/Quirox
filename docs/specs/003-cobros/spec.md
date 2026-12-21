@@ -84,6 +84,12 @@ Cada criterio termina con el nombre del test en que se convierte y la tarea que 
 - K9. The system shall listar en el corte cada movimiento con forma, monto, hora y quién lo recibió. · `corte_lista_quien_cobro_cada_movimiento` (QRX-023)
 - K10. If la fecha pedida es futura, the system shall responder 422; if es de un día sin movimientos ni apertura, the system shall devolver esperado 0 en todas las formas. · `corte_de_dia_sin_movimientos_es_cero` (QRX-023)
 
+### Seguridad de cobros (amenazas en `plan.md`)
+- X1. If un usuario pide, paga o revierte por id un cargo, pago, corte o trámite de otro consultorio, the system shall responder 404 sin cambios. · `cobros_de_otro_consultorio_responden_404` (QRX-022, QRX-023, QRX-021)
+- X2. If una aplicación une un pago y una línea de pacientes distintos, the system shall responder 422. · `pago_no_se_aplica_a_linea_de_otro_paciente` (QRX-022)
+- X3. The system shall no escribir en logs montos ligados a un paciente, conceptos, referencias ni nombres; solo ids. · `logs_de_cobros_no_llevan_montos_ni_referencias` (QRX-022)
+- X4. If una petición trae más de {máximo de renglones} líneas o aplicaciones, the system shall responder 422. · `peticion_con_demasiadas_lineas_se_rechaza` (QRX-022)
+
 ### Trámite de aseguradora: estados
 - E1. When se crea un trámite, the system shall dejarlo en `borrador` con modalidad (`pago_directo`, `programacion` o `reembolso`), paciente, aseguradora y caso. · `tramite_nace_en_borrador` (QRX-021)
 - E2. If se pide una transición que no está en la tabla «Transiciones permitidas», the system shall responder 409 y dejar el estado y el historial como estaban. · `transicion_invalida_se_rechaza`* (QRX-021) · casos de la tabla «Transiciones inválidas»
@@ -256,6 +262,7 @@ Ninguno sale de `IDEA.md`. Se configuran por entorno o por consultorio.
 | {monto máximo} por línea o pago | 100000000000 centavos (mil millones de pesos); solo evita capturas absurdas |
 | Zona horaria del día de caja | `America/Mexico_City`, una por consultorio |
 | Vigencia de una `Idempotency-Key` | 24 h |
+| {máximo de renglones} por petición | 100 líneas o aplicaciones |
 | {plazo de alerta} por estado | `documentos_pendientes` 3 días · `enviado` 2 días · `en_revision` 5 días · `autorizado` (sin pago) 30 días |
 
 ## Non-functional
