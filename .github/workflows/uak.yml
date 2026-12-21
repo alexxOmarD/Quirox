@@ -189,6 +189,13 @@ jobs:
             elif [ -f "$d/yarn.lock" ]; then corepack enable && (cd "$d" && yarn install --frozen-lockfile)
             fi
           done
+      # Quirox: los tests de integración necesitan PostgreSQL 16 (nunca SQLite).
+      - name: PostgreSQL for the product tests
+        run: |
+          docker run -d --name db -p 5432:5432 -e POSTGRES_USER=quirox -e POSTGRES_PASSWORD=quirox -e POSTGRES_DB=quirox_test postgres:16
+          # Por TCP: el servidor temporal de la inicialización solo escucha en el socket.
+          timeout 60 sh -c 'until docker exec db pg_isready -h 127.0.0.1 -U quirox; do sleep 1; done'
+          echo "DATABASE_URL=postgresql+psycopg://quirox:quirox@localhost:5432/quirox_test" >> "$GITHUB_ENV"
       - name: Product smoke
         run: |
           if [ -f .uak/bin/smoke-project ]; then bash .uak/bin/smoke-project

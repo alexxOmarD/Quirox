@@ -1,0 +1,14 @@
+# Built by uak deploy · Render Blueprint: dashboard → New → Blueprint → this repo; fill the sync: false values.
+services:
+  - type: web
+    name: quirox
+    runtime: docker
+    plan: starter   # a free instance sleeps after 15 min idle: the first request of a live demo then waits ~1 min
+    autoDeploy: true   # every push to main redeploys
+    healthCheckPath: /api/health
+    preDeployCommand: .venv/bin/alembic upgrade head
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

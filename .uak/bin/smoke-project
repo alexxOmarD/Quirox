@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# UAK_PRODUCT_ADAPTER: generated-v2.1
+set -u
+set -o pipefail
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+cd "$root" || exit 2
+exec bash -c bash\ .uak/bin/design-lint\ \&\&\ uv\ run\ ruff\ check\ app\ migrations\ \&\&\ uv\ run\ pytest\ \&\&\ npm\ --prefix\ web\ ci\ --prefer-offline\ --no-audit\ --no-fund\ --loglevel=error\ \&\&\ npm\ --prefix\ web\ run\ lint\ \&\&\ npm\ --prefix\ web\ run\ build

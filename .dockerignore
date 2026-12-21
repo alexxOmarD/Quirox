@@ -1,0 +1,12 @@
+.git
+.claude
+.uak-shots
+.env
+**/.env
+**/.env.*
+!**/.env.example
+.venv
+**/node_modules
+**/__pycache__
+.uak-env
+*-wt
