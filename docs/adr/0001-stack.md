@@ -11,6 +11,7 @@ Producto real para un consultorio: datos de salud, dinero en centavos, agenda si
 | Backend | Python 3.12 (uv), FastAPI, Pydantic | Validación en el borde, WebSocket integrado, contratos OpenAPI |
 | Datos | PostgreSQL 16, SQLAlchemy 2, Alembic, psycopg 3 | Restricciones de exclusión (`btree_gist`) y aislamiento en la base |
 | Frontend | Vite, React, TypeScript, Tailwind v4, `vite-plugin-pwa` | PWA instalable sin app nativa |
+| Contraseñas | `argon2-cffi` | La pide el ADR 0002 (QRX-002) |
 | PDF | `xhtml2pdf` | Sin librerías del sistema: igual en macOS, CI y Docker. BSD-3/Apache-2.0 |
 | IA | SDK `anthropic`, siempre detrás de una interfaz con captura manual de respaldo | La IA solo propone borradores |
 | Lint | ESLint (se quitó el `oxlint` de la plantilla) y `ruff` | Un solo linter por lenguaje |

@@ -12,6 +12,8 @@ Todavía no hay nada desplegado. Lo hace una persona, porque el plan `starter` y
 2. Dashboard → New → Blueprint → este repo; llenar `DATABASE_URL` y `ANTHROPIC_API_KEY` (puede ir vacía).
 3. Cada push a `main` redespliega; antes corre `alembic upgrade head`.
 
+**Roles (ADR 0003, sin verificar):** no hay documento oficial de Render que confirme que su usuario pueda crear roles. Antes de desplegar, en la base nueva: `select rolname, rolcreaterole, rolbypassrls from pg_roles where rolname = current_user;`
+
 **Regresar a una versión:** en el dashboard, "Rollback" al deploy anterior. Si la versión traía migración, primero `alembic downgrade -1`.
 
 ## Falla `/api/ready`
