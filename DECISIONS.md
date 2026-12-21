@@ -4,3 +4,4 @@ Coordination decisions on the claims branch.
 Why: a reversible option after 15 min keeps work moving.
 - 1797831375 | QRX-001 | HTML-PDF con xhtml2pdf (WeasyPrint pide pango, no instalado) | Why: guard marathon bloquea dependencias nuevas a agentes
 - 1797831734 | QRX-002 | sesión opaca en cookie; filtro en servicios + RLS; argon2id | Why: revocación inmediata y aislamiento en la base
+- 1797831846 | QRX-003 | IA solo propone; propuesta separada de la nota; escaneo separado del estado por revisar; legal no verificado va a Open questions | Why: principios 4, 6 y 7 de PROJECT.md; contrato de spec 001 sobre archivos
