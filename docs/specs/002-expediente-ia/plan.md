@@ -31,8 +31,8 @@ QRX-015 a QRX-020 **no** tienen `migrations/` ni `app/models/` en sus Paths: son
 | `archivos` | clave_almacen (aleatoria, única), tamano_bytes, tipo_detectado, sha256, nombre_original (solo metadato), escaneo (`pendiente`/`limpio`/`infectado`), escaneado_en, borrado_en, creado_en | La clave nunca sale por la API |
 | `documentos` | paciente_id, archivo_id, tipo (`poliza`/`constancia_fiscal`/`identificacion`/`estudio`/`consentimiento`/`otro`), direccion (`enviado`/`recibido`), estado (`por revisar`/`confirmado`/`rechazado`), canal (`liga`/`consultorio`), liga_id (opcional), revisado_por, revisado_en, motivo_rechazo, creado_en | — |
 | `audios_dictado` | consulta_id, archivo_id, estado (`procesado`/`pendiente de reintento`/`borrado`), creado_en | — |
-| `avisos_privacidad` | version, texto, vigente_desde | Solo `INSERT`; única `(consultorio_id, version)` |
-| `consentimientos` | paciente_id o solicitud_id, aviso_id, finalidades (lista: `atencion`, `ia_terceros`), medio (`formulario`/`liga`/`presencial`), evidencia_documento_id (opcional), otorgado_en, revocado_en | No se edita; revocar solo fija `revocado_en` |
+| `avisos_privacidad` | version, texto, finalidades (JSON: clave, texto, obligatoria), vigente_desde | Solo `INSERT`; única `(consultorio_id, version)` |
+| `consentimientos` | paciente_id o solicitud_id, aviso_id, finalidades (lista de las aceptadas: `atencion`, `ia_terceros`), medio (`formulario`/`liga`/`presencial`), liga_id (opcional), evidencia_documento_id (opcional), otorgado_en, revocado_en | No se edita; revocar solo fija `revocado_en`. Vale el más reciente no revocado del paciente |
 | `solicitudes_ia` | funcion (`dictado_nota`/`extraccion_documento`), usuario_id, recurso_tipo, recurso_id, proveedor, modelo, version_instrucciones, estado_tecnico (`ok`/`invalida`/`fallo_proveedor`), entrada_sha256, transcripcion (opcional), sugerencia (JSON), resultado (`aceptada`/`editada`/`descartada`, nulo mientras nadie resuelve), resultado_por_campo (JSON), creada_en, resuelta_en, resuelta_por | Solo agregar; lo único que se completa una vez es el resultado. Contiene datos de salud: nunca va a logs |
 | `consultorios` (agregar) | ia_habilitada (falso por omisión), domicilio | — |
 | `ligas_documentos` | (spec 001) + archivos_recibidos | — |
@@ -48,23 +48,34 @@ Los que `IDEA.md` §4 fija van con `*`; los demás son **[propuesta]** y los cie
 |---|---|---|---|
 | `POST /api/consultas` | médico | paciente_id, cita_id | 201 borrador |
 | `GET /api/consultas/{id}` | médico, asistente | — | nota con adendas · 404 |
-| `PATCH /api/consultas/{id}` | médico autor | secciones, version | 200 · 409 (firmada o versión vieja) · 422 |
+| `PATCH /api/consultas/{id}` · `POST /api/consultas/{id}/descartar` | médico autor | secciones, version · — | 200 · 409 (firmada o versión vieja) · 422 |
 | `POST /api/consultas/{id}/firmar`* | médico autor | — | 200 · 403 · 422 |
 | `POST /api/consultas/{id}/adendas` | médico | texto | 201 · 403 · 409 (borrador) |
-| `POST /api/consultas/{id}/dictado`* | médico autor | audio | 201 `{solicitud_ia_id, propuesta}` · 409 · 413 · 415 · 503 `{audio_guardado: true}` |
-| `POST /api/solicitudes-ia/{id}/resolver` | quien la pidió | por campo: aceptada / editada (+valor) / descartada | 200 · 409 si ya está resuelta |
+| `POST /api/consultas/{id}/dictado`* | médico autor | audio | 201 `{solicitud_ia_id, propuesta}` · 409 · 413 · 415 · 429 · 503 `{audio_id, audio_guardado: true}` |
+| `POST /api/consultas/{id}/dictado/{audio_id}/reintentar` | médico autor | — | igual que el dictado |
+| `POST /api/solicitudes-ia/{id}/resolver` | quien puede editar el destino: médico autor (dictado → Consulta); asistente (constancia → PerfilFiscal); médico o asistente (póliza → Paciente). No exige leer la bitácora (E10) | por campo: aceptada / editada (+valor) / descartada | 200 · 403 · 404 · 409 si ya está resuelta |
 | `POST /api/recetas`* | médico | consulta_id, medicamentos[] | 201 con folio · 403 · 422 |
 | `POST /api/recetas/{id}/cancelar` · `GET /api/recetas/{id}/pdf` | médico · médico, asistente | motivo · — | 200 |
-| `GET` · `POST` · `DELETE /api/recetas-frecuentes` | médico | nombre, medicamentos[] | 200 / 201 / 204 |
-| `GET /api/ligas/{token}` | público | — | aviso vigente y tipos permitidos; nada del paciente · 410 |
-| `POST /api/ligas/{token}/documentos`* | público | archivo, tipo declarado, consentimiento (versión del aviso) | 201 `{recibido: true}` · 410 · 413 · 415 · 422 · 429 |
+| `GET` · `POST` · `DELETE /api/recetas-frecuentes` | médico (permiso de Receta) | nombre, medicamentos[] | 200 / 201 / 204 |
+| `GET /api/ligas/{token}` | público | — | `{aviso: {version, texto}, finalidades: [{clave, texto, obligatoria}], tipos_permitidos}`; nada del paciente · 410 |
+| `POST /api/ligas/{token}/documentos`* | público | archivo, tipo declarado, `aviso_version`, `finalidades[]` (debe incluir `atencion`; `ia_terceros` opcional) | 201 `{recibido: true}` · 410 · 413 · 415 · 422 · 429 |
 | `GET` · `POST /api/pacientes/{id}/documentos` | médico, asistente | — · archivo, tipo | lista paginada / 201 |
 | `POST /api/documentos/{id}/confirmar` · `/rechazar` | médico, asistente | tipo · motivo | 200 |
 | `GET /api/documentos/{id}/url` | médico, asistente | — | 200 `{url, vence_en}` · 404 · 409 si el escaneo no es `limpio` |
-| `POST /api/documentos/{id}/extraer`* | médico, asistente | — | 201 `{solicitud_ia_id, propuesta}` · 409 · 503 |
+| `POST /api/documentos/{id}/extraer`* | Documento (leer) + editar el destino: asistente para constancia fiscal; médico o asistente para póliza | — | 201 `{solicitud_ia_id, propuesta}` · 403 · 409 · 429 · 503 |
 | `GET /api/pacientes/{id}/historial.pdf`* | médico, asistente | — | PDF (QRX-024) |
+| `GET` · `POST /api/pacientes/{id}/consentimientos` | médico, asistente (depende de la fila Consentimiento, ver abajo) | — · `aviso_version`, `finalidades[]`, medio `presencial`, `evidencia_documento_id` | lista / 201 · 422 |
+| `POST /api/consentimientos/{id}/revocar` | médico, asistente (misma dependencia) | — | 200 |
+| `GET` · `POST /api/consultorio/aviso-privacidad` | leer: médico, asistente · crear versión: médico (Consultorio: editar) | texto, finalidades | 200 / 201 con versión nueva |
 
 `GET /api/ligas/{token}` se suma a la lista cerrada de endpoints públicos de la spec 001; hay que avisar a QRX-009.
+
+**Permisos y dependencias con la spec 001.** Cada endpoint declara `requiere(recurso, accion)` según la tabla «Permisos» de `spec.md`, que lee la matriz `docs/specs/001-acceso/permisos.md` sin cambiarla. `solicitudes_ia` es a la vez flujo de trabajo y registro de auditoría: crear y resolver una propuesta se autoriza por el recurso de destino; listar la bitácora de IA, por la fila «Bitácora / SolicitudIA» (solo médico). Tres cambios a `permisos.md` están pedidos a su dueño (QRX-002) y **bloquean** lo que se indica hasta que entren, porque lo que no aparece en la matriz se niega:
+1. Nota en la fila «Bitácora / SolicitudIA»: cubre la lectura de la auditoría, no el flujo de propuestas → sin ella E6 y E10 (QRX-020) quedan ambiguos.
+2. Fila «Consentimiento» (médico y asistente: leer, crear, revocar; paciente con liga: crear) → bloquea P3, P6 y U2b.
+3. Fila «Aviso de privacidad» (paciente con liga: leer) → bloquea U1.
+
+**Archivos subidos (contrato de la spec 001, mensaje de QRX-002).** Ningún archivo subido se sirve en el origen de la aplicación sin aislar: solo por URL firmada de vida corta, en un origen aparte, con `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` y `Content-Security-Policy: sandbox` (U12–U14, ADR 0004). La vista previa dentro de la app usa solo imágenes generadas en el servidor, nunca el archivo original.
 
 **Schemas de propuesta** (Pydantic, campos extra prohibidos, todo opcional, textos con longitud máxima):
 - `PropuestaNota`: `signos_vitales{ta_sistolica, ta_diastolica, fc, fr, temp, spo2, peso, talla}`, `observaciones`, `exploracion`, `diagnosticos[]`, `plan`. Sin `imc`, sin firma, sin medicamentos, sin dinero.
@@ -142,6 +153,7 @@ Huecos del backlog, para un PR `plan:` aparte (esta tarea no edita `.uak/TASKS.m
 - QRX-011: `registrar_ia` necesita `estado_tecnico`, resultado nulo hasta resolverse y resultado por campo.
 - QRX-019: no menciona escaneo antimalware, recodificación de imágenes, consentimiento en la liga (U1, U2) ni `GET /api/ligas/{token}`; `EscanerDeArchivos` no tiene archivo en sus Paths.
 - QRX-016 y QRX-020: no mencionan la comprobación de consentimiento e `ia_habilitada` (P4) ni el límite de llamadas.
-- QRX-013: debe guardar el consentimiento con versión del aviso (P1, P2).
+- QRX-013: debe guardar el consentimiento con versión del aviso y finalidades, con `ia_terceros` como casilla aparte (P1, P2); QRX-014 debe ligar ese consentimiento al paciente al convertir la solicitud.
+- QRX-009 / spec 001: los tres cambios a `permisos.md` de «Permisos y dependencias» (pedidos a QRX-002).
 - Nadie tiene la pantalla para registrar y revocar consentimientos ni para editar el aviso de privacidad del consultorio.
 - Borrado de audios tras la retención (D11): hace falta un trabajo programado; no hay tarea que lo tenga.

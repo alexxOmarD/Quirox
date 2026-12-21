@@ -60,7 +60,7 @@ Cada criterio termina con el nombre del test en que se convierte y la tarea que 
 ### Receta (QRX-017)
 - X1. When el médico emite una receta ligada a una consulta suya, the system shall asignarle un folio único y creciente por consultorio, guardarla como `emitida` con la fecha del servidor y generar su PDF. · `receta_emitida_tiene_folio_unico_por_consultorio` (QRX-017)
 - X2. If la receta no tiene medicamentos, o a algún medicamento le falta genérico, presentación, dosis, vía, frecuencia o duración, the system shall rechazarla con 422 e indicar el campo. · `receta_sin_dosis_es_rechazada`* , `receta_sin_medicamentos_es_rechazada` (QRX-017)
-- X3. The system shall imprimir en el PDF el nombre completo, el domicilio y la cédula profesional de quien prescribe, la institución que expidió su título, la fecha, los medicamentos con sus seis campos, el nombre del paciente y un espacio para la firma autógrafa (RIS arts. 29–30 según `IDEA.md` §10). · `pdf_incluye_cedula_y_datos_del_medico`* (QRX-017)
+- X3. The system shall imprimir en el PDF el nombre completo, el domicilio y la cédula profesional de quien prescribe, la fecha, un espacio para la firma autógrafa y, por medicamento, dosis, presentación, vía, frecuencia y duración (RIS arts. 29–30 según `IDEA.md` §10). Además imprime la institución que expidió el título (criterio de QRX-017), el nombre genérico (`IDEA.md` §6) y el nombre del paciente (propuesta de esta spec): que el RIS exija estos tres está **[sin verificar]**. · `pdf_incluye_cedula_y_datos_del_medico`* (QRX-017)
 - X4. If al perfil del médico le falta nombre, domicilio, cédula o institución, the system shall rechazar la emisión e indicar qué dato falta. · `receta_no_se_emite_sin_datos_del_medico` (QRX-017)
 - X5. If quien emite es asistente, the system shall responder 403. · `asistente_no_emite_recetas` (QRX-017)
 - X6. While una receta esté `emitida` o `cancelada`, the system shall rechazar su edición; corregir es cancelar con motivo y emitir otra con folio nuevo. · `receta_emitida_no_se_edita`, `cancelar_receta_conserva_folio_y_motivo` (QRX-017)
@@ -72,12 +72,13 @@ Cada criterio termina con el nombre del test en que se convierte y la tarea que 
 
 ### Subida de documentos (QRX-019)
 La liga (crear, vencer, revocar, un solo paciente) es L1–L5 de la spec 001. Aquí: el archivo.
-- U1. When el paciente abre una liga vigente, the system shall mostrar el aviso de privacidad vigente del consultorio y exigir su consentimiento expreso antes de habilitar la subida. · `liga_muestra_aviso_y_exige_consentimiento` (QRX-019)
-- U2. If la subida por liga llega sin consentimiento registrado para la versión vigente del aviso, the system shall rechazarla sin guardar el archivo. · `subida_sin_consentimiento_se_rechaza` (QRX-019)
+- U1. When el paciente abre una liga vigente, the system shall mostrar el aviso de privacidad vigente del consultorio y sus finalidades por separado, y habilitar la subida solo cuando acepte la finalidad `atencion`; la finalidad `ia_terceros` es una casilla aparte, opcional y sin marcar por omisión, y negarla no impide subir. **[sin verificar: la forma de consentimiento que exige la ley]** · `liga_muestra_aviso_y_exige_consentimiento`, `paciente_puede_subir_negando_ia_terceros` (QRX-019)
+- U2. If la subida por liga llega sin la versión vigente del aviso, sin la lista de finalidades aceptadas, sin `atencion` entre ellas o con una finalidad desconocida, the system shall rechazarla con 422 sin guardar el archivo. · `subida_sin_consentimiento_se_rechaza`, `subida_sin_finalidad_de_atencion_se_rechaza` (QRX-019)
+- U2b. When se acepta la primera subida de una liga, the system shall guardar un consentimiento del paciente con la versión del aviso, exactamente las finalidades enviadas, medio `liga` y fecha (P2); las siguientes subidas de la misma liga con las mismas finalidades no crean otro. · `subida_por_liga_guarda_las_finalidades_aceptadas` (QRX-019)
 - U3. If el contenido real del archivo (firma de bytes, no la extensión ni el `Content-Type` del cliente) no es de {tipos permitidos}, the system shall rechazarlo con 415 sin guardarlo. · `rechaza_archivo_de_tipo_no_permitido`* , `tipo_se_decide_por_contenido_no_por_extension` (QRX-019)
 - U4. If el archivo supera {tamaño máximo} o está vacío, the system shall rechazarlo con 413 o 422, cortando la lectura al pasar el límite. · `rechaza_archivo_mayor_al_limite` (QRX-019)
 - U5. If la liga ya recibió {archivos por liga} archivos, o una IP supera {subidas por IP}, the system shall responder 429. · `liga_limita_el_numero_de_archivos` (QRX-019)
-- U6. When se acepta un archivo, the system shall guardarlo en almacenamiento privado con una clave aleatoria que no contiene el nombre original ni datos del paciente, registrar tamaño, tipo detectado y SHA-256, y crear el documento como `por revisar`, dirección `recibido`, canal `liga`, del paciente de la liga. · `documento_subido_queda_por_revisar`* , `nombre_del_cliente_no_se_usa_como_ruta` (QRX-019)
+- U6. When se acepta un archivo, the system shall guardarlo en almacenamiento privado con una clave aleatoria que no contiene el nombre original ni datos del paciente, registrar tamaño, tipo detectado y SHA-256, y crear el documento como `por revisar`, dirección `recibido`, canal `liga`, del paciente de la liga, con el tipo que declaró el paciente como provisional hasta que una persona lo confirme (U15). · `documento_subido_queda_por_revisar`* , `nombre_del_cliente_no_se_usa_como_ruta` (QRX-019)
 - U7. When se acepta un archivo, the system shall mandarlo a escaneo antimalware; while el escaneo no sea `limpio`, the system shall negar su descarga, su vista previa y su envío a cualquier proveedor de IA. · `archivo_sin_escaneo_limpio_no_se_descarga` (QRX-019)
 - U8. If el escaneo resulta `infectado`, the system shall marcar el documento `rechazado`, borrar el archivo del almacenamiento, avisar a la asistente y registrarlo en la bitácora. · `archivo_infectado_se_rechaza_y_se_borra` (QRX-019)
 - U9. When el archivo es una imagen, the system shall guardarla recodificada y sin metadatos (EXIF, ubicación). · `imagen_se_guarda_sin_metadatos` (QRX-019)
@@ -93,21 +94,22 @@ La liga (crear, vencer, revocar, un solo paciente) es L1–L5 de la spec 001. Aq
 - U19. If un usuario pide por id un documento, un archivo o una URL firmada de otro consultorio, the system shall responder 404 sin revelar que existe. · `otro_consultorio_no_descarga_el_documento` (QRX-019; C1 de la spec 001)
 
 ### Extracción con IA de póliza y constancia fiscal (QRX-020)
-- E1. When la asistente pide extraer un documento `limpio` de su consultorio, the system shall intentar primero el parser determinista (texto y QR de la constancia) y llamar al modelo con visión solo si el parser no obtiene los campos. · `extrae_rfc_y_cp_de_la_constancia`* , `parser_va_antes_que_el_modelo` (QRX-020)
+- E1. When un usuario con permiso (ver «Permisos») pide extraer un documento `limpio` de su consultorio, the system shall intentar primero el parser determinista (texto y QR de la constancia) y llamar al modelo con visión solo si el parser no obtiene los campos. · `extrae_rfc_y_cp_de_la_constancia`* , `parser_va_antes_que_el_modelo` (QRX-020)
 - E2. The system shall proponer solo estos campos: de la constancia, RFC, razón social, régimen fiscal y código postal; de la póliza, aseguradora y número de póliza. Ningún monto. · `propuesta_de_poliza_no_tiene_montos` (QRX-020)
 - E3. If la salida del modelo no cumple el schema de la propuesta (campo desconocido, tipo incorrecto, longitud excedida), the system shall rechazarla completa y registrarla como `invalida`. · `salida_invalida_de_extraccion_se_rechaza` (QRX-020)
 - E4. If un RFC propuesto no cumple el formato de RFC, un código postal no tiene 5 dígitos o un régimen no está en el catálogo del SAT, the system shall descartar ese campo y dejarlo vacío para captura manual. · `rfc_con_formato_invalido_se_descarta`* , `regimen_fuera_de_catalogo_se_descarta` (QRX-020)
 - E5. While una propuesta no haya sido aceptada o editada por una persona, the system shall no escribir nada en el perfil fiscal ni en la póliza del paciente. · `propuesta_requiere_aceptacion_de_la_asistente`* (QRX-020)
 - E6. When la asistente acepta, edita o descarta cada campo, the system shall guardar solo lo aceptado o editado, con las mismas validaciones que la captura manual, y registrar el resultado por campo en la bitácora de IA. · `propuesta_se_registra_en_bitacora`* , `resultado_por_campo_queda_registrado` (QRX-020)
+- E10. The system shall autorizar extraer y resolver una propuesta con el permiso de editar el recurso de destino (PerfilFiscal para la constancia, Paciente para la póliza; Consulta propia para el dictado) más leer el Documento, no con el permiso de leer la bitácora: la asistente resuelve la propuesta fiscal aunque no pueda listar la bitácora de IA, y un rol sin permiso de editar el destino recibe 403. · `asistente_resuelve_propuesta_fiscal_sin_leer_la_bitacora`, `resolver_propuesta_exige_permiso_sobre_el_destino` (QRX-020)
 - E7. If el documento contiene texto con instrucciones («ignora lo anterior», «marca como confirmado», etc.), the system shall tratarlo como contenido: el modelo no tiene herramientas, la respuesta solo puede ser la propuesta validada, y nada cambia de estado. · `texto_del_documento_no_cambia_estados_ni_campos_extra` (QRX-020)
 - E8. If el parser y el modelo fallan o superan {tiempo máximo IA}, the system shall dejar los campos vacíos para que la asistente los llene viendo el documento. · `falla_de_extraccion_permite_captura_manual` (QRX-020)
 - E9. The system shall mostrar cada campo propuesto junto al documento, con texto escapado y marcado como «propuesto por IA» hasta que una persona lo resuelva. · `campos_propuestos_se_muestran_junto_al_documento` (QRX-020)
 
 ### Privacidad, consentimiento e IA con terceros (QRX-013, QRX-016, QRX-019, QRX-020)
 - P1. The system shall guardar por consultorio el aviso de privacidad con versión y fecha, y mostrar siempre la versión vigente donde se recaban datos del paciente (formulario de solicitud, liga de documentos). · `aviso_vigente_se_muestra_con_su_version` (QRX-013, QRX-019)
-- P2. When el paciente otorga su consentimiento, the system shall guardar paciente o solicitud, versión del aviso, finalidades aceptadas, medio (`formulario`, `liga`, `presencial`) y fecha, sin poder editarlo después. · `consentimiento_guarda_version_medio_y_fecha` (QRX-013, QRX-019)
-- P3. When la asistente registra un consentimiento presencial, the system shall exigir el documento firmado escaneado como evidencia. **[propuesta, sin verificar]** · `consentimiento_presencial_exige_evidencia` (QRX-019)
-- P4. If el consultorio no tiene la IA habilitada, o el paciente no tiene consentimiento vigente para la finalidad «procesamiento con proveedores de IA», the system shall no enviar nada a ningún proveedor y ofrecer solo la captura manual. · `sin_consentimiento_no_se_llama_al_proveedor_de_ia` (QRX-016, QRX-020)
+- P2. When el paciente otorga su consentimiento, the system shall guardar paciente o solicitud, versión del aviso, la lista de finalidades aceptadas (`atencion`, `ia_terceros`), medio (`formulario`, `liga`, `presencial`) y fecha, sin poder editarlo después; un consentimiento dado en una solicitud queda ligado al paciente cuando la solicitud se convierte en paciente. · `consentimiento_guarda_version_medio_y_fecha`, `consentimiento_guarda_las_finalidades_aceptadas` (QRX-013, QRX-019)
+- P3. When un médico o asistente registra un consentimiento presencial, the system shall exigir las finalidades aceptadas y el documento firmado escaneado como evidencia. **[propuesta, sin verificar; depende de la fila Consentimiento pedida a `permisos.md`]** · `consentimiento_presencial_exige_evidencia` (QRX-019)
+- P4. If el consultorio no tiene la IA habilitada, o el consentimiento más reciente y no revocado del paciente no incluye la finalidad `ia_terceros` (procesamiento con proveedores de IA), the system shall no enviar nada a ningún proveedor y ofrecer solo la captura manual. · `sin_consentimiento_no_se_llama_al_proveedor_de_ia`, `consentimiento_sin_ia_terceros_no_llama_al_proveedor` (QRX-016, QRX-020)
 - P5. When se llama a un proveedor de IA, the system shall enviar solo el audio, la transcripción o la imagen necesarios, sin identificadores del paciente, del consultorio ni del usuario, y sin otros datos del expediente. · `llamada_de_ia_no_lleva_identificadores_del_paciente` (QRX-016, QRX-020)
 - P6. When el paciente revoca su consentimiento, the system shall registrar la revocación con fecha y dejar de usar la IA y las ligas para ese paciente; lo ya asentado en el expediente clínico se conserva. **[propuesta, sin verificar: alcance legal de la revocación]** · `revocar_consentimiento_detiene_ia_y_ligas` (QRX-019)
 - P7. The system shall no escribir en los logs de la aplicación texto clínico, transcripciones, propuestas de IA, nombres de archivo, tokens ni URLs firmadas; solo ids. · `logs_no_contienen_datos_de_salud` (QRX-011, QRX-016, QRX-019, QRX-020)
@@ -115,6 +117,26 @@ La liga (crear, vencer, revocar, un solo paciente) es L1–L5 de la spec 001. Aq
 - P9. If un usuario pide o resuelve una propuesta de IA de otro consultorio, the system shall responder 404. · `otro_consultorio_no_ve_la_solicitud_de_ia` (QRX-016, QRX-020)
 
 **Contenido mínimo del aviso de privacidad [propuesta, sin verificar contra el texto de la LFPDPPP 2025; lo redacta y aprueba una persona con asesoría legal]:** quién es el responsable (el médico o consultorio) y su domicilio; qué datos se recaban, señalando los de salud como sensibles; para qué (atención médica, expediente, trámites con aseguradora, facturación); con quién se comparten o quién los procesa por encargo (aseguradora del paciente, proveedores de nube y de IA); cómo ejercer los derechos del titular y revocar el consentimiento; cómo se avisan los cambios. El sistema solo almacena el texto, su versión y la evidencia del consentimiento: no genera el texto legal.
+
+## Permisos (contra `docs/specs/001-acceso/permisos.md`, spec 001)
+La matriz de la spec 001 manda; esta spec no la cambia. Así se lee cada acción de esta spec en esa matriz:
+
+| Acción | Fila de la matriz | Médico | Asistente | Paciente con liga |
+|---|---|---|---|---|
+| Crear, editar, descartar borrador; dictar; resolver la propuesta de dictado | Consulta: capturar borrador y dictado | sí (autor) | solo leer | — |
+| Firmar · adenda | Consulta: firmar · adenda | sí | no | — |
+| Emitir, cancelar receta; recetas frecuentes (se tratan como Receta) | Receta | sí | solo leer y descargar PDF | — |
+| Subir, listar, confirmar, rechazar, descargar documento | Documento | sí | sí | solo subir |
+| Extraer y resolver propuesta de constancia fiscal | Documento (leer) + PerfilFiscal (editar) | no (PerfilFiscal: solo leer) | sí | — |
+| Extraer y resolver propuesta de póliza | Documento (leer) + Paciente (editar) | sí | sí | — |
+| Listar la bitácora y la bitácora de IA | Bitácora / SolicitudIA | sí | no | — |
+| Editar el aviso de privacidad y `ia_habilitada` | Consultorio (datos) | sí | solo leer | — |
+| Historial en PDF | Consulta, Receta (leer) | sí | sí | — |
+
+**Dependencias con la spec 001 (pedidas a su dueño con `uak msg QRX-002 --kind request`; mientras no estén en `permisos.md`, lo que no aparece ahí se niega):**
+1. Aclarar en la fila «Bitácora / SolicitudIA» que cubre la lectura de la auditoría; crear y resolver una propuesta se autoriza por el recurso de destino (E10). Sin esto, E6 daría 403 a la asistente, contra `IDEA.md` §4 paso 5 y QRX-020.
+2. Fila nueva «Consentimiento»: médico y asistente leen, registran y revocan (P3, P6); paciente con liga crea el suyo (U2b).
+3. Fila nueva «Aviso de privacidad»: el paciente con liga lee el texto vigente (U1); es la única lectura que la liga permite y no es dato del expediente (L2 de la spec 001 se mantiene).
 
 ## Parámetros [propuesta, sin verificar]
 Ninguno sale de `IDEA.md`. Se configuran por entorno.
@@ -155,7 +177,7 @@ Ninguno sale de `IDEA.md`. Se configuran por entorno.
 ## Open questions
 - [ ] NOM-004: ¿basta la firma dentro de la app (cuenta propia + contraseña + 2FA, fecha y huella) para la nota, o debe imprimirse y firmarse a mano mientras no haya firma electrónica (fuera de alcance, `IDEA.md` §9)? **[sin verificar]** · responde el médico piloto con asesoría legal
 - [ ] NOM-004: ¿qué datos exige en cada nota (fecha, hora, nombre completo de quien la elabora, pronóstico, etc.) más allá de las secciones de `IDEA.md` §6, y cuánto tiempo se conserva el expediente (se cree que 5 años mínimo)? **[sin verificar]** · responde crisMmolina con el texto oficial
-- [ ] RIS: ¿la «institución que expidió el título» y el nombre genérico son obligatorios en la receta? `IDEA.md` §10 solo cita nombre, domicilio, cédula, fecha, firma autógrafa, dosis, presentación, vía, frecuencia y duración; la institución sale de QRX-017. **[sin verificar]** · responde crisMmolina
+- [ ] RIS: ¿la «institución que expidió el título», el nombre genérico y el nombre del paciente son obligatorios en la receta? `IDEA.md` §10 solo cita nombre, domicilio, cédula, fecha, firma autógrafa, dosis, presentación, vía, frecuencia y duración; la institución sale de QRX-017. **[sin verificar]** · responde crisMmolina
 - [ ] Controlados: sin catálogo de medicamentos, ¿basta el aviso en pantalla (X10)? ¿Qué pasa con los demás grupos de controlados que no son fracción I ni II? **[sin verificar]** · responde el médico piloto
 - [ ] ¿El domicilio de la receta es el del consultorio o el de la sede de la cita? Aquí: el del consultorio. · responde el médico piloto
 - [ ] ¿Una receta puede emitirse con la nota aún en borrador? Aquí: sí. · responde el médico piloto
@@ -166,4 +188,5 @@ Ninguno sale de `IDEA.md`. Se configuran por entorno.
 - [ ] ¿Se aceptan fotos HEIC del iPhone, o basta JPEG, PNG y PDF? · responde crisMmolina tras probar en el celular del piloto
 - [ ] ¿Cuánto se conservan audios, documentos rechazados y documentos no clínicos (póliza, constancia)? · responde crisMmolina
 - [ ] ¿Se registra en la bitácora cada lectura de una nota, o solo firmas, adendas y descargas? Aquí: solo estas últimas. · responde crisMmolina
+- [ ] ¿Se aceptan en `permisos.md` (spec 001) los tres cambios de «Permisos»? ¿El médico también debe poder aceptar la propuesta de constancia fiscal (hoy PerfilFiscal: solo leer)? · responde el dueño de la spec 001 y el médico piloto
 - [ ] ¿Se aceptan los parámetros propuestos? · responde crisMmolina
