@@ -29,3 +29,4 @@ An owner is not a prerequisite for everyone: consumers work on published contrac
 | app/services/bitacora.py | QRX-011 |
 | app/services/proveedores_ia.py | QRX-016 |
 | app/services/pdf.py | QRX-017 |
+| docs/contracts/ | QRX-007 |
