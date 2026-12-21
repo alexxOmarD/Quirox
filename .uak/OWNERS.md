@@ -17,7 +17,7 @@ An owner is not a prerequisite for everyone: consumers work on published contrac
 | .uak/PROJECT.md | QRX-001 |
 | app/schemas/ | QRX-007 |
 | app/models/ | QRX-007 |
-| migrations/ | QRX-007 |
+| migrations/ | QRX-009 |
 | web/src/lib/types.ts | QRX-007 |
 | web/DESIGN.md | QRX-008 |
 | web/src/App.tsx | QRX-008 |
