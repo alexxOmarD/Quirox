@@ -9,3 +9,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797831927 | QRX-003 | entrega de archivos por servicio propio con URL HMAC en origen aparte; ningun proveedor elegido hasta spikes; propuesta de IA separada del expediente | Why: contrato spec 001; sin precios ni contratos verificados
 - 1797831957 | QRX-003 | sin cambios | Why: -
 - 1797831964 | QRX-004 | servicios libro/caja/tramites no se importan, se comunican por tablas de QRX-007; candados consultivos; corte como acta | Why: QRX-021 y QRX-022 corren en paralelo y quirox_app no tiene UPDATE en el libro
+- 1797831996 | QRX-004 | contrato #14 enviado a QRX-007/021/022/023 | Why: plan.md §Data fija tablas y permisos de la migración inicial
