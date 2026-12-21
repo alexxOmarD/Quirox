@@ -1,0 +1,25 @@
+# Solo para desarrollo local: las credenciales no sirven fuera de esta máquina.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: quirox
+      POSTGRES_PASSWORD: quirox
+      POSTGRES_DB: quirox
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    configs:
+      - source: test-db
+        target: /docker-entrypoint-initdb.d/test-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quirox -d quirox"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+configs:
+  test-db:
+    content: CREATE DATABASE quirox_test;
+volumes:
+  db-data:

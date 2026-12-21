@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Provisional: el design lock define tipografías y color. */
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+}
