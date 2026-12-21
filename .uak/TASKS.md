@@ -1,0 +1,589 @@
+# TASKS · Quirox · backlog v1
+
+El estado vive en la rama `claims` (`uak status`); este archivo solo tiene tareas. IDs `QRX-NNN`. Prioridad `P0/P1/P2`.
+Fuente: `IDEA.md` (producto real, modo marathon). Stack decidido: FastAPI + PostgreSQL + React/Vite (PWA). Equipo: 2 personas, 1–2 agentes cada una.
+
+Supuestos del plan:
+- El anexo `Quirox_idea_v4.md` no estaba disponible: permisos y reglas de módulos se infieren solo de `IDEA.md`. Cuando llegue, se revisa el plan por PR.
+- Toda dependencia externa (transcripción, LLM, visión, correo, reloj) va detrás de una interfaz con un Fake con estado: ninguna tarea de producto espera una llave de API.
+- La migración inicial de todas las entidades de §6 la escribe QRX-007 (una sola cadena de Alembic). Los cambios de esquema posteriores son un PR por migración, pidiéndolo al dueño de `migrations/`.
+- Los modelos y routers se descubren solos (`app/models/`, `app/routers/`): `app/main.py` no se vuelve punto de conflicto.
+- Montos siempre en centavos (enteros). El LLM nunca calcula montos, saldos, disponibilidad ni diagnósticos.
+
+## QRX-001 · Esqueleto que arranca, prueba y se despliega
+
+- **Type:** setup
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §5 · §7
+- **Depends on:** None
+- **Paths:** pyproject.toml, uv.lock, .python-version, app/__init__.py, app/main.py, app/config.py, app/db.py, app/routers/__init__.py, app/services/__init__.py, app/models/__init__.py, app/tests/__init__.py, app/tests/conftest.py, app/tests/test_health.py, alembic.ini, migrations/env.py, migrations/script.py.mako, docker-compose.yml, Dockerfile, render.yaml, .env.example, web/package.json, web/package-lock.json, web/vite.config.ts, web/index.html, web/tsconfig.json, web/tsconfig.app.json, web/tsconfig.node.json, web/eslint.config.js, web/src/main.tsx, web/src/App.tsx, web/src/index.css, web/src/lib/api.ts, web/src/vite-env.d.ts, .github/workflows/ci.yml, .uak/bin/smoke-project, .uak/bin/.smoke-project.provenance, docs/adr/0001-stack.md, docs/runbook.md, README.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Backend con uv: fastapi, uvicorn, pydantic-settings, sqlalchemy 2, alembic, psycopg, python-multipart, httpx, anthropic, un render HTML→PDF y sus dependencias de desarrollo (pytest, ruff, playwright), todo agregado de una vez
+  - `docker compose up db` levanta PostgreSQL 16; los tests de integración corren contra ese Postgres, nunca SQLite
+  - `GET /api/health` responde `{"status":"ok"}` y `GET /api/ready` responde 503 si la base no contesta
+  - `app/models/` y `app/routers/` se descubren automáticamente
+  - Frontend Vite + React + TS + Tailwind v4 compila; `vite-plugin-pwa` instalado (la configuración fina es QRX-027)
+  - Dockerfile y Blueprint de Render generados via `uak deploy --write`; CI corre ruff, pytest con servicio Postgres y build del frontend
+  - Smoke del producto generado via `uak init-smoke` y el comando de STACK.md; después, al correr (run) `uak start` ya no aparece la nota de smoke
+  - Es una sola tarea porque son los archivos de arranque que solo se escriben una vez (lockfiles, entrada, config, CI, deploy) y nadie más puede avanzar sin ellos
+  - ADR 0001 registra el stack y por qué
+- **Tests:** health_responde_ok, ready_responde_503_sin_base_de_datos, ready_responde_200_con_base_de_datos
+- **Verify:** `uv run pytest -q app/tests/test_health.py && npm --prefix web run build`
+- **Next step:** seguir `.uak/stacks/fastapi-react/STACK.md` y agregar `app/db.py` con el engine de SQLAlchemy leído de `DATABASE_URL`
+
+## QRX-002 · Spec 001: acceso, roles y aislamiento por consultorio
+
+- **Type:** docs
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** IDEA.md §6 (Consultorio, Usuario) · §9 ética · `docs/specs/001-acceso/`
+- **Depends on:** None
+- **Paths:** docs/specs/001-acceso/, docs/adr/0002-autenticacion.md, docs/adr/0003-aislamiento-por-consultorio.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `spec.md` con criterios EARS para login, sesión, roles médico/asistente, invitación de usuarios y acceso del paciente por liga con token
+  - `plan.md` con modelo de amenazas STRIDE completo (suplantación, fuga entre consultorios, robo de sesión, escalamiento de rol)
+  - ADR de sesión por cookie `HttpOnly`/`Secure`/`SameSite` y ADR de aislamiento (filtro por `consultorio_id` en servicios + Row Level Security de PostgreSQL)
+  - Matriz de permisos por rol y por recurso
+- **Test-First:** no (es una especificación; sus criterios se vuelven los Tests de QRX-009)
+- **Verify:** `test -s docs/specs/001-acceso/spec.md && test -s docs/specs/001-acceso/plan.md && grep -q STRIDE docs/specs/001-acceso/plan.md`
+- **Next step:** copiar `.uak/templates/specs/spec.md` y `plan.md` a `docs/specs/001-acceso/` con `/uak-spec`
+
+## QRX-003 · Spec 002: expediente, documentos del paciente e IA
+
+- **Type:** docs
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** IDEA.md §4 pasos 3 y 5 · §5 · §7 · §9 · `docs/specs/002-expediente-ia/`
+- **Depends on:** None
+- **Paths:** docs/specs/002-expediente-ia/, docs/adr/0004-almacenamiento-de-archivos.md, docs/adr/0005-proveedores-de-ia.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Criterios EARS de nota clínica (NOM-004: firma, adendas, nada se edita tras firmar), receta (RIS arts. 29–30) y subida de documentos
+  - STRIDE para subidas (tipo y tamaño de archivo, escaneo, liga con vencimiento) y para el LLM (salida no confiable validada con schema, inyección de prompt desde documentos, datos de salud enviados a terceros)
+  - Regla escrita: la IA solo propone borradores; nunca calcula montos ni sugiere diagnósticos o dosis; todo queda en la bitácora
+  - Aviso de privacidad y consentimiento según LFPDPPP 2025
+- **Test-First:** no (es una especificación; sus criterios se vuelven Tests de QRX-015, QRX-016, QRX-019 y QRX-020)
+- **Verify:** `test -s docs/specs/002-expediente-ia/spec.md && grep -q STRIDE docs/specs/002-expediente-ia/plan.md`
+- **Next step:** `/uak-spec` para `docs/specs/002-expediente-ia/`
+
+## QRX-004 · Spec 003: cargos, pagos, caja y aseguradoras
+
+- **Type:** docs
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** IDEA.md §4 pasos 5 y 6 · §5 · `docs/specs/003-cobros/`
+- **Depends on:** None
+- **Paths:** docs/specs/003-cobros/, docs/adr/0006-libro-de-cargos.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Criterios EARS del libro (cargo, línea, pago aplicado, saldo = cargos − pagos aplicados), anticipos, parcialidades, pagos duplicados, corte por forma de pago
+  - Máquina de estados del trámite (borrador → documentos pendientes → enviado → en revisión → autorizado/rechazado → pagado → cerrado) y reparto `autorizado − deducible − coaseguro`
+  - STRIDE: alteración de montos, repudio de quién cobró, idempotencia de pagos
+  - Tabla de casos numéricos de ejemplo que QRX-022 y QRX-023 usarán como pruebas
+- **Test-First:** no (es una especificación; sus casos numéricos se vuelven los Tests de QRX-021, QRX-022 y QRX-023)
+- **Verify:** `test -s docs/specs/003-cobros/spec.md && grep -q STRIDE docs/specs/003-cobros/plan.md`
+- **Next step:** `/uak-spec` para `docs/specs/003-cobros/`
+
+## QRX-005 · Spike: dictado en español → nota estructurada
+
+- **Type:** spike
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** IDEA.md §4 paso 3 · §5 validación · §7
+- **Depends on:** None
+- **Paths:** spikes/dictado/, docs/spikes/dictado.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Script autónomo (dependencias inline PEP 723) que transcribe un audio de ~20 s y lo convierte en JSON de nota (signos vitales, observaciones, diagnóstico, plan) validado contra un schema
+  - Compara al menos 2 opciones de transcripción y 1 LLM con salida estructurada; reporta latencia, costo por consulta y campos inventados en 5 dictados sintéticos
+  - Recomendación escrita en `docs/spikes/dictado.md`; ningún secreto en el repo
+- **Test-First:** no (spike exploratorio; el resultado es una recomendación)
+- **Verify:** `test -s docs/spikes/dictado.md`
+- **Next step:** escribir 5 dictados sintéticos de prueba en `spikes/dictado/casos/`
+
+## QRX-006 · Spike: póliza y constancia fiscal → campos
+
+- **Type:** spike
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** IDEA.md §4 paso 5 · §5 validación · §7
+- **Depends on:** None
+- **Paths:** spikes/documentos/, docs/spikes/documentos.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Script autónomo que extrae RFC, razón social, CP y régimen de una constancia de situación fiscal (primero texto/QR, LLM con visión solo si falla) y número de póliza de una póliza
+  - Mide exactitud por campo en al menos 5 documentos ficticios; reporta costo y latencia
+  - Recomendación escrita en `docs/spikes/documentos.md`
+- **Test-First:** no (spike exploratorio; el resultado es una recomendación)
+- **Verify:** `test -s docs/spikes/documentos.md`
+- **Next step:** generar 5 constancias y pólizas ficticias en `spikes/documentos/casos/`
+
+## QRX-007 · Contrato: schemas, modelos, migración inicial y datos semilla
+
+- **Type:** contract
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §6
+- **Depends on:** QRX-001
+- **Paths:** app/schemas/, app/models/, migrations/versions/, app/fixtures/, app/tests/test_contrato.py, docs/contracts/api.md, docs/contracts/eventos.md, web/src/lib/types.ts
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Schemas Pydantic y modelos SQLAlchemy de todas las entidades de IDEA.md §6, cada tabla con `consultorio_id`
+  - Una migración inicial reversible (upgrade y downgrade) con la restricción `EXCLUDE USING gist` de citas por médico
+  - Montos como enteros en centavos; ningún campo de dinero en float
+  - Datos semilla ficticios del caso de referencia (paciente AXA, colecistectomía) cargables con un comando
+  - Catálogo de eventos de tiempo real (`solicitud.creada`, `cita.creada`, `cirugia.registrada`, `pendiente.creado`, `documento.recibido`, `pago.registrado`) con su payload en `docs/contracts/eventos.md`
+  - Tipos TypeScript equivalentes en `web/src/lib/types.ts`
+  - Es una sola tarea porque schemas, modelos y la migración inicial deben coincidir campo por campo y Alembic necesita una sola cadena
+- **Tests:** migracion_sube_y_baja_sin_errores, base_rechaza_dos_citas_empalmadas_del_mismo_medico, montos_se_guardan_como_enteros_en_centavos, datos_semilla_cargan_el_caso_de_referencia
+- **Verify:** `uv run pytest -q app/tests/test_contrato.py`
+- **Next step:** escribir `app/models/base.py` con la columna `consultorio_id` común y luego `alembic revision`
+
+## QRX-008 · Bloqueo de diseño: dirección visual, kit de UI y shell
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** IDEA.md §0 (tema claro, calendario como pantalla principal, animaciones 150–250 ms, responsive, PWA)
+- **Depends on:** QRX-001
+- **Paths:** web/DESIGN.md, web/src/index.css, web/src/lib/ui/, web/src/App.tsx, web/public/design-lock/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Correr `/uak-design-lock`: 3 direcciones con capturas y la persona elige una (la dirección no se escribe aquí)
+  - `web/DESIGN.md` con la tabla de recetas por pantalla, tokens en `index.css`, kit de UI en `lib/ui/` y shell con navegación para celular y computadora
+  - Tres pantallas bloqueadas: calendario de la asistente, nota de consulta en celular y ficha del paciente
+  - `prefers-reduced-motion` respetado; contraste WCAG 2.2 AA
+- **Test-First:** no (bloqueo de diseño; lo verifica design-lint y las capturas)
+- **Verify:** `test -s web/DESIGN.md && ls web/public/design-lock/screens/*-1280.png && bash .uak/bin/uak lint`
+- **Next step:** reunir 2–3 productos de referencia del cliente y correr `/uak-design-lock`
+
+## QRX-009 · Acceso: login, roles y aislamiento por consultorio
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** `docs/specs/001-acceso/`
+- **Depends on:** QRX-001, QRX-002, QRX-007
+- **Uses contract:** QRX-008
+- **Paths:** app/routers/auth.py, app/services/auth.py, app/services/permisos.py, app/deps.py, app/tests/test_auth.py, app/tests/test_aislamiento.py, web/src/features/login/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Login con correo y contraseña (hash argon2 o bcrypt), sesión en cookie `HttpOnly`, `Secure`, `SameSite=Lax`, logout que la invalida
+  - Dependencias `usuario_actual` y `consultorio_actual` en `app/deps.py` que el resto de los routers usan
+  - Un usuario de un consultorio nunca lee ni escribe datos de otro (filtro en servicios + RLS)
+  - Permisos por rol según la matriz de la spec 001; límite de intentos de login
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - Es una sola tarea porque sesión, permisos y aislamiento se prueban juntos: separarlos deja huecos de seguridad entre tareas
+- **Tests:** login_correcto_crea_sesion, login_con_contrasena_incorrecta_no_crea_sesion, usuario_no_ve_pacientes_de_otro_consultorio, asistente_no_puede_firmar_notas, demasiados_intentos_bloquean_temporalmente
+- **Verify:** `uv run pytest -q app/tests/test_auth.py app/tests/test_aislamiento.py`
+- **Next step:** escribir los tests de aislamiento con dos consultorios en `conftest`
+
+## QRX-010 · Tiempo real: eventos por WebSocket con respaldo por sondeo
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §5 tiempo real · `docs/contracts/eventos.md`
+- **Depends on:** QRX-001, QRX-007
+- **Uses contract:** QRX-009
+- **Paths:** app/routers/tiempo_real.py, app/services/tiempo_real.py, app/tests/test_tiempo_real.py, web/src/lib/realtime.ts
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `publicar(evento)` envía el evento solo a los usuarios conectados del mismo consultorio
+  - WebSocket autenticado con la sesión; sin sesión se rechaza
+  - Si el WebSocket cae, el cliente sondea `GET /api/eventos?desde=` cada 2 s y se reconecta solo
+  - Funciona con más de un proceso (los eventos pasan por PostgreSQL LISTEN/NOTIFY, no por memoria)
+- **Tests:** evento_llega_a_usuarios_del_mismo_consultorio, evento_no_llega_a_otro_consultorio, websocket_sin_sesion_es_rechazado, sondeo_devuelve_eventos_desde_un_cursor
+- **Verify:** `uv run pytest -q app/tests/test_tiempo_real.py`
+- **Next step:** escribir `app/services/tiempo_real.py` con la función `publicar` y un Fake para pruebas
+
+## QRX-011 · Bitácora de auditoría y de sugerencias de IA
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** IDEA.md §6 (Bitácora, SolicitudIA) · §9 ética
+- **Depends on:** QRX-001, QRX-007
+- **Uses contract:** QRX-009
+- **Paths:** app/services/bitacora.py, app/routers/bitacora.py, app/tests/test_bitacora.py
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `registrar(quien, que, recurso)` y `registrar_ia(funcion, sugerencia, resultado)` con resultado aceptada/editada/descartada
+  - La bitácora es de solo agregar: no hay endpoint para editar ni borrar
+  - Ningún dato de salud en los logs de la aplicación (solo IDs)
+- **Tests:** registra_quien_hizo_que_y_cuando, sugerencia_de_ia_guarda_su_resultado, bitacora_no_se_puede_modificar
+- **Verify:** `uv run pytest -q app/tests/test_bitacora.py`
+- **Next step:** escribir `registrar` en `app/services/bitacora.py`
+
+## QRX-012 · Pacientes: alta, búsqueda y datos clínicos base
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §6 (Paciente)
+- **Depends on:** QRX-001, QRX-007, QRX-008, QRX-009
+- **Paths:** app/routers/pacientes.py, app/services/pacientes.py, app/tests/test_pacientes.py, web/src/features/pacientes/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Alta, edición y búsqueda por nombre o teléfono (paginada); alergias y antecedentes visibles siempre en la ficha
+  - Detección de posible duplicado por teléfono antes de crear
+  - Recipe: list · Hero: buscador de pacientes
+  - Estados vacío, cargando, error y sin permiso
+- **Tests:** crea_paciente_con_datos_minimos, busca_paciente_por_telefono, avisa_posible_duplicado_por_telefono, lista_de_pacientes_esta_paginada
+- **Verify:** `uv run pytest -q app/tests/test_pacientes.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir los tests de `app/tests/test_pacientes.py`
+
+## QRX-013 · Solicitudes de cita desde la web del doctor (paso 1)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 1
+- **Depends on:** QRX-001, QRX-007, QRX-008, QRX-009
+- **Uses contract:** QRX-010, QRX-012
+- **Paths:** app/routers/solicitudes.py, app/services/solicitudes.py, app/tests/test_solicitudes.py, web/src/features/solicitudes/, web/src/features/formulario-publico/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Formulario público (nombre, teléfono, motivo, aseguradora) con aviso de privacidad y consentimiento obligatorio
+  - Crea la solicitud con folio consecutivo `SOL-000123` por consultorio y publica `solicitud.creada`
+  - Al enviar, abre una liga `wa.me` con el mensaje estructurado y el folio
+  - La bandeja de la asistente muestra la tarjeta al instante; límite de envíos por IP y captcha invisible o señuelo anti-bots
+  - Recipe: list · Hero: bandeja de solicitudes
+- **Tests:** crea_solicitud_con_folio_consecutivo, rechaza_solicitud_sin_consentimiento, publica_evento_solicitud_creada, liga_whatsapp_incluye_el_folio, limita_envios_repetidos_desde_la_misma_ip
+- **Verify:** `uv run pytest -q app/tests/test_solicitudes.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir el generador de folio en `app/services/solicitudes.py`
+
+## QRX-014 · Agenda sin empalmes con arrastrar y soltar (paso 2)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 2 · §5 agenda
+- **Depends on:** QRX-001, QRX-007, QRX-008, QRX-009
+- **Uses contract:** QRX-010, QRX-012, QRX-013
+- **Paths:** app/routers/citas.py, app/services/citas.py, app/tests/test_citas.py, web/src/features/calendario/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Calendario como pantalla principal (día y semana), por médico y sede
+  - Arrastrar una solicitud a un hueco crea paciente (o lo liga) y cita "por confirmar"; un horario ocupado se rechaza en la base y en la UI
+  - Confirmar, reprogramar y cancelar cita; publica `cita.creada`
+  - Recipe: dashboard · Hero: calendario
+- **Tests:** convierte_solicitud_en_paciente_y_cita, rechaza_cita_empalmada, permite_cita_que_empieza_cuando_otra_termina, reprogramar_respeta_empalmes
+- **Verify:** `uv run pytest -q app/tests/test_citas.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir el test de empalme `[inicio, fin)` contra Postgres
+
+## QRX-015 · Consulta: nota clínica, IMC y firma (paso 3)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 3 · `docs/specs/002-expediente-ia/`
+- **Depends on:** QRX-001, QRX-003, QRX-007, QRX-008, QRX-009
+- **Uses contract:** QRX-012, QRX-014
+- **Paths:** app/routers/consultas.py, app/services/consultas.py, app/tests/test_consultas.py, web/src/features/consulta/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Nota por secciones (signos vitales, observaciones, exploración, diagnósticos, plan) capturable a mano desde el celular
+  - IMC calculado por código (peso / talla²), nunca por el LLM
+  - Solo el médico firma; una nota firmada no se edita, solo recibe adendas con autor y fecha
+  - Recipe: flow · Hero: nota de consulta
+- **Tests:** calcula_imc_con_peso_y_talla, solo_el_medico_puede_firmar, nota_firmada_no_se_puede_editar, adenda_queda_ligada_a_la_nota_firmada
+- **Verify:** `uv run pytest -q app/tests/test_consultas.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir `calcular_imc` y su test
+
+## QRX-016 · Dictado por voz que llena la nota (paso 3)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 3 · §5 · `docs/spikes/dictado.md`
+- **Depends on:** QRX-001, QRX-005, QRX-011, QRX-015
+- **Paths:** app/routers/dictado.py, app/services/dictado.py, app/services/proveedores_ia.py, app/tests/test_dictado.py, web/src/features/dictado/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Grabar en el celular, transcribir y proponer la nota por secciones como borrador; el médico acepta, edita o descarta
+  - La salida del LLM se valida contra el schema de Consulta; un campo que no viene en el dictado queda vacío, nunca se inventa
+  - Interfaces de transcripción y LLM con Fakes; si el proveedor falla, el audio se guarda y se puede capturar a mano
+  - Cada sugerencia queda en la bitácora de IA con su resultado
+  - Recipe: flow · Hero: botón de dictado
+- **Tests:** dictado_llena_signos_vitales_del_audio, campo_no_dictado_queda_vacio, salida_invalida_del_llm_se_rechaza, falla_del_proveedor_guarda_el_audio_para_reintentar, sugerencia_se_registra_en_bitacora
+- **Verify:** `uv run pytest -q app/tests/test_dictado.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** definir las interfaces `Transcriptor` y `Estructurador` en `app/services/proveedores_ia.py` con sus Fakes
+
+## QRX-017 · Recetas en PDF con receta frecuente (paso 3)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §4 paso 3 · §6 Receta · RIS arts. 29–30
+- **Depends on:** QRX-001, QRX-015
+- **Paths:** app/routers/recetas.py, app/services/recetas.py, app/services/pdf.py, app/templates/pdf/, app/tests/test_recetas.py, web/src/features/recetas/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Receta con folio, medicamentos (genérico, presentación, dosis, vía, frecuencia, duración) y "recetas frecuentes" del médico
+  - PDF con nombre, domicilio, cédula, institución, fecha y espacio para firma autógrafa
+  - `app/services/pdf.py` es el render HTML→PDF compartido que usan QRX-021 y QRX-024
+  - Es una sola tarea porque la receta es el primer PDF y define el servicio y la plantilla base
+  - Recipe: flow · Hero: vista previa de la receta
+- **Tests:** receta_sin_dosis_es_rechazada, pdf_incluye_cedula_y_datos_del_medico, receta_frecuente_precarga_medicamentos
+- **Verify:** `uv run pytest -q app/tests/test_recetas.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir `app/services/pdf.py` con una plantilla base
+
+## QRX-018 · Registro de cirugía o urgencia desde el celular y pendientes (paso 4)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 4
+- **Depends on:** QRX-001, QRX-007, QRX-008, QRX-009
+- **Uses contract:** QRX-010, QRX-012
+- **Paths:** app/routers/cirugias.py, app/services/cirugias.py, app/routers/pendientes.py, app/services/pendientes.py, app/tests/test_cirugias.py, web/src/features/cirugias/, web/src/features/pendientes/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - "+ Registrar cirugía/urgencia" en un toque desde el celular: procedimiento, hospital, fecha, equipo, aseguradora
+  - Crea automáticamente los pendientes de la asistente (pedir documentos de la aseguradora, preparar informe médico, registrar honorarios) y publica `cirugia.registrada` y `pendiente.creado`
+  - La cirugía aparece en el calendario
+  - Es una sola tarea porque registrar la cirugía y crear sus pendientes es una sola acción del médico
+  - Recipe: flow · Hero: botón de registrar cirugía
+- **Tests:** registrar_cirugia_crea_pendientes_de_la_asistente, cirugia_con_aseguradora_pide_sus_documentos, publica_evento_cirugia_registrada, pendiente_se_marca_como_hecho
+- **Verify:** `uv run pytest -q app/tests/test_cirugias.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir las reglas de pendientes por tipo de cirugía en `app/services/pendientes.py`
+
+## QRX-019 · Liga de documentos y expediente del paciente (paso 5)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 5 · `docs/specs/002-expediente-ia/`
+- **Depends on:** QRX-001, QRX-003, QRX-007, QRX-008, QRX-009
+- **Uses contract:** QRX-010, QRX-012
+- **Paths:** app/routers/documentos.py, app/services/documentos.py, app/services/almacenamiento.py, app/tests/test_documentos.py, web/src/features/documentos/, web/src/features/liga-paciente/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - La asistente genera una liga con token de un solo paciente y vencimiento; el paciente sube fotos o PDFs sin cuenta
+  - Solo tipos y tamaños permitidos; el archivo nunca se sirve desde una URL pública sin firma
+  - Los archivos caen en el expediente como "por revisar"; la asistente los confirma
+  - Interfaz de almacenamiento con Fake (disco local en desarrollo)
+  - Es una sola tarea porque la liga, la subida y el almacenamiento comparten el mismo control de acceso
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - Recipe: detail · Hero: expediente de documentos
+- **Tests:** liga_vencida_rechaza_la_subida, liga_de_un_paciente_no_sube_a_otro, rechaza_archivo_de_tipo_no_permitido, documento_subido_queda_por_revisar
+- **Verify:** `uv run pytest -q app/tests/test_documentos.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir la generación y validación del token de la liga
+
+## QRX-020 · Extracción con IA de póliza y constancia fiscal (paso 5)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 5 · `docs/spikes/documentos.md`
+- **Depends on:** QRX-001, QRX-006, QRX-011, QRX-016, QRX-019
+- **Paths:** app/routers/extraccion.py, app/services/extraccion.py, app/tests/test_extraccion.py, web/src/features/extraccion/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Propone póliza, RFC, razón social, régimen y CP; la asistente acepta o corrige campo por campo
+  - Primero parser de texto/QR de la constancia; LLM con visión solo como respaldo, con salida validada por schema
+  - El texto del documento se trata como no confiable (no puede cambiar instrucciones)
+  - Cada propuesta queda en la bitácora de IA
+  - Recipe: detail · Hero: campos propuestos junto al documento
+- **Tests:** extrae_rfc_y_cp_de_la_constancia, rfc_con_formato_invalido_se_descarta, propuesta_requiere_aceptacion_de_la_asistente, propuesta_se_registra_en_bitacora
+- **Verify:** `uv run pytest -q app/tests/test_extraccion.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir el validador de RFC y su test
+
+## QRX-021 · Trámite de aseguradora: estados, checklist e informe médico (paso 5)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 5 · §5 máquina de estados · `docs/specs/003-cobros/`
+- **Depends on:** QRX-001, QRX-004, QRX-007, QRX-008, QRX-009, QRX-017
+- **Uses contract:** QRX-018, QRX-019
+- **Paths:** app/routers/tramites.py, app/services/tramites.py, app/tests/test_tramites.py, web/src/features/tramites/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Máquina de estados de la spec 003; una transición inválida se rechaza y cada cambio queda en el historial
+  - Checklist de pago directo AXA (informe médico, solicitud, estudios con interpretación) que marca qué falta
+  - Informe médico prellenado desde el expediente, en PDF
+  - Reparto: aseguradora paga `autorizado − deducible − coaseguro`; el paciente, el resto (en centavos)
+  - Alertas por temporizador cuando un trámite lleva demasiado tiempo en un estado
+  - Recipe: detail · Hero: checklist del trámite
+- **Tests:** transicion_invalida_se_rechaza, checklist_axa_marca_documentos_faltantes, reparto_separa_aseguradora_y_paciente, informe_medico_se_prellena_del_expediente
+- **Verify:** `uv run pytest -q app/tests/test_tramites.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir la tabla de transiciones permitidas en `app/services/tramites.py`
+
+## QRX-022 · Libro de cargos y pagos (paso 6)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 6 · §5 libro · `docs/specs/003-cobros/`
+- **Depends on:** QRX-001, QRX-004, QRX-007, QRX-008, QRX-009
+- **Uses contract:** QRX-010, QRX-015, QRX-018
+- **Paths:** app/routers/cobros.py, app/services/libro.py, app/tests/test_libro.py, web/src/features/cobros/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cargos con origen (consulta o cirugía), líneas, responsable (paciente o aseguradora) y pagos aplicados a líneas
+  - Saldo = cargos − pagos aplicados, todo en centavos; un pago duplicado (misma referencia) no se aplica dos veces
+  - Anticipos y parcialidades según los casos numéricos de la spec 003; publica `pago.registrado`
+  - Recipe: detail · Hero: saldo del paciente
+- **Tests:** saldo_es_cargos_menos_pagos_aplicados, pago_duplicado_no_se_aplica_dos_veces, anticipo_se_aplica_al_primer_cargo, parcialidades_dejan_saldo_correcto, deducible_lo_paga_el_paciente
+- **Verify:** `uv run pytest -q app/tests/test_libro.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir los casos numéricos de la spec 003 como tests de `app/services/libro.py`
+
+## QRX-023 · Caja y corte diario por forma de pago (paso 6)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §4 paso 6 · §5 corte
+- **Depends on:** QRX-001, QRX-022
+- **Paths:** app/routers/caja.py, app/services/caja.py, app/tests/test_caja.py, web/src/features/caja/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Apertura con fondo, movimientos del día y corte que compara esperado vs contado por forma de pago
+  - La diferencia se muestra y se registra quién cerró; un corte cerrado no se modifica
+  - Recipe: dashboard · Hero: corte del día
+- **Tests:** corte_cuadra_por_forma_de_pago, diferencia_se_reporta_en_centavos, corte_cerrado_no_se_modifica
+- **Verify:** `uv run pytest -q app/tests/test_caja.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir el cálculo de esperado por forma de pago
+
+## QRX-024 · Historial clínico en PDF (paso 6)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** IDEA.md §4 paso 6 · NOM-004
+- **Depends on:** QRX-001, QRX-015, QRX-017
+- **Paths:** app/routers/historial.py, app/services/historial.py, app/tests/test_historial.py, web/src/features/historial/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - PDF con datos del paciente, alergias, notas firmadas con sus adendas, recetas y cirugías en orden cronológico
+  - Solo usuarios del consultorio; la descarga queda en la bitácora
+  - Recipe: detail · Hero: botón de descargar historial
+- **Tests:** historial_incluye_notas_firmadas_y_adendas, historial_respeta_orden_cronologico, otro_consultorio_no_descarga_el_historial
+- **Verify:** `uv run pytest -q app/tests/test_historial.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir la consulta que reúne el historial del paciente
+
+## QRX-025 · Prueba de punta a punta del caso de referencia
+
+- **Type:** integration
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §3 · §4 · §8
+- **Depends on:** QRX-001, QRX-013, QRX-014, QRX-016, QRX-017, QRX-018, QRX-020, QRX-021, QRX-023, QRX-024
+- **Paths:** e2e/, app/tests/test_caso_referencia.py, docs/runbook.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Playwright recorre los pasos 1–6 con el paciente ficticio AXA en dos contextos (celular y computadora) y comprueba que lo de uno aparece en el otro
+  - Al final el saldo es $0 y el corte cuadra
+  - Corre en CI contra Postgres real; el runbook explica cómo correrla
+- **Tests:** caso_axa_recorre_los_seis_pasos, tarjeta_de_solicitud_aparece_en_la_bandeja_al_instante, saldo_final_es_cero_y_el_corte_cuadra
+- **Verify:** `uv run pytest -q app/tests/test_caso_referencia.py`
+- **Next step:** escribir el test de Playwright del paso 1 con dos contextos de navegador
+
+## QRX-026 · Ficha única del paciente en línea de tiempo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §1 (una sola ficha)
+- **Depends on:** QRX-001, QRX-012, QRX-015
+- **Uses contract:** QRX-014, QRX-017, QRX-018, QRX-019, QRX-021, QRX-022
+- **Paths:** app/routers/ficha.py, app/services/ficha.py, app/tests/test_ficha.py, web/src/features/ficha/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Una pantalla con cita, consulta, receta, cirugía, seguro, documentos, factura y pago del paciente, en orden y con quién lo capturó
+  - Se actualiza en vivo con los eventos de tiempo real
+  - Recipe: detail · Hero: línea de tiempo del paciente
+- **Tests:** ficha_reune_eventos_de_todos_los_modulos, ficha_muestra_quien_capturo_cada_dato
+- **Verify:** `uv run pytest -q app/tests/test_ficha.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir la consulta que une los registros del paciente por fecha
+
+## QRX-027 · PWA instalable y avisos push
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §0 · §7 (correo y push)
+- **Depends on:** QRX-001, QRX-008, QRX-010
+- **Paths:** web/public/manifest.webmanifest, web/public/icons/, web/src/sw.ts, web/src/features/avisos/, app/routers/push.py, app/services/push.py, app/tests/test_push.py
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - La app se instala en iPhone y Android y abre en el calendario
+  - El médico recibe un push cuando la asistente necesita algo, y la asistente cuando el médico registra una cirugía
+  - Si push no está disponible, el aviso queda dentro de la app
+  - Es una sola tarea porque manifest, service worker y suscripción push solo funcionan juntos
+  - Recipe: flow · Hero: aviso de instalación
+- **Tests:** suscripcion_push_se_guarda_por_usuario, aviso_se_envia_al_usuario_correcto, sin_push_el_aviso_queda_en_la_app
+- **Verify:** `uv run pytest -q app/tests/test_push.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** configurar `vite-plugin-pwa` con el manifest
+
+## QRX-028 · Página pública de Quirox
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 4 h
+- **Rubric / Spec:** IDEA.md §0 · §1
+- **Depends on:** QRX-008
+- **Paths:** web/src/features/landing/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Hecha con el skill `landing-story`: la idea en 5 segundos, un dato con fuente de §10, pantallas reales y el llamado a la acción
+  - Capturas a 1280×720 y 390×844
+  - Recipe: landing · Hero: frase principal con captura del calendario
+- **Test-First:** no (página de contenido; la verifican design-lint y las capturas)
+- **Verify:** `npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** correr el skill `landing-story` con `IDEA.md`
+
+## QRX-029 · Facturas: subir CFDI y cotejar contra el cargo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §5 CFDI · §6 Factura
+- **Depends on:** QRX-001, QRX-022
+- **Paths:** app/routers/facturas.py, app/services/facturas.py, app/tests/test_facturas.py, web/src/features/facturas/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Se suben XML y PDF; el XML se lee con un parser determinista (UUID, total, RFC, forma de pago, uso CFDI) según el Anexo 20
+  - Se compara contra el cargo y se marca cualquier diferencia
+  - Recipe: detail · Hero: cotejo de factura
+- **Tests:** lee_uuid_y_total_del_xml, marca_diferencia_entre_factura_y_cargo, rechaza_xml_mal_formado
+- **Verify:** `uv run pytest -q app/tests/test_facturas.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir el parser del XML con un CFDI ficticio
+
+## QRX-030 · Verificación en dos pasos (2FA)
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 4 h
+- **Rubric / Spec:** IDEA.md §6 Usuario · `docs/specs/001-acceso/`
+- **Depends on:** QRX-001, QRX-009
+- **Paths:** app/routers/dos_pasos.py, app/services/dos_pasos.py, app/tests/test_dos_pasos.py, web/src/features/dos-pasos/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - TOTP con app de autenticación y códigos de respaldo; obligatorio para el médico
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - Recipe: flow · Hero: código QR de activación
+- **Tests:** codigo_totp_valido_completa_el_login, codigo_invalido_no_completa_el_login, codigo_de_respaldo_solo_sirve_una_vez
+- **Verify:** `uv run pytest -q app/tests/test_dos_pasos.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir la verificación TOTP con un reloj falso
+
+## QRX-031 · Notas internas y @menciones entre doctor y asistente
+
+- **Type:** feature
+- **Priority:** P2
+- **Estimate:** 4 h
+- **Rubric / Spec:** IDEA.md §6 NotaInterna
+- **Depends on:** QRX-001, QRX-010, QRX-012
+- **Paths:** app/routers/notas_internas.py, app/services/notas_internas.py, app/tests/test_notas_internas.py, web/src/features/notas-internas/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Nota ligada a un paciente, cita o trámite; una @mención crea un pendiente para esa persona y le llega en vivo
+  - Recipe: list · Hero: hilo de notas
+- **Tests:** mencion_crea_pendiente_para_el_mencionado, nota_queda_ligada_a_su_registro
+- **Verify:** `uv run pytest -q app/tests/test_notas_internas.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir el detector de @menciones

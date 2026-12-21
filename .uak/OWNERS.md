@@ -5,17 +5,27 @@ An owner is not a prerequisite for everyone: consumers work on published contrac
 
 | Pattern | Owner task |
 |---|---|
-| pyproject.toml | HACK-001 |
-| uv.lock | HACK-001 |
-| package.json | HACK-001 |
-| package-lock.json | HACK-001 |
-| web/package.json | HACK-001 |
-| web/package-lock.json | HACK-001 |
-| app/main.py | HACK-001 |
-| web/src/App.tsx | HACK-001 |
-| app/schemas/ | HACK-002 |
-| web/DESIGN.md | HACK-002 |
-| .github/workflows/ | HACK-001 |
-| .uak/PROJECT.md | HACK-001 |
-
-Delete rows for technologies you don't use. `/uak-plan` creates HACK-001 (setup) and HACK-002 (contract).
+| pyproject.toml | QRX-001 |
+| uv.lock | QRX-001 |
+| web/package.json | QRX-001 |
+| web/package-lock.json | QRX-001 |
+| app/main.py | QRX-001 |
+| app/config.py | QRX-001 |
+| app/db.py | QRX-001 |
+| docker-compose.yml | QRX-001 |
+| .github/workflows/ | QRX-001 |
+| .uak/PROJECT.md | QRX-001 |
+| app/schemas/ | QRX-007 |
+| app/models/ | QRX-007 |
+| migrations/ | QRX-007 |
+| web/src/lib/types.ts | QRX-007 |
+| web/DESIGN.md | QRX-008 |
+| web/src/App.tsx | QRX-008 |
+| web/src/index.css | QRX-008 |
+| web/src/lib/ui/ | QRX-008 |
+| app/deps.py | QRX-009 |
+| app/services/tiempo_real.py | QRX-010 |
+| web/src/lib/realtime.ts | QRX-010 |
+| app/services/bitacora.py | QRX-011 |
+| app/services/proveedores_ia.py | QRX-016 |
+| app/services/pdf.py | QRX-017 |
