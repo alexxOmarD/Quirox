@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     # Coincide con el servicio `db` de docker-compose.yml.
     database_url: str = "postgresql+psycopg://quirox:quirox@localhost:5432/quirox"
 
+    # `/api/docs` solo en desarrollo: API_DOCS=true.
+    api_docs: bool = False
+
     @field_validator("database_url")
     @classmethod
     def use_psycopg(cls, url: str) -> str:

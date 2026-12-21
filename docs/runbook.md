@@ -14,6 +14,8 @@ Todavía no hay nada desplegado. Lo hace una persona, porque el plan `starter` y
 
 **Roles (ADR 0003, sin verificar):** no hay documento oficial de Render que confirme que su usuario pueda crear roles. Antes de desplegar, en la base nueva: `select rolname, rolcreaterole, rolbypassrls from pg_roles where rolname = current_user;`
 
+**Pendiente antes de datos reales:** elegir región (Render usa EE. UU. por omisión) y registrarlo en un ADR; separar el rol de la app del rol de migraciones; fijar versiones de imágenes y Actions; limitar el tamaño de las peticiones; `pip-audit`.
+
 **Regresar a una versión:** en el dashboard, "Rollback" al deploy anterior. Si la versión traía migración, primero `alembic downgrade -1`.
 
 ## Falla `/api/ready`

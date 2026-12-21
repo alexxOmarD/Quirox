@@ -13,17 +13,29 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import Scope
 
 from app import models, routers  # noqa: F401  (importar `models` registra todas las tablas)
+from app.config import settings
 from app.db import get_engine
 
 logger = logging.getLogger("quirox")
 
-app = FastAPI(title="Quirox")
+app = FastAPI(
+    title="Quirox",
+    docs_url="/api/docs" if settings.api_docs else None,
+    redoc_url=None,
+    openapi_url="/api/openapi.json" if settings.api_docs else None,
+)
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 }
+# `/api/docs` carga sus archivos de un CDN, por eso queda fuera de la política.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
 
 
 @app.middleware("http")
@@ -32,6 +44,12 @@ async def security_headers(
 ) -> Response:
     response = await call_next(request)
     response.headers.update(SECURITY_HEADERS)
+    path = request.url.path
+    if path != "/api/docs":
+        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+    if path.startswith("/api/"):
+        # Datos de salud: ni el navegador ni un intermediario guardan respuestas.
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 

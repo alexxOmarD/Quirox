@@ -1,4 +1,6 @@
 .git
+.claude
+.uak-shots
 .env
 **/.env
 **/.env.*
