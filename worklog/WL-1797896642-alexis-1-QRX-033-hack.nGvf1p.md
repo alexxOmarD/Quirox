@@ -11,3 +11,4 @@
 ## History
 - 1797896642 | CLAIMED | alexis-1 | claim; next: escribir el test el_service_worker_no_intercepta_api y verlo fallar; lessons shown #1 | Harness: unknown | Model: unknown
 - 1797896706 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/8; evidence: pytest app/tests exit 0 (7 passed); web lint+build OK; sw.js contiene denylist /^\/api\//; smoke PRODUCT_PASS · red at 7c56d3f: FAILED app/tests/test_pwa.py::test_el_service_worker_no_intercepta_api - asse...; reviewer: - | Harness: unknown | Model: unknown
+- 1797900569 | REVIEW | alexis-2 | review; approve; SHA c58bae6e714ec1f77efeb7c31719e8de95762b3d; reviewer alexis-2 (checks green) | Harness: claude-code | Model: claude-sonnet-5-5
