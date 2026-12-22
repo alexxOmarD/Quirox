@@ -1,0 +1,10 @@
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+1797896517	hook-digest	-	0	-	2000	-	claude-code
+1797896622	status	-	0	-	3000	alexis-2	claude-code
+1797896625	inbox	-	0	-	1000	alexis-2	claude-code
+1797896630	next	-	0	-	1000	alexis-2	claude-code
+1797896640	status	QRX-033	0	-	2000	alexis-1	claude-code
+1797896642	claim	QRX-033	0	-	4000	alexis-1	claude-code
+1797896647	inbox	-	0	-	2000	alexis-1	claude-code
+1797900507	red	QRX-033	0	-	4000	alexis-1	claude-code
+1797896706	done	QRX-033	0	-	6000	alexis-1	claude-code
