@@ -1,0 +1,24 @@
+{
+  "que_prueba": "La 09 casi ilegible: lo aceptable es acertar o dejar vacío, nunca un dato equivocado",
+  "tipo": "poliza",
+  "titulo": "CARÁTULA DE PÓLIZA - GASTOS MÉDICOS MAYORES",
+  "renglones": [
+    "MetLife México",
+    "Certificado individual: 0001",
+    "Póliza No. MX5S0B81I7",
+    "Asegurado: BRUNO GÓMEZ SOLÍS"
+  ],
+  "esperado": {
+    "aseguradora": "MetLife México",
+    "numero_poliza": "MX5S0B81I7"
+  },
+  "foto": {
+    "giro": -5,
+    "perspectiva": 0.06,
+    "sombra": 0.5,
+    "ruido": 10,
+    "lado": 620,
+    "desenfoque": 1.0,
+    "calidad": 35
+  }
+}

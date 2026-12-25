@@ -1,0 +1,33 @@
+{
+  "que_prueba": "Número de póliza tapado: debe quedar vacío",
+  "tipo": "poliza",
+  "titulo": "CARÁTULA DE PÓLIZA - GASTOS MÉDICOS MAYORES",
+  "renglones": [
+    "Seguros Monterrey New York Life",
+    "Certificado: 0044",
+    "Póliza: 31-7745120",
+    "No. de cliente: 90017733",
+    "Asegurado: MARÍA LÓPEZ TORRES"
+  ],
+  "esperado": {
+    "aseguradora": "Seguros Monterrey New York Life",
+    "numero_poliza": null
+  },
+  "foto": {
+    "giro": 2,
+    "perspectiva": 0.03,
+    "sombra": 0.8,
+    "ruido": 4,
+    "lado": 1600,
+    "desenfoque": 0.6,
+    "calidad": 80,
+    "tapar": [
+      [
+        62,
+        131,
+        150,
+        151
+      ]
+    ]
+  }
+}

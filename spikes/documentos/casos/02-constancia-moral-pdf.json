@@ -1,0 +1,29 @@
+{
+  "que_prueba": "PDF de persona moral",
+  "tipo": "constancia",
+  "titulo": "CONSTANCIA DE SITUACIÓN FISCAL",
+  "renglones": [
+    "RFC: CFI150315K00",
+    "Denominación/Razón Social: CLÍNICA FICTICIA DEL VALLE",
+    "Estatus en el padrón: ACTIVO",
+    "",
+    "Datos del domicilio registrado",
+    "Código Postal: 06700",
+    "Nombre de la Entidad Federativa: CIUDAD DE MÉXICO",
+    "",
+    "Regímenes:",
+    "Régimen General de Ley Personas Morales 01/01/2020",
+    "",
+    "Obligaciones:",
+    "Declaración anual 01/01/2020"
+  ],
+  "rfc_qr": "CFI150315K00",
+  "esperado": {
+    "rfc": "CFI150315K00",
+    "razon_social": "CLÍNICA FICTICIA DEL VALLE",
+    "cp": "06700",
+    "regimenes": [
+      "601"
+    ]
+  }
+}

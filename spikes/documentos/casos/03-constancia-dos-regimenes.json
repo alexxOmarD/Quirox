@@ -1,0 +1,42 @@
+{
+  "que_prueba": "Foto leve, Ñ y dos regímenes",
+  "tipo": "constancia",
+  "titulo": "CONSTANCIA DE SITUACIÓN FISCAL",
+  "renglones": [
+    "RFC: MUÑO750620H11",
+    "Nombre (s): ÓSCAR",
+    "Primer Apellido: MUÑOZ",
+    "Segundo Apellido: OCHOA",
+    "Estatus en el padrón: ACTIVO",
+    "",
+    "Datos del domicilio registrado",
+    "Código Postal: 01020",
+    "Nombre de la Entidad Federativa: CIUDAD DE MÉXICO",
+    "",
+    "Regímenes:",
+    "Régimen de Sueldos y Salarios e Ingresos Asimilados a Salarios 01/01/2020",
+    "Régimen de las Personas Físicas con Actividades Empresariales y Profesionales 01/01/2020",
+    "",
+    "Obligaciones:",
+    "Declaración anual 01/01/2020"
+  ],
+  "rfc_qr": "MUÑO750620H11",
+  "esperado": {
+    "rfc": "MUÑO750620H11",
+    "razon_social": "ÓSCAR MUÑOZ OCHOA",
+    "cp": "01020",
+    "regimenes": [
+      "605",
+      "612"
+    ]
+  },
+  "foto": {
+    "giro": 2,
+    "perspectiva": 0.03,
+    "sombra": 0.8,
+    "ruido": 4,
+    "lado": 1600,
+    "desenfoque": 0.6,
+    "calidad": 80
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "que_prueba": "PDF original: debe salir sin modelo",
+  "tipo": "constancia",
+  "titulo": "CONSTANCIA DE SITUACIÓN FISCAL",
+  "renglones": [
+    "RFC: PEFA800101AB8",
+    "Nombre (s): ANA",
+    "Primer Apellido: PÉREZ",
+    "Segundo Apellido: FICTICIA",
+    "Estatus en el padrón: ACTIVO",
+    "",
+    "Datos del domicilio registrado",
+    "Código Postal: 03100",
+    "Nombre de la Entidad Federativa: CIUDAD DE MÉXICO",
+    "",
+    "Regímenes:",
+    "Régimen de las Personas Físicas con Actividades Empresariales y Profesionales 01/01/2020",
+    "",
+    "Obligaciones:",
+    "Declaración anual 01/01/2020"
+  ],
+  "rfc_qr": "PEFA800101AB8",
+  "esperado": {
+    "rfc": "PEFA800101AB8",
+    "razon_social": "ANA PÉREZ FICTICIA",
+    "cp": "03100",
+    "regimenes": [
+      "612"
+    ]
+  }
+}
