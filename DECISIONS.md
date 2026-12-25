@@ -29,3 +29,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797901064 | QRX-033 | recorded INTEGRATED without a review by alexis | Why: PR 8 mezclado por una persona; aprobado antes por otro agente en claims
 - 1798234919 | deadline abandoned/QRX-007.rejected/1798234843 | ABANDONED | QRX-007 abandoned: owner alexis-2 not seen for 4678 min; Claim kept, nothing released.
 - 1798235953 | QRX-007 | renglones de receta y corte solo en la transacción de su encabezado (now()) | Why: la app no puede escribir emitida_en ni cerrado_en; sobrevive savepoints
+- 1798236048 | QRX-005 | Opus 5.6 u Opus 5.5 según retención; transcriptor sin elegir; D6 aproximada 0.7 provisional | Why: 0 inventados en 20 notas; Whisper en CPU tarda 33 s con 120 s de audio; D6 literal borra 9 de 15 diagnósticos correctos
