@@ -187,6 +187,8 @@ def asegurar() -> None:
     for tabla in SOLO_AGREGAR:
         # `intentos_login` conserva `creado_en` para que el límite se pruebe con un reloj falso.
         vetadas = () if tabla in SIN_RLS else DEL_SERVIDOR
+        if tabla == "recetas":  # nace emitida; cancelar pasa por `proteger_receta`
+            vetadas = (*vetadas, "estado", "cancelada_en", "motivo_cancelacion")
         lista = ", ".join(f"'{c}'" for c in vetadas) or "''"
         op.execute(
             f"""

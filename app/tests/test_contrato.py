@@ -251,7 +251,8 @@ def test_la_aplicacion_no_fecha_ni_reescribe_lo_asentado(engine, db):
 
     for tabla, columna in (("consentimientos", "secuencia"), ("consentimientos", "registrado_en"),
                            ("avisos_privacidad", "vigente_desde"), ("pagos", "recibido_en"),
-                           ("bitacora", "creada_en")):  # fmt: skip
+                           ("bitacora", "creada_en"), ("recetas", "estado"),
+                           ("recetas", "motivo_cancelacion")):  # fmt: skip
         assert not puede(tabla, columna, "INSERT"), f"{tabla}.{columna}"
     for tabla, columna in (("archivos", "sha256"), ("archivos", "clave_almacen"),
                            ("recetas", "copia_paciente"), ("receta_medicamentos", "dosis")):  # fmt: skip
