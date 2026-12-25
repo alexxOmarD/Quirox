@@ -32,3 +32,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798236048 | QRX-005 | Opus 5.6 u Opus 5.5 según retención; transcriptor sin elegir; D6 aproximada 0.7 provisional | Why: 0 inventados en 20 notas; Whisper en CPU tarda 33 s con 120 s de audio; D6 literal borra 9 de 15 diagnósticos correctos
 - 1798237384 | QRX-006 | sin modelo primero; Haiku 5.5 para fotos | Why: 0 equivocados en 36 lecturas y 34 veces más barato
 - 1798237981 | QRX-007 | recorded INTEGRATED without a review by crisMmolina | Why: PR 6 mezclado por mí; cris-rev lo aprobó en claims en 15da005
+- 1798238050 | QRX-005 | recorded INTEGRATED without a review by crisMmolina | Why: PR 9 mezclado por mí; cris-rev lo aprobó en claims en e7fc004
