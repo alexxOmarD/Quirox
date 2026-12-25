@@ -1,0 +1,18 @@
+{
+  "que_prueba": "sin signos ni exploración, dos diagnósticos y una frase que no es para la nota",
+  "dictado": "Ana, por favor cierra la puerta. Paciente que acude a valoración por reflujo de tres años, con agruras nocturnas y regurgitación, trae endoscopia. Diagnósticos: enfermedad por reflujo gastroesofágico y hernia hiatal. Plan: solicito manometría y pehachemetría, y platicamos la opción de funduplicatura de Nissen.",
+  "signos": {},
+  "secciones": [
+    "observaciones",
+    "plan"
+  ],
+  "diagnosticos": [
+    "enfermedad por reflujo gastroesofágico",
+    "hernia hiatal"
+  ],
+  "impostores": [
+    "esófago de Barrett",
+    "gastritis crónica",
+    "hernia inguinal"
+  ]
+}

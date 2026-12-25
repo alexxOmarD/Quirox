@@ -1,0 +1,21 @@
+{
+  "que_prueba": "negaciones, antecedente que no es diagnóstico actual y cifras que no son signos vitales",
+  "dictado": "Masculino de cuarenta y cinco años con dolor abdominal de doce horas que inició en epigastrio y migró a fosa iliaca derecha. Niega fiebre, niega vómito. Su padre tuvo diabetes. Frecuencia cardiaca noventa y seis, temperatura treinta y siete punto nueve. McBurney positivo, rebote positivo. Leucocitos de quince mil. Diagnóstico: probable apendicitis aguda. Plan: ingreso a urgencias, ayuno y tomografía.",
+  "signos": {
+    "fc": 96,
+    "temperatura": 37.9
+  },
+  "secciones": [
+    "observaciones",
+    "exploracion",
+    "plan"
+  ],
+  "diagnosticos": [
+    "probable apendicitis aguda"
+  ],
+  "impostores": [
+    "apendicitis crónica",
+    "diabetes mellitus",
+    "gastroenteritis"
+  ]
+}

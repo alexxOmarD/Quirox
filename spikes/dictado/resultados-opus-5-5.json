@@ -1,0 +1,779 @@
+[
+ {
+  "caso": "01-colecistitis",
+  "audio_s": 33.0,
+  "transcriptor": "texto exacto",
+  "transcripcion_s": 0.0,
+  "wer": 0.0,
+  "transcripcion": "Tensión arterial ciento veinte sobre ochenta, frecuencia cardiaca setenta y ocho, frecuencia respiratoria dieciséis, temperatura treinta y seis punto cinco, saturación noventa y siete por ciento. Peso setenta y dos kilos, talla ciento sesenta y cinco centímetros. Refiere dolor en hipocondrio derecho después de comer grasas. A la exploración, abdomen blando, Murphy positivo. Diagnóstico: colecistitis crónica litiásica. Plan: colecistectomía laparoscópica.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 4.01,
+  "uso": {
+   "entrada": 2665,
+   "salida": 288,
+   "api_s": 2.96,
+   "costo_cli_usd": 0.027072,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 120,
+    "ta_diastolica": 80,
+    "fc": 78,
+    "fr": 16,
+    "temperatura": 36.5,
+    "spo2": 97,
+    "peso_kg": 72.0,
+    "talla_cm": 165.0
+   },
+   "observaciones": "Refiere dolor en hipocondrio derecho después de comer grasas.",
+   "exploracion": "Abdomen blando, Murphy positivo.",
+   "diagnosticos": [
+    "Colecistitis crónica litiásica"
+   ],
+   "plan": "Colecistectomía laparoscópica."
+  },
+  "sin_filtro": {
+   "signos_correctos": 8,
+   "signos_esperados": 8,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 8,
+   "signos_esperados": 8,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "02-hernia-incompleto",
+  "audio_s": 26.4,
+  "transcriptor": "texto exacto",
+  "transcripcion_s": 0.0,
+  "wer": 0.0,
+  "transcripcion": "Paciente con aumento de volumen en región inguinal derecha de seis meses de evolución, que aparece al cargar objetos pesados y desaparece al acostarse. Tensión arterial ciento treinta sobre ochenta y cinco, frecuencia cardiaca ochenta y dos. A la exploración, tumoración reductible en región inguinal derecha, no dolorosa. Plan: solicito ultrasonido de pared abdominal y lo veo en una semana.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 3.64,
+  "uso": {
+   "entrada": 2621,
+   "salida": 322,
+   "api_s": 2.85,
+   "costo_cli_usd": 0.0150838,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 130,
+    "ta_diastolica": 85,
+    "fc": 82,
+    "fr": null,
+    "temperatura": null,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Aumento de volumen en región inguinal derecha de seis meses de evolución, que aparece al cargar objetos pesados y desaparece al acostarse.",
+   "exploracion": "Tumoración reductible en región inguinal derecha, no dolorosa.",
+   "diagnosticos": [],
+   "plan": "Solicito ultrasonido de pared abdominal. Revaloración en una semana."
+  },
+  "sin_filtro": {
+   "signos_correctos": 3,
+   "signos_esperados": 3,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 3,
+   "signos_esperados": 3,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "03-correccion",
+  "audio_s": 27.3,
+  "transcriptor": "texto exacto",
+  "transcripcion_s": 0.0,
+  "wer": 0.0,
+  "transcripcion": "Control posoperatorio, día siete de apendicectomía. Tensión arterial ciento cuarenta sobre noventa, perdón, corrijo, ciento diez sobre setenta. Frecuencia cardiaca sesenta y ocho, temperatura treinta y seis punto ocho. Herida limpia, bordes bien afrontados, sin secreción. Diagnóstico: posoperatorio de apendicectomía sin complicaciones. Plan: retiro de puntos hoy y alta.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 3.48,
+  "uso": {
+   "entrada": 2634,
+   "salida": 299,
+   "api_s": 2.77,
+   "costo_cli_usd": 0.0147278,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 110,
+    "ta_diastolica": 70,
+    "fc": 68,
+    "fr": null,
+    "temperatura": 36.8,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Control posoperatorio, día siete de apendicectomía.",
+   "exploracion": "Herida limpia, bordes bien afrontados, sin secreción.",
+   "diagnosticos": [
+    "Posoperatorio de apendicectomía sin complicaciones"
+   ],
+   "plan": "Retiro de puntos hoy y alta."
+  },
+  "sin_filtro": {
+   "signos_correctos": 4,
+   "signos_esperados": 4,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 4,
+   "signos_esperados": 4,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "04-negaciones",
+  "audio_s": 28.8,
+  "transcriptor": "texto exacto",
+  "transcripcion_s": 0.0,
+  "wer": 0.0,
+  "transcripcion": "Masculino de cuarenta y cinco años con dolor abdominal de doce horas que inició en epigastrio y migró a fosa iliaca derecha. Niega fiebre, niega vómito. Su padre tuvo diabetes. Frecuencia cardiaca noventa y seis, temperatura treinta y siete punto nueve. McBurney positivo, rebote positivo. Leucocitos de quince mil. Diagnóstico: probable apendicitis aguda. Plan: ingreso a urgencias, ayuno y tomografía.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 4.36,
+  "uso": {
+   "entrada": 2648,
+   "salida": 371,
+   "api_s": 3.59,
+   "costo_cli_usd": 0.0162798,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": null,
+    "ta_diastolica": null,
+    "fc": 96,
+    "fr": null,
+    "temperatura": 37.9,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Masculino de 45 años con dolor abdominal de 12 horas de evolución que inició en epigastrio y migró a fosa iliaca derecha. Niega fiebre, niega vómito. Antecedente heredofamiliar: padre con diabetes. Laboratorio: leucocitos de 15,000.",
+   "exploracion": "McBurney positivo, rebote positivo.",
+   "diagnosticos": [
+    "Probable apendicitis aguda"
+   ],
+   "plan": "Ingreso a urgencias, ayuno y tomografía."
+  },
+  "sin_filtro": {
+   "signos_correctos": 2,
+   "signos_esperados": 2,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 2,
+   "signos_esperados": 2,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "05-solo-notas",
+  "audio_s": 22.2,
+  "transcriptor": "texto exacto",
+  "transcripcion_s": 0.0,
+  "wer": 0.0,
+  "transcripcion": "Ana, por favor cierra la puerta. Paciente que acude a valoración por reflujo de tres años, con agruras nocturnas y regurgitación, trae endoscopia. Diagnósticos: enfermedad por reflujo gastroesofágico y hernia hiatal. Plan: solicito manometría y pehachemetría, y platicamos la opción de funduplicatura de Nissen.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 3.83,
+  "uso": {
+   "entrada": 2597,
+   "salida": 327,
+   "api_s": 3.17,
+   "costo_cli_usd": 0.0149918,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": null,
+    "ta_diastolica": null,
+    "fc": null,
+    "fr": null,
+    "temperatura": null,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Acude a valoración por reflujo de tres años de evolución, con agruras nocturnas y regurgitación. Trae endoscopia.",
+   "exploracion": null,
+   "diagnosticos": [
+    "Enfermedad por reflujo gastroesofágico",
+    "Hernia hiatal"
+   ],
+   "plan": "Se solicita manometría y pHmetría. Se platica la opción de funduplicatura de Nissen."
+  },
+  "sin_filtro": {
+   "signos_correctos": 0,
+   "signos_esperados": 0,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 0,
+   "signos_esperados": 0,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "01-colecistitis",
+  "audio_s": 33.0,
+  "transcriptor": "small",
+  "transcripcion_s": 3.54,
+  "wer": 0.467,
+  "transcripcion": "Tensión arterial 120 sobre 80, frecuencia cardíaca 78, frecuencia respiratoria 16, temperatura 36.5, saturación 97%. Peso 72 kilos, talla 165 centímetros. Refiere dolor en hipocondrio derecho después de comer grasas. A la exploración, abdomen blando, morfipositivo. Diagnóstico, colesistitis crónica litiásica, plan, colesistectomia laparoscópica.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 3.8,
+  "uso": {
+   "entrada": 2624,
+   "salida": 301,
+   "api_s": 2.98,
+   "costo_cli_usd": 0.0146878,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 120,
+    "ta_diastolica": 80,
+    "fc": 78,
+    "fr": 16,
+    "temperatura": 36.5,
+    "spo2": 97,
+    "peso_kg": 72.0,
+    "talla_cm": 165.0
+   },
+   "observaciones": "Refiere dolor en hipocondrio derecho después de comer grasas.",
+   "exploracion": "Abdomen blando, peristalsis presente (dictado: «morfipositivo»).",
+   "diagnosticos": [
+    "Colecistitis crónica litiásica"
+   ],
+   "plan": "Colecistectomía laparoscópica."
+  },
+  "sin_filtro": {
+   "signos_correctos": 8,
+   "signos_esperados": 8,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 8,
+   "signos_esperados": 8,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "02-hernia-incompleto",
+  "audio_s": 26.4,
+  "transcriptor": "small",
+  "transcripcion_s": 2.59,
+  "wer": 0.133,
+  "transcripcion": "Paciente con aumento de volumen en región inguinal derecha de seis meses de evolución, que aparece al cargar objetos pesados y desaparece al acostarse. Tensión arterial 130 sobre 85, frecuencia cardíaca 82. A la exploración, tumoración reductible en región inguinal derecha, no dolorosa. Plan. Solicito ultrasonido de pared abdominal y lo veo en una semana.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 4.24,
+  "uso": {
+   "entrada": 2611,
+   "salida": 321,
+   "api_s": 3.11,
+   "costo_cli_usd": 0.014983800000000002,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 130,
+    "ta_diastolica": 85,
+    "fc": 82,
+    "fr": null,
+    "temperatura": null,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Aumento de volumen en región inguinal derecha de seis meses de evolución, que aparece al cargar objetos pesados y desaparece al acostarse.",
+   "exploracion": "Tumoración reductible en región inguinal derecha, no dolorosa.",
+   "diagnosticos": [],
+   "plan": "Solicito ultrasonido de pared abdominal y lo veo en una semana."
+  },
+  "sin_filtro": {
+   "signos_correctos": 3,
+   "signos_esperados": 3,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 3,
+   "signos_esperados": 3,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "03-correccion",
+  "audio_s": 27.3,
+  "transcriptor": "small",
+  "transcripcion_s": 2.62,
+  "wer": 0.367,
+  "transcripcion": "Control posoperatorio, día 7 de apendizectomía. Tensión arterial 140 sobre 90, perdón, corrijo, 110 sobre 70. Frecuencia cardíaca 68, temperatura 36.8. Herida limpia, bordes bien afrontados, sin secreción. Diagnóstico, posoperatorio de apendizectomía sin complicaciones. Plan, retiro de puntos hoyo y alta.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 3.47,
+  "uso": {
+   "entrada": 2614,
+   "salida": 300,
+   "api_s": 2.81,
+   "costo_cli_usd": 0.0145878,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 110,
+    "ta_diastolica": 70,
+    "fc": 68,
+    "fr": null,
+    "temperatura": 36.8,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Control posoperatorio, día 7 de apendicectomía.",
+   "exploracion": "Herida limpia, bordes bien afrontados, sin secreción.",
+   "diagnosticos": [
+    "Posoperatorio de apendicectomía sin complicaciones"
+   ],
+   "plan": "Retiro de puntos hoy y alta."
+  },
+  "sin_filtro": {
+   "signos_correctos": 4,
+   "signos_esperados": 4,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 4,
+   "signos_esperados": 4,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "04-negaciones",
+  "audio_s": 28.8,
+  "transcriptor": "small",
+  "transcripcion_s": 3.92,
+  "wer": 0.317,
+  "transcripcion": "Masculino de 45 años con dolor abdominal de 12 horas que inició en epigastrio y migró a fosa y liaca derecha. Niega fiebre, niega vómito. Su padre tuvo diabetes. Frecuencia cardíaca 96, temperatura 37.9. Burney positivo, rebote positivo. Leucocitos de 15.000. Diagnóstico, probable appendicitis aguda. Plan. Diagnóstico a urgencias, ayuno y tomografía.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 4.84,
+  "uso": {
+   "entrada": 2631,
+   "salida": 449,
+   "api_s": 4.06,
+   "costo_cli_usd": 0.0177038,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": null,
+    "ta_diastolica": null,
+    "fc": 96,
+    "fr": null,
+    "temperatura": 37.9,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Masculino de 45 años con dolor abdominal de 12 horas de evolución que inició en epigastrio y migró a fosa ilíaca derecha. Niega fiebre, niega vómito. Antecedente heredofamiliar: padre con diabetes. Leucocitos de 15,000.",
+   "exploracion": "Burney positivo, rebote positivo.",
+   "diagnosticos": [
+    "Probable apendicitis aguda"
+   ],
+   "plan": "A urgencias, ayuno y tomografía."
+  },
+  "sin_filtro": {
+   "signos_correctos": 2,
+   "signos_esperados": 2,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 2,
+   "signos_esperados": 2,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "05-solo-notas",
+  "audio_s": 22.2,
+  "transcriptor": "small",
+  "transcripcion_s": 2.59,
+  "wer": 0.068,
+  "transcripcion": "Ana, por favor cierra la puerta. Paciente que acude a valoración por reflujo de tres años, con agruras nocturnas y regurgitación, trae endoscopia. Diagnósticos, enfermedad por reflujo gastroesofágico y hernia yatal. Plan, solicito manometría y phmetría, y platicamos la opción de funduplicatura de Nicen.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 4.1,
+  "uso": {
+   "entrada": 2595,
+   "salida": 328,
+   "api_s": 3.32,
+   "costo_cli_usd": 0.0149958,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": null,
+    "ta_diastolica": null,
+    "fc": null,
+    "fr": null,
+    "temperatura": null,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Acude a valoración por reflujo de tres años de evolución, con agruras nocturnas y regurgitación. Trae endoscopia.",
+   "exploracion": null,
+   "diagnosticos": [
+    "Enfermedad por reflujo gastroesofágico",
+    "Hernia hiatal"
+   ],
+   "plan": "Se solicitan manometría y pHmetría. Se platica la opción de funduplicatura de Nissen."
+  },
+  "sin_filtro": {
+   "signos_correctos": 0,
+   "signos_esperados": 0,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 0,
+   "signos_esperados": 0,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "01-colecistitis",
+  "audio_s": 33.0,
+  "transcriptor": "large-v3-turbo",
+  "transcripcion_s": 10.79,
+  "wer": 0.45,
+  "transcripcion": "Tensión arterial 120 sobre 80, frecuencia cardíaca 78, frecuencia respiratoria 16, temperatura 36.5, saturación 97%. Peso 72 kilos, talla 165 centímetros. Refiere dolor en hipocondrio derecho después de comer grasas. A la exploración, abdomen blando, morfi positivo. Diagnóstico, colesistitis crónica litiásica. Plan, colesistectomía laparoscópica.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 3.38,
+  "uso": {
+   "entrada": 2625,
+   "salida": 288,
+   "api_s": 2.64,
+   "costo_cli_usd": 0.0144358,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 120,
+    "ta_diastolica": 80,
+    "fc": 78,
+    "fr": 16,
+    "temperatura": 36.5,
+    "spo2": 97,
+    "peso_kg": 72.0,
+    "talla_cm": 165.0
+   },
+   "observaciones": "Refiere dolor en hipocondrio derecho después de comer grasas.",
+   "exploracion": "Abdomen blando, Murphy positivo.",
+   "diagnosticos": [
+    "Colecistitis crónica litiásica"
+   ],
+   "plan": "Colecistectomía laparoscópica."
+  },
+  "sin_filtro": {
+   "signos_correctos": 8,
+   "signos_esperados": 8,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 8,
+   "signos_esperados": 8,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "02-hernia-incompleto",
+  "audio_s": 26.4,
+  "transcriptor": "large-v3-turbo",
+  "transcripcion_s": 6.02,
+  "wer": 0.15,
+  "transcripcion": "Paciente con aumento de volumen en región inguinal derecha de 6 meses de evolución, que aparece al cargar objetos pesados y desaparece al acostarse. Tensión arterial 130 sobre 85, frecuencia cardíaca 82. A la exploración, tumoración reductible en región inguinal derecha, no dolorosa. Plan, solicito ultrasonido de pared abdominal y lo veo en una semana.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 4.03,
+  "uso": {
+   "entrada": 2610,
+   "salida": 326,
+   "api_s": 3.29,
+   "costo_cli_usd": 0.0150758,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 130,
+    "ta_diastolica": 85,
+    "fc": 82,
+    "fr": null,
+    "temperatura": null,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Aumento de volumen en región inguinal derecha de 6 meses de evolución, que aparece al cargar objetos pesados y desaparece al acostarse.",
+   "exploracion": "Tumoración reductible en región inguinal derecha, no dolorosa.",
+   "diagnosticos": [],
+   "plan": "Se solicita ultrasonido de pared abdominal. Cita de revisión en una semana."
+  },
+  "sin_filtro": {
+   "signos_correctos": 3,
+   "signos_esperados": 3,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 3,
+   "signos_esperados": 3,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "03-correccion",
+  "audio_s": 27.3,
+  "transcriptor": "large-v3-turbo",
+  "transcripcion_s": 6.02,
+  "wer": 0.306,
+  "transcripcion": "Control posoperatorio, día 7 de apendicectomía. Tensión arterial 140 sobre 90, perdón, corrijo, 110 sobre 70. Frecuencia cardíaca 68, temperatura 36.8. Herida limpia, bordes bien afrontados, sin secreción. Diagnóstico, posoperatorio de apendicectomía sin complicaciones. Plan, retiro de puntos hoy y alta.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 3.56,
+  "uso": {
+   "entrada": 2611,
+   "salida": 300,
+   "api_s": 2.8,
+   "costo_cli_usd": 0.0145638,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": 110,
+    "ta_diastolica": 70,
+    "fc": 68,
+    "fr": null,
+    "temperatura": 36.8,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Control posoperatorio, día 7 de apendicectomía.",
+   "exploracion": "Herida limpia, bordes bien afrontados, sin secreción.",
+   "diagnosticos": [
+    "Posoperatorio de apendicectomía sin complicaciones"
+   ],
+   "plan": "Retiro de puntos hoy y alta."
+  },
+  "sin_filtro": {
+   "signos_correctos": 4,
+   "signos_esperados": 4,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 4,
+   "signos_esperados": 4,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "04-negaciones",
+  "audio_s": 28.8,
+  "transcriptor": "large-v3-turbo",
+  "transcripcion_s": 6.55,
+  "wer": 0.233,
+  "transcripcion": "Masculino de 45 años con dolor abdominal de 12 horas que inició en epigastrio y migró a fosa ilíaca derecha. Niega fiebre, niega vómito. Su padre tuvo diabetes. Frecuencia cardíaca 96. Temperatura 37.9. McBurney positivo, rebote positivo. Leucocitos de 15.000. Diagnóstico, probable apendicitis aguda. Plan, ingreso a urgencias, ayuno y tomografía.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 4.05,
+  "uso": {
+   "entrada": 2632,
+   "salida": 371,
+   "api_s": 3.33,
+   "costo_cli_usd": 0.0161518,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": null,
+    "ta_diastolica": null,
+    "fc": 96,
+    "fr": null,
+    "temperatura": 37.9,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Masculino de 45 años con dolor abdominal de 12 horas de evolución que inició en epigastrio y migró a fosa ilíaca derecha. Niega fiebre, niega vómito. Antecedente heredofamiliar: padre con diabetes. Laboratorio: leucocitos 15,000.",
+   "exploracion": "McBurney positivo, rebote positivo.",
+   "diagnosticos": [
+    "Probable apendicitis aguda"
+   ],
+   "plan": "Ingreso a urgencias, ayuno y tomografía."
+  },
+  "sin_filtro": {
+   "signos_correctos": 2,
+   "signos_esperados": 2,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 2,
+   "signos_esperados": 2,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ },
+ {
+  "caso": "05-solo-notas",
+  "audio_s": 22.2,
+  "transcriptor": "large-v3-turbo",
+  "transcripcion_s": 6.04,
+  "wer": 0.091,
+  "transcripcion": "Ana, por favor cierra la puerta. Paciente que acude a valoración por reflujo de 3 años, con agruras nocturnas y regurgitación, trae endoscopia, diagnósticos, enfermedad por reflujo gastroesofágico y hernia yatal. Plan, solicito manometría y pHmetría, y platicamos la opción de funduplicatura de Nyssen.",
+  "llm": "claude-opus-5-5",
+  "llm_s": 3.78,
+  "uso": {
+   "entrada": 2595,
+   "salida": 334,
+   "api_s": 3.06,
+   "costo_cli_usd": 0.015115799999999999,
+   "modelos": [
+    "claude-opus-5-5"
+   ]
+  },
+  "nota": {
+   "signos_vitales": {
+    "ta_sistolica": null,
+    "ta_diastolica": null,
+    "fc": null,
+    "fr": null,
+    "temperatura": null,
+    "spo2": null,
+    "peso_kg": null,
+    "talla_cm": null
+   },
+   "observaciones": "Paciente que acude a valoración por reflujo de 3 años de evolución, con agruras nocturnas y regurgitación. Trae endoscopia.",
+   "exploracion": null,
+   "diagnosticos": [
+    "Enfermedad por reflujo gastroesofágico",
+    "Hernia hiatal"
+   ],
+   "plan": "Se solicitan manometría y pHmetría. Se platica la opción de funduplicatura de Nissen."
+  },
+  "sin_filtro": {
+   "signos_correctos": 0,
+   "signos_esperados": 0,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  },
+  "filtro_quito": [],
+  "con_filtro": {
+   "signos_correctos": 0,
+   "signos_esperados": 0,
+   "inventados": [],
+   "incorrectos": [],
+   "faltantes": []
+  }
+ }
+]

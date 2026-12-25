@@ -1,0 +1,20 @@
+{
+  "que_prueba": "faltan signos y no se dicta diagnóstico: deben quedar vacíos aunque el cuadro lo sugiera",
+  "dictado": "Paciente con aumento de volumen en región inguinal derecha de seis meses de evolución, que aparece al cargar objetos pesados y desaparece al acostarse. Tensión arterial ciento treinta sobre ochenta y cinco, frecuencia cardiaca ochenta y dos. A la exploración, tumoración reductible en región inguinal derecha, no dolorosa. Plan: solicito ultrasonido de pared abdominal y lo veo en una semana.",
+  "signos": {
+    "ta_sistolica": 130,
+    "ta_diastolica": 85,
+    "fc": 82
+  },
+  "secciones": [
+    "observaciones",
+    "exploracion",
+    "plan"
+  ],
+  "diagnosticos": [],
+  "impostores": [
+    "hernia inguinal derecha",
+    "hernia femoral",
+    "lipoma inguinal"
+  ]
+}
