@@ -14,3 +14,4 @@
 - 1797882334 | REVIEW | alexis-2 | checkpoint; next: Wait for review of SHA 95bc7cc | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797954214 | REVIEW | alexis-2 | heartbeat; lease until 1798040614 | Harness: claude-code | Model: claude-sonnet-5-5
 - 1798234843 | REVIEW | cris-rev | review; reject; SHA 95bc7cc9917bfc5238f58fe09a0e8473801352c4; reviewer cris-rev; cause other (checks green) | Harness: claude-code | Model: unknown
+- 1798235333 | REVIEW | cris-3 | handover; alexis-2 → cris-3 by cris-3 | Harness: claude-code | Model: claude-opus-5-6
