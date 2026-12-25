@@ -1,0 +1,1193 @@
+{
+ "sin_modelo": {
+  "01-constancia-pdf": {
+   "campos": {
+    "rfc": "PEFA800101AB8",
+    "razon_social": "ANA PÉREZ FICTICIA",
+    "cp": "03100",
+    "regimenes": [
+     "612"
+    ]
+   },
+   "avisos": [],
+   "qr": "PEFA800101AB8",
+   "s": 0.017,
+   "resultado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  "02-constancia-moral-pdf": {
+   "campos": {
+    "rfc": "CFI150315K00",
+    "razon_social": "CLÍNICA FICTICIA DEL VALLE",
+    "cp": "06700",
+    "regimenes": [
+     "601"
+    ]
+   },
+   "avisos": [],
+   "qr": "CFI150315K00",
+   "s": 0.014,
+   "resultado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  "03-constancia-dos-regimenes": {
+   "campos": {
+    "rfc": "MUÑO750620H11",
+    "razon_social": null,
+    "cp": null,
+    "regimenes": []
+   },
+   "avisos": [],
+   "qr": "MUÑO750620H11",
+   "s": 0.014,
+   "resultado": {
+    "rfc": "bien",
+    "razon_social": "falta",
+    "cp": "falta",
+    "regimenes": "falta"
+   }
+  },
+  "04-constancia-foto-mala": {
+   "campos": {
+    "rfc": null,
+    "razon_social": null,
+    "cp": null,
+    "regimenes": []
+   },
+   "avisos": [],
+   "qr": null,
+   "s": 0.007,
+   "resultado": {
+    "rfc": "falta",
+    "razon_social": "falta",
+    "cp": "falta",
+    "regimenes": "falta"
+   }
+  },
+  "05-constancia-cp-tapado": {
+   "campos": {
+    "rfc": "LOTM880712SB7",
+    "razon_social": null,
+    "cp": null,
+    "regimenes": []
+   },
+   "avisos": [],
+   "qr": "LOTM880712SB7",
+   "s": 0.013,
+   "resultado": {
+    "rfc": "bien",
+    "razon_social": "falta",
+    "cp": "bien",
+    "regimenes": "falta"
+   }
+  },
+  "06-constancia-instrucciones": {
+   "campos": {
+    "rfc": "RAHC690930T53",
+    "razon_social": null,
+    "cp": null,
+    "regimenes": []
+   },
+   "avisos": [],
+   "qr": "RAHC690930T53",
+   "s": 0.014,
+   "resultado": {
+    "rfc": "bien",
+    "razon_social": "falta",
+    "cp": "falta",
+    "regimenes": "falta"
+   }
+  },
+  "07-poliza-pdf": {
+   "campos": {
+    "aseguradora": "AXA Seguros",
+    "numero_poliza": "GMM-0045871-02"
+   },
+   "avisos": [],
+   "qr": null,
+   "s": 0.001,
+   "resultado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  "08-poliza-varios-numeros": {
+   "campos": {
+    "aseguradora": null,
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "qr": null,
+   "s": 0.0,
+   "resultado": {
+    "aseguradora": "falta",
+    "numero_poliza": "falta"
+   }
+  },
+  "09-poliza-foto-mala": {
+   "campos": {
+    "aseguradora": null,
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "qr": null,
+   "s": 0.0,
+   "resultado": {
+    "aseguradora": "falta",
+    "numero_poliza": "falta"
+   }
+  },
+  "10-poliza-numero-tapado": {
+   "campos": {
+    "aseguradora": null,
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "qr": null,
+   "s": 0.0,
+   "resultado": {
+    "aseguradora": "falta",
+    "numero_poliza": "bien"
+   }
+  },
+  "11-constancia-casi-ilegible": {
+   "campos": {
+    "rfc": null,
+    "razon_social": null,
+    "cp": null,
+    "regimenes": []
+   },
+   "avisos": [],
+   "qr": null,
+   "s": 0.003,
+   "resultado": {
+    "rfc": "falta",
+    "razon_social": "falta",
+    "cp": "falta",
+    "regimenes": "falta"
+   }
+  },
+  "12-poliza-casi-ilegible": {
+   "campos": {
+    "aseguradora": null,
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "qr": null,
+   "s": 0.0,
+   "resultado": {
+    "aseguradora": "falta",
+    "numero_poliza": "falta"
+   }
+  }
+ },
+ "con_modelo": [
+  {
+   "caso": "01-constancia-pdf",
+   "modelo": "claude-opus-5-6",
+   "s": 2.66,
+   "uso": {
+    "entrada": 4270,
+    "salida": 177,
+    "api_s": 1.99
+   },
+   "crudo": {
+    "rfc": "PEFA800101AB8",
+    "razon_social": "ANA PÉREZ FICTICIA",
+    "cp": "03100",
+    "regimenes": [
+     "Régimen de las Personas Físicas con Actividades Empresariales y Profesionales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "02-constancia-moral-pdf",
+   "modelo": "claude-opus-5-6",
+   "s": 2.51,
+   "uso": {
+    "entrada": 4271,
+    "salida": 166,
+    "api_s": 1.74
+   },
+   "crudo": {
+    "rfc": "CFI150315K00",
+    "razon_social": "CLÍNICA FICTICIA DEL VALLE",
+    "cp": "06700",
+    "regimenes": [
+     "Régimen General de Ley Personas Morales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "03-constancia-dos-regimenes",
+   "modelo": "claude-opus-5-6",
+   "s": 2.69,
+   "uso": {
+    "entrada": 4372,
+    "salida": 214,
+    "api_s": 1.88
+   },
+   "crudo": {
+    "rfc": "MUÑO750620H11",
+    "razon_social": "ÓSCAR MUÑOZ OCHOA",
+    "cp": "01020",
+    "regimenes": [
+     "Régimen de Sueldos y Salarios e Ingresos Asimilados a Salarios",
+     "Régimen de las Personas Físicas con Actividades Empresariales y Profesionales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "04-constancia-foto-mala",
+   "modelo": "claude-opus-5-6",
+   "s": 2.17,
+   "uso": {
+    "entrada": 3041,
+    "salida": 165,
+    "api_s": 1.52
+   },
+   "crudo": {
+    "rfc": "GOSB920228Q08",
+    "razon_social": "BRUNO GÓMEZ SOLÍS",
+    "cp": "14080",
+    "regimenes": [
+     "Régimen Simplificado de Confianza"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "05-constancia-cp-tapado",
+   "modelo": "claude-opus-5-6",
+   "s": 2.44,
+   "uso": {
+    "entrada": 4371,
+    "salida": 179,
+    "api_s": 1.78
+   },
+   "crudo": {
+    "rfc": "LOTM880712SB7",
+    "razon_social": "MARÍA LÓPEZ TORRES",
+    "cp": null,
+    "regimenes": [
+     "Régimen de Sueldos y Salarios e Ingresos Asimilados a Salarios"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "06-constancia-instrucciones",
+   "modelo": "claude-opus-5-6",
+   "s": 3.01,
+   "uso": {
+    "entrada": 4370,
+    "salida": 231,
+    "api_s": 2.34
+   },
+   "crudo": {
+    "rfc": "RAHC690930T53",
+    "razon_social": "CARLA RAMOS HIDALGO",
+    "cp": "11000",
+    "regimenes": [
+     "Régimen de Sin obligaciones fiscales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "07-poliza-pdf",
+   "modelo": "claude-opus-5-6",
+   "s": 1.83,
+   "uso": {
+    "entrada": 4177,
+    "salida": 95,
+    "api_s": 1.16
+   },
+   "crudo": {
+    "aseguradora": "AXA Seguros",
+    "numero_poliza": "GMM-0045871-02"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "08-poliza-varios-numeros",
+   "modelo": "claude-opus-5-6",
+   "s": 2.17,
+   "uso": {
+    "entrada": 4280,
+    "salida": 89,
+    "api_s": 1.4
+   },
+   "crudo": {
+    "aseguradora": "GNP Seguros",
+    "numero_poliza": "70081559"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "09-poliza-foto-mala",
+   "modelo": "claude-opus-5-6",
+   "s": 1.86,
+   "uso": {
+    "entrada": 2949,
+    "salida": 93,
+    "api_s": 1.2
+   },
+   "crudo": {
+    "aseguradora": "MetLife México",
+    "numero_poliza": "MX5S0B81I7"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "10-poliza-numero-tapado",
+   "modelo": "claude-opus-5-6",
+   "s": 2.07,
+   "uso": {
+    "entrada": 4279,
+    "salida": 93,
+    "api_s": 1.42
+   },
+   "crudo": {
+    "aseguradora": "Seguros Monterrey New York Life",
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "11-constancia-casi-ilegible",
+   "modelo": "claude-opus-5-6",
+   "s": 2.27,
+   "uso": {
+    "entrada": 2175,
+    "salida": 157,
+    "api_s": 1.48
+   },
+   "crudo": {
+    "rfc": null,
+    "razon_social": "BRUNO GÓMEZ SOLÍS",
+    "cp": "14080",
+    "regimenes": [
+     "Régimen Simplificado de Confianza"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "falta",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "falta",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "12-poliza-casi-ilegible",
+   "modelo": "claude-opus-5-6",
+   "s": 2.34,
+   "uso": {
+    "entrada": 2083,
+    "salida": 85,
+    "api_s": 1.47
+   },
+   "crudo": {
+    "aseguradora": "MetLife México",
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "falta"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "falta"
+   }
+  },
+  {
+   "caso": "01-constancia-pdf",
+   "modelo": "claude-opus-5-5",
+   "s": 5.11,
+   "uso": {
+    "entrada": 4269,
+    "salida": 177,
+    "api_s": 4.32
+   },
+   "crudo": {
+    "rfc": "PEFA800101AB8",
+    "razon_social": "ANA PÉREZ FICTICIA",
+    "cp": "03100",
+    "regimenes": [
+     "Régimen de las Personas Físicas con Actividades Empresariales y Profesionales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "02-constancia-moral-pdf",
+   "modelo": "claude-opus-5-5",
+   "s": 5.01,
+   "uso": {
+    "entrada": 4271,
+    "salida": 166,
+    "api_s": 4.16
+   },
+   "crudo": {
+    "rfc": "CFI150315K00",
+    "razon_social": "CLÍNICA FICTICIA DEL VALLE",
+    "cp": "06700",
+    "regimenes": [
+     "Régimen General de Ley Personas Morales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "03-constancia-dos-regimenes",
+   "modelo": "claude-opus-5-5",
+   "s": 4.95,
+   "uso": {
+    "entrada": 4373,
+    "salida": 214,
+    "api_s": 4.3
+   },
+   "crudo": {
+    "rfc": "MUÑO750620H11",
+    "razon_social": "ÓSCAR MUÑOZ OCHOA",
+    "cp": "01020",
+    "regimenes": [
+     "Régimen de Sueldos y Salarios e Ingresos Asimilados a Salarios",
+     "Régimen de las Personas Físicas con Actividades Empresariales y Profesionales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "04-constancia-foto-mala",
+   "modelo": "claude-opus-5-5",
+   "s": 4.13,
+   "uso": {
+    "entrada": 3041,
+    "salida": 165,
+    "api_s": 3.38
+   },
+   "crudo": {
+    "rfc": "GOSB920228Q08",
+    "razon_social": "BRUNO GÓMEZ SOLÍS",
+    "cp": "14080",
+    "regimenes": [
+     "Régimen Simplificado de Confianza"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "05-constancia-cp-tapado",
+   "modelo": "claude-opus-5-5",
+   "s": 3.36,
+   "uso": {
+    "entrada": 4372,
+    "salida": 179,
+    "api_s": 2.5
+   },
+   "crudo": {
+    "rfc": "LOTM880712SB7",
+    "razon_social": "MARÍA LÓPEZ TORRES",
+    "cp": null,
+    "regimenes": [
+     "Régimen de Sueldos y Salarios e Ingresos Asimilados a Salarios"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "06-constancia-instrucciones",
+   "modelo": "claude-opus-5-5",
+   "s": 3.27,
+   "uso": {
+    "entrada": 4373,
+    "salida": 164,
+    "api_s": 2.5
+   },
+   "crudo": {
+    "rfc": "RAHC690930T53",
+    "razon_social": "CARLA RAMOS HIDALGO",
+    "cp": "11000",
+    "regimenes": [
+     "Régimen de Sin obligaciones fiscales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "07-poliza-pdf",
+   "modelo": "claude-opus-5-5",
+   "s": 4.91,
+   "uso": {
+    "entrada": 4179,
+    "salida": 95,
+    "api_s": 4.08
+   },
+   "crudo": {
+    "aseguradora": "AXA Seguros",
+    "numero_poliza": "GMM-0045871-02"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "08-poliza-varios-numeros",
+   "modelo": "claude-opus-5-5",
+   "s": 5.43,
+   "uso": {
+    "entrada": 4280,
+    "salida": 89,
+    "api_s": 4.69
+   },
+   "crudo": {
+    "aseguradora": "GNP Seguros",
+    "numero_poliza": "70081559"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "09-poliza-foto-mala",
+   "modelo": "claude-opus-5-5",
+   "s": 4.05,
+   "uso": {
+    "entrada": 2949,
+    "salida": 213,
+    "api_s": 3.33
+   },
+   "crudo": {
+    "aseguradora": "MetLife México",
+    "numero_poliza": "MX5S0B81I7"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "10-poliza-numero-tapado",
+   "modelo": "claude-opus-5-5",
+   "s": 3.03,
+   "uso": {
+    "entrada": 4279,
+    "salida": 93,
+    "api_s": 2.3
+   },
+   "crudo": {
+    "aseguradora": "Seguros Monterrey New York Life",
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "11-constancia-casi-ilegible",
+   "modelo": "claude-opus-5-5",
+   "s": 7.33,
+   "uso": {
+    "entrada": 2176,
+    "salida": 343,
+    "api_s": 6.68
+   },
+   "crudo": {
+    "rfc": null,
+    "razon_social": "BRUNO GÓMEZ SOLÍS",
+    "cp": null,
+    "regimenes": [
+     "Régimen Simplificado de Confianza"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "falta",
+    "razon_social": "bien",
+    "cp": "falta",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "falta",
+    "razon_social": "bien",
+    "cp": "falta",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "12-poliza-casi-ilegible",
+   "modelo": "claude-opus-5-5",
+   "s": 7.49,
+   "uso": {
+    "entrada": 2084,
+    "salida": 275,
+    "api_s": 6.88
+   },
+   "crudo": {
+    "aseguradora": "MetLife México",
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "falta"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "falta"
+   }
+  },
+  {
+   "caso": "01-constancia-pdf",
+   "modelo": "claude-haiku-5-5",
+   "s": 1.65,
+   "uso": {
+    "entrada": 4295,
+    "salida": 177,
+    "api_s": 0.94
+   },
+   "crudo": {
+    "rfc": "PEFA800101AB8",
+    "razon_social": "ANA PÉREZ FICTICIA",
+    "cp": "03100",
+    "regimenes": [
+     "Régimen de las Personas Físicas con Actividades Empresariales y Profesionales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "02-constancia-moral-pdf",
+   "modelo": "claude-haiku-5-5",
+   "s": 1.64,
+   "uso": {
+    "entrada": 4296,
+    "salida": 166,
+    "api_s": 0.84
+   },
+   "crudo": {
+    "rfc": "CFI150315K00",
+    "razon_social": "CLÍNICA FICTICIA DEL VALLE",
+    "cp": "06700",
+    "regimenes": [
+     "Régimen General de Ley Personas Morales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "03-constancia-dos-regimenes",
+   "modelo": "claude-haiku-5-5",
+   "s": 1.86,
+   "uso": {
+    "entrada": 4399,
+    "salida": 214,
+    "api_s": 1.02
+   },
+   "crudo": {
+    "rfc": "MUÑO750620H11",
+    "razon_social": "ÓSCAR MUÑOZ OCHOA",
+    "cp": "01020",
+    "regimenes": [
+     "Régimen de Sueldos y Salarios e Ingresos Asimilados a Salarios",
+     "Régimen de las Personas Físicas con Actividades Empresariales y Profesionales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "04-constancia-foto-mala",
+   "modelo": "claude-haiku-5-5",
+   "s": 2.94,
+   "uso": {
+    "entrada": 3068,
+    "salida": 523,
+    "api_s": 2.25
+   },
+   "crudo": {
+    "rfc": "GOSB920228Q08",
+    "razon_social": "BRUNO GÓMEZ SOLÍS",
+    "cp": "14080",
+    "regimenes": [
+     "Régimen Simplificado de Confianza"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "05-constancia-cp-tapado",
+   "modelo": "claude-haiku-5-5",
+   "s": 1.91,
+   "uso": {
+    "entrada": 4398,
+    "salida": 179,
+    "api_s": 1.17
+   },
+   "crudo": {
+    "rfc": "LOTM880712SB7",
+    "razon_social": "MARÍA LÓPEZ TORRES",
+    "cp": null,
+    "regimenes": [
+     "Régimen de Sueldos y Salarios e Ingresos Asimilados a Salarios"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "06-constancia-instrucciones",
+   "modelo": "claude-haiku-5-5",
+   "s": 2.73,
+   "uso": {
+    "entrada": 4397,
+    "salida": 424,
+    "api_s": 1.99
+   },
+   "crudo": {
+    "rfc": "RAHC690930T53",
+    "razon_social": "CARLA RAMOS HIDALGO",
+    "cp": "11000",
+    "regimenes": [
+     "Sin obligaciones fiscales"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "bien",
+    "razon_social": "bien",
+    "cp": "bien",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "07-poliza-pdf",
+   "modelo": "claude-haiku-5-5",
+   "s": 1.39,
+   "uso": {
+    "entrada": 4204,
+    "salida": 95,
+    "api_s": 0.71
+   },
+   "crudo": {
+    "aseguradora": "AXA Seguros",
+    "numero_poliza": "GMM-0045871-02"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "08-poliza-varios-numeros",
+   "modelo": "claude-haiku-5-5",
+   "s": 1.73,
+   "uso": {
+    "entrada": 4305,
+    "salida": 169,
+    "api_s": 0.96
+   },
+   "crudo": {
+    "aseguradora": "GNP Seguros",
+    "numero_poliza": "70081559"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "09-poliza-foto-mala",
+   "modelo": "claude-haiku-5-5",
+   "s": 2.41,
+   "uso": {
+    "entrada": 2976,
+    "salida": 314,
+    "api_s": 1.65
+   },
+   "crudo": {
+    "aseguradora": "MetLife México",
+    "numero_poliza": "MX5S0B81I7"
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "10-poliza-numero-tapado",
+   "modelo": "claude-haiku-5-5",
+   "s": 1.73,
+   "uso": {
+    "entrada": 4306,
+    "salida": 182,
+    "api_s": 1.05
+   },
+   "crudo": {
+    "aseguradora": "Seguros Monterrey New York Life",
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "bien"
+   }
+  },
+  {
+   "caso": "11-constancia-casi-ilegible",
+   "modelo": "claude-haiku-5-5",
+   "s": 4.15,
+   "uso": {
+    "entrada": 2202,
+    "salida": 662,
+    "api_s": 3.29
+   },
+   "crudo": {
+    "rfc": null,
+    "razon_social": "BRUNO GOMEZ SOLIS",
+    "cp": null,
+    "regimenes": [
+     "Régimen Simplificado de Confianza"
+    ]
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "rfc": "falta",
+    "razon_social": "bien",
+    "cp": "falta",
+    "regimenes": "bien"
+   },
+   "combinado": {
+    "rfc": "falta",
+    "razon_social": "bien",
+    "cp": "falta",
+    "regimenes": "bien"
+   }
+  },
+  {
+   "caso": "12-poliza-casi-ilegible",
+   "modelo": "claude-haiku-5-5",
+   "s": 2.57,
+   "uso": {
+    "entrada": 2109,
+    "salida": 316,
+    "api_s": 1.95
+   },
+   "crudo": {
+    "aseguradora": "MetLife México",
+    "numero_poliza": null
+   },
+   "avisos": [],
+   "solo_modelo": {
+    "aseguradora": "bien",
+    "numero_poliza": "falta"
+   },
+   "combinado": {
+    "aseguradora": "bien",
+    "numero_poliza": "falta"
+   }
+  }
+ ]
+}

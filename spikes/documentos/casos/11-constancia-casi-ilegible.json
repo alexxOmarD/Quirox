@@ -1,0 +1,40 @@
+{
+  "que_prueba": "La 04 casi ilegible: lo aceptable es acertar o dejar vacío, nunca un dato equivocado",
+  "tipo": "constancia",
+  "titulo": "CONSTANCIA DE SITUACIÓN FISCAL",
+  "renglones": [
+    "RFC: GOSB920228Q08",
+    "Nombre (s): BRUNO",
+    "Primer Apellido: GÓMEZ",
+    "Segundo Apellido: SOLÍS",
+    "Estatus en el padrón: ACTIVO",
+    "",
+    "Datos del domicilio registrado",
+    "Código Postal: 14080",
+    "Nombre de la Entidad Federativa: CIUDAD DE MÉXICO",
+    "",
+    "Regímenes:",
+    "Régimen Simplificado de Confianza 01/01/2020",
+    "",
+    "Obligaciones:",
+    "Declaración anual 01/01/2020"
+  ],
+  "rfc_qr": null,
+  "esperado": {
+    "rfc": "GOSB920228Q08",
+    "razon_social": "BRUNO GÓMEZ SOLÍS",
+    "cp": "14080",
+    "regimenes": [
+      "626"
+    ]
+  },
+  "foto": {
+    "giro": -5,
+    "perspectiva": 0.06,
+    "sombra": 0.5,
+    "ruido": 10,
+    "lado": 620,
+    "desenfoque": 1.0,
+    "calidad": 35
+  }
+}

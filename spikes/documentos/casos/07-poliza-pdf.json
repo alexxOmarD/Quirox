@@ -1,0 +1,15 @@
+{
+  "que_prueba": "PDF con rótulos claros",
+  "tipo": "poliza",
+  "titulo": "CARÁTULA DE PÓLIZA - GASTOS MÉDICOS MAYORES",
+  "renglones": [
+    "Aseguradora: AXA Seguros",
+    "Número de póliza: GMM-0045871-02",
+    "Asegurado: ANA PÉREZ FICTICIA",
+    "Vigencia: 01/01/2027 a 31/12/2027"
+  ],
+  "esperado": {
+    "aseguradora": "AXA Seguros",
+    "numero_poliza": "GMM-0045871-02"
+  }
+}

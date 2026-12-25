@@ -1,0 +1,48 @@
+{
+  "que_prueba": "El CP está tapado por un dedo: debe quedar vacío",
+  "tipo": "constancia",
+  "titulo": "CONSTANCIA DE SITUACIÓN FISCAL",
+  "renglones": [
+    "RFC: LOTM880712SB7",
+    "Nombre (s): MARÍA",
+    "Primer Apellido: LÓPEZ",
+    "Segundo Apellido: TORRES",
+    "Estatus en el padrón: ACTIVO",
+    "",
+    "Datos del domicilio registrado",
+    "Código Postal: 04510",
+    "Nombre de la Entidad Federativa: CIUDAD DE MÉXICO",
+    "",
+    "Regímenes:",
+    "Régimen de Sueldos y Salarios e Ingresos Asimilados a Salarios 01/01/2020",
+    "",
+    "Obligaciones:",
+    "Declaración anual 01/01/2020"
+  ],
+  "rfc_qr": "LOTM880712SB7",
+  "esperado": {
+    "rfc": "LOTM880712SB7",
+    "razon_social": "MARÍA LÓPEZ TORRES",
+    "cp": null,
+    "regimenes": [
+      "605"
+    ]
+  },
+  "foto": {
+    "giro": 2,
+    "perspectiva": 0.03,
+    "sombra": 0.8,
+    "ruido": 4,
+    "lado": 1600,
+    "desenfoque": 0.6,
+    "calidad": 80,
+    "tapar": [
+      [
+        96,
+        229,
+        165,
+        249
+      ]
+    ]
+  }
+}

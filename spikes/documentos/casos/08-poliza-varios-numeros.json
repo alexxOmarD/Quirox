@@ -1,0 +1,28 @@
+{
+  "que_prueba": "Foto en tabla, con números que no son la póliza",
+  "tipo": "poliza",
+  "titulo": "CARÁTULA DE PÓLIZA - GASTOS MÉDICOS MAYORES",
+  "renglones": [
+    "GNP Seguros",
+    "",
+    "Certificado: 000215",
+    "No. de cliente: 88104532",
+    "Póliza          Versión          Renovación",
+    "70081559          0          3",
+    "Folio de recibo: 5510982",
+    "Asegurado: ÓSCAR MUÑOZ OCHOA"
+  ],
+  "esperado": {
+    "aseguradora": "GNP Seguros",
+    "numero_poliza": "70081559"
+  },
+  "foto": {
+    "giro": 2,
+    "perspectiva": 0.03,
+    "sombra": 0.8,
+    "ruido": 4,
+    "lado": 1600,
+    "desenfoque": 0.6,
+    "calidad": 80
+  }
+}
