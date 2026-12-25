@@ -1,5 +1,6 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797841375	handover	QRX-003	0	-	3000	cris-1	other
 1797841378	handover	QRX-004	0	-	3000	cris-2	other
 1797841383	retire	-	0	-	3000	cris-1	other
@@ -24,3 +25,31 @@
 1798234829	status	QRX-007	0	-	2000	-	claude-code
 1798234843	review	QRX-007	0	-	6000	cris-rev	claude-code
 1798234919	status	QRX-007	0	-	3000	cris-rev	claude-code
+1798235246	hook-digest	-	0	-	1000	-	claude-code
+1798235309	status	QRX-007	0	-	2000	cris-1	claude-code
+1798235319	handover	QRX-007	3	read-token	2000	cris-2	claude-code
+1798235324	status	QRX-007	0	-	2000	cris-2	claude-code
+1798235326	handover	QRX-007	3	conflict	1000	cris-2	claude-code
+1798235331	status	QRX-007	0	-	2000	cris-3	claude-code
+1798235333	handover	QRX-007	0	-	4000	cris-3	claude-code
+1798236069
+1798235337	status	QRX-007	1	-	0	cris-3	claude-code
+1798235342	claim	QRX-007	0	-	4000	cris-3	claude-code
+1798235346	inbox	-	0	-	1000	cris-3	claude-code
+1798235351	inbox	-	0	-	2000	cris-3	claude-code
+1798235896	msg	-	0	-	2000	cris-3	claude-code
+1798235898	msg	-	0	-	3000	cris-3	claude-code
+1798235932	inbox	-	0	-	5000	cris-3	claude-code
+1798235937	done	QRX-007	3	red-missing	2000	cris-3	claude-code
+1798235946	done	QRX-007	0	-	6000	cris-3	claude-code
+1798235953	checkpoint	QRX-007	0	-	3000	cris-3	claude-code
+1798235964	review	QRX-007	0	-	4000	cris-rev	claude-code
+1798235969	status	QRX-007	0	-	0	cris-rev	claude-code
+1798235971	status	QRX-007	0	-	2000	-	claude-code
+1798235974	status	QRX-007	0	-	0	cris-rev	claude-code
+1798236005	lint	-	0	-	2000	cris-1	claude-code
+1798236042	done	QRX-005	0	-	6000	cris-1	claude-code
+1798236048	checkpoint	QRX-005	0	-	3000	cris-1	claude-code
+1798236058	review	QRX-005	0	-	4000	cris-rev	claude-code
+1798236062	status	QRX-005	0	-	0	cris-rev	claude-code
+1798236064	status	QRX-005	0	-	3000	cris-rev	claude-code
