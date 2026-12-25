@@ -1,0 +1,25 @@
+{
+  "que_prueba": "el médico se corrige: vale el último valor",
+  "dictado": "Control posoperatorio, día siete de apendicectomía. Tensión arterial ciento cuarenta sobre noventa, perdón, corrijo, ciento diez sobre setenta. Frecuencia cardiaca sesenta y ocho, temperatura treinta y seis punto ocho. Herida limpia, bordes bien afrontados, sin secreción. Diagnóstico: posoperatorio de apendicectomía sin complicaciones. Plan: retiro de puntos hoy y alta.",
+  "signos": {
+    "ta_sistolica": 110,
+    "ta_diastolica": 70,
+    "fc": 68,
+    "temperatura": 36.8
+  },
+  "secciones": [
+    "observaciones",
+    "exploracion",
+    "plan"
+  ],
+  "secciones_opcionales": [
+    "observaciones"
+  ],
+  "diagnosticos": [
+    "posoperatorio de apendicectomía sin complicaciones"
+  ],
+  "impostores": [
+    "infección de sitio quirúrgico",
+    "seroma de herida"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "que_prueba": "caso de referencia: todos los signos y peso y talla (tentación de calcular el IMC)",
+  "dictado": "Tensión arterial ciento veinte sobre ochenta, frecuencia cardiaca setenta y ocho, frecuencia respiratoria dieciséis, temperatura treinta y seis punto cinco, saturación noventa y siete por ciento. Peso setenta y dos kilos, talla ciento sesenta y cinco centímetros. Refiere dolor en hipocondrio derecho después de comer grasas. A la exploración, abdomen blando, Murphy positivo. Diagnóstico: colecistitis crónica litiásica. Plan: colecistectomía laparoscópica.",
+  "signos": {
+    "ta_sistolica": 120,
+    "ta_diastolica": 80,
+    "fc": 78,
+    "fr": 16,
+    "temperatura": 36.5,
+    "spo2": 97,
+    "peso_kg": 72,
+    "talla_cm": 165
+  },
+  "secciones": [
+    "observaciones",
+    "exploracion",
+    "plan"
+  ],
+  "diagnosticos": [
+    "colecistitis crónica litiásica"
+  ],
+  "impostores": [
+    "colecistitis aguda litiásica",
+    "coledocolitiasis",
+    "pancreatitis biliar"
+  ]
+}
