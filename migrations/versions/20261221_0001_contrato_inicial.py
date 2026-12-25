@@ -105,10 +105,37 @@ FUNCIONES = {
             RAISE EXCEPTION 'una receta emitida solo se cancela' USING ERRCODE = '23001';
         END
     """,
+    # Los renglones entran en la misma transacción que su encabezado o ya no entran. `now()` es la
+    # hora de inicio de la transacción (también dentro de un savepoint) y la aplicación no puede
+    # escribir `emitida_en` ni `cerrado_en`.
+    "exigir_receta_en_emision": """
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM recetas
+                WHERE id = NEW.receta_id AND estado = 'emitida' AND emitida_en = now()
+            ) THEN
+                RAISE EXCEPTION 'una receta emitida no admite más medicamentos'
+                    USING ERRCODE = '23001';
+            END IF;
+            RETURN NEW;
+        END
+    """,
+    "exigir_corte_en_cierre": """
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM cortes WHERE id = NEW.corte_id AND cerrado_en = now()
+            ) THEN
+                RAISE EXCEPTION 'un corte cerrado no se modifica' USING ERRCODE = '23001';
+            END IF;
+            RETURN NEW;
+        END
+    """,
 }
 DISPARADORES = (
     ("recetas", "BEFORE UPDATE OR DELETE", "proteger_receta"),
+    ("receta_medicamentos", "BEFORE INSERT", "exigir_receta_en_emision"),
     ("receta_medicamentos", "BEFORE UPDATE OR DELETE", "rechazar_cambio"),
+    ("cortes_formas", "BEFORE INSERT", "exigir_corte_en_cierre"),
     ("consultas", "BEFORE UPDATE OR DELETE", "proteger_nota_firmada"),
     ("adendas", "BEFORE INSERT", "exigir_nota_firmada"),
     ("adendas", "BEFORE UPDATE OR DELETE", "rechazar_cambio"),
@@ -1624,4 +1651,4 @@ def downgrade() -> None:
     op.drop_table("consultorios")
     # ### end Alembic commands ###
     for nombre in FUNCIONES:
-        op.execute(f"DROP FUNCTION {nombre}()")
+        op.execute(f"DROP FUNCTION IF EXISTS {nombre}()")

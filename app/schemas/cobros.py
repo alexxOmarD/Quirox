@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from app.schemas.base import (
     Centavos,
@@ -78,6 +78,7 @@ class PagoLeer(Salida):
     monto_centavos: int
     referencia: str | None
     fecha_caja: date
+    recibido_en: datetime
     recibido_por: Id
     revierte_id: Id | None
 
@@ -102,15 +103,20 @@ class CorteCrear(Entrada):
 class CorteFormaLeer(Entrada):
     forma: FormaPago
     esperado_centavos: int
-    contado_centavos: int
-    diferencia_centavos: int
+    contado_centavos: int | None = None
+    diferencia_centavos: int | None = None
 
 
-class CorteLeer(Salida):
+class CorteLeer(BaseModel):
+    """El día de caja, abierto o cerrado. Lo no contado o no cerrado va en null."""
+
     fecha: date
-    cerrado_por: Id
-    cerrado_en: datetime
+    fondo_centavos: int
     formas: list[CorteFormaLeer]
+    movimientos: list[PagoLeer]
+    cerrado_por: Id | None = None
+    cerrado_en: datetime | None = None
+    nota: str | None = None
 
 
 class TramiteCrear(Entrada):
@@ -118,6 +124,15 @@ class TramiteCrear(Entrada):
     caso_id: Id
     aseguradora: Texto
     modalidad: Modalidad
+
+
+class TramiteHistorialLeer(Salida):
+    de: EstadoTramite | None
+    a: EstadoTramite
+    por: Id
+    en: datetime
+    nota: str | None
+    datos: dict
 
 
 class TramiteLeer(Salida):
@@ -134,6 +149,7 @@ class TramiteLeer(Salida):
     aseguradora_paga_centavos: int | None
     paciente_paga_centavos: int | None
     version: int
+    historial: list[TramiteHistorialLeer]
 
 
 class PerfilFiscalCrear(Entrada):

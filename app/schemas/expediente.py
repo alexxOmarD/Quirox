@@ -38,16 +38,26 @@ class ConsultaCrear(Entrada):
     plan: Texto | None = None
 
 
+class AdendaCrear(Entrada):
+    texto: Texto
+
+
+class AdendaLeer(Salida):
+    consulta_id: Id
+    autor_id: Id
+    texto: str
+    creada_en: datetime
+
+
 class ConsultaLeer(ConsultaCrear, Salida):
+    # Obligatorios al leer: si faltan es un error, no una nota que parece vacía.
+    signos_vitales: SignosVitales
+    adendas: list[AdendaLeer]
     medico_id: Id
     estado: Literal["borrador", "firmada", "descartada"]
     version: int
     imc: Decimal | None  # lo calcula el servidor
     firmada_en: datetime | None
-
-
-class AdendaCrear(Entrada):
-    texto: Texto
 
 
 class Medicamento(Entrada):

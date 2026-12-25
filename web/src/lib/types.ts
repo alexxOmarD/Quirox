@@ -27,6 +27,26 @@ export interface UsuarioLeer {
   id: Id; nombre: string; correo: string; rol: Rol; activo: boolean;
   cedula: string | null; institucion_titulo: string | null;
 }
+export interface LigaCrear { paciente_id: Id }
+export interface LigaLeer {
+  id: Id; paciente_id: Id; creada_por: Id; creado_en: Instante; expira_en: Instante;
+  revocada_en: Instante | null; archivos_recibidos: number;
+}
+/** Solo al crearla: la liga completa no se vuelve a mostrar. */
+export type LigaCreada = LigaLeer & { url: string };
+export interface BitacoraLeer {
+  id: Id; usuario_id: Id | null; accion: string; recurso_tipo: string | null;
+  recurso_id: Id | null; datos: Record<string, unknown>; creada_en: Instante;
+}
+export interface SolicitudIALeer {
+  id: Id; funcion: "dictado_nota" | "extraccion_documento"; usuario_id: Id;
+  recurso_tipo: string; recurso_id: Id; proveedor: string; modelo: string;
+  version_instrucciones: string; estado_tecnico: "ok" | "invalida" | "fallo_proveedor";
+  transcripcion: string | null; sugerencia: Record<string, unknown> | null;
+  resultado: "aceptada" | "editada" | "descartada" | null;
+  resultado_por_campo: Record<string, unknown> | null; creada_en: Instante;
+  resuelta_en: Instante | null; resuelta_por: Id | null; cerrada_por_solicitud_id: Id | null;
+}
 
 export interface SolicitudCrear {
   consultorio: string; nombre: string; telefono: string; motivo: string; tipo: string;
@@ -74,11 +94,14 @@ export interface ConsultaCrear {
   observaciones?: string | null; exploracion?: string | null;
   diagnosticos?: string[]; plan?: string | null;
 }
+export interface AdendaCrear { texto: string }
+export interface AdendaLeer {
+  id: Id; consulta_id: Id; autor_id: Id; texto: string; creada_en: Instante;
+}
 export type ConsultaLeer = Required<ConsultaCrear> & {
   id: Id; medico_id: Id; estado: "borrador" | "firmada" | "descartada"; version: number;
-  imc: Decimal | null; firmada_en: Instante | null;
+  imc: Decimal | null; firmada_en: Instante | null; adendas: AdendaLeer[];
 };
-export interface AdendaCrear { texto: string }
 export interface Medicamento {
   generico: string; presentacion: string; dosis: string; via: string;
   frecuencia: string; duracion: string;
@@ -118,27 +141,36 @@ export interface PagoCrear {
 }
 export interface PagoLeer {
   id: Id; paciente_id: Id; pagador: Pagador; forma: FormaPago; monto_centavos: number;
-  referencia: string | null; fecha_caja: Fecha; recibido_por: Id; revierte_id: Id | null;
+  referencia: string | null; fecha_caja: Fecha; recibido_en: Instante; recibido_por: Id;
+  revierte_id: Id | null;
 }
 export interface CajaAbrir { fondo_centavos: number }
 export interface CorteCrear {
   fecha: Fecha; contado: { forma: FormaPago; contado_centavos: number }[]; nota?: string | null;
 }
+/** El día de caja, abierto o cerrado. */
 export interface CorteLeer {
-  id: Id; fecha: Fecha; cerrado_por: Id; cerrado_en: Instante;
+  fecha: Fecha; fondo_centavos: number;
   formas: {
-    forma: FormaPago; esperado_centavos: number; contado_centavos: number;
-    diferencia_centavos: number;
+    forma: FormaPago; esperado_centavos: number; contado_centavos: number | null;
+    diferencia_centavos: number | null;
   }[];
+  movimientos: PagoLeer[];
+  cerrado_por: Id | null; cerrado_en: Instante | null; nota: string | null;
 }
 export interface TramiteCrear {
   paciente_id: Id; caso_id: Id; aseguradora: string; modalidad: Modalidad;
+}
+export interface TramiteHistorialLeer {
+  id: Id; de: EstadoTramite | null; a: EstadoTramite; por: Id; en: Instante;
+  nota: string | null; datos: Record<string, unknown>;
 }
 export type TramiteLeer = TramiteCrear & {
   id: Id; estado: EstadoTramite; folio: string | null; cargo_id: Id | null;
   autorizado_centavos: number | null; deducible_centavos: number | null;
   coaseguro_centavos: number | null; aseguradora_paga_centavos: number | null;
   paciente_paga_centavos: number | null; version: number;
+  historial: TramiteHistorialLeer[];
 };
 export interface PerfilFiscalCrear {
   paciente_id: Id; rfc: string; razon_social: string; cp: string; regimen: string;

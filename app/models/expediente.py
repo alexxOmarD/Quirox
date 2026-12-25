@@ -28,6 +28,9 @@ DOCUMENTO_TIPOS = (
     "consentimiento",
     "otro",
 )
+SIGNOS_VITALES = (
+    "ta_sistolica", "ta_diastolica", "fc", "fr", "temperatura", "spo2", "peso_kg", "talla_cm",
+)  # fmt: skip
 MEDICAMENTO_CAMPOS = ("generico", "presentacion", "dosis", "via", "frecuencia", "duracion")
 
 
@@ -69,6 +72,11 @@ class Consulta(DeConsultorio):
     firmada_por: Mapped[uuid.UUID | None]
     huella_sha256: Mapped[str | None]
     creada_en: Mapped[datetime] = ahora()
+
+    @property
+    def signos_vitales(self) -> dict:
+        """Agrupa las columnas como las pide el contrato (`ConsultaLeer`)."""
+        return {campo: getattr(self, campo) for campo in SIGNOS_VITALES}
 
 
 class Adenda(DeConsultorio):
