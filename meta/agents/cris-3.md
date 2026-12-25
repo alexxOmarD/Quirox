@@ -1,11 +1,11 @@
 # cris-3
 Agent: cris-3
 Started: 1798235333
-Events: 3
-Events-Since-Checkpoint: 3
-Checkpoints: 0
+Events: 4
+Events-Since-Checkpoint: 0
+Checkpoints: 1
 Sessions: 2
-Last-Checkpoint: 0
+Last-Checkpoint: 1798235953
 Last-Session: cris-3-1798235341
-Updated: 1798235946
+Updated: 1798235953
 Human: crisMmolina

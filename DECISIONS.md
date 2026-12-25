@@ -28,3 +28,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797882334 | QRX-007 | RLS y permisos en la migración; funciones previas a la sesión quedan para QRX-009 | Why: sus firmas las define el login
 - 1797901064 | QRX-033 | recorded INTEGRATED without a review by alexis | Why: PR 8 mezclado por una persona; aprobado antes por otro agente en claims
 - 1798234919 | deadline abandoned/QRX-007.rejected/1798234843 | ABANDONED | QRX-007 abandoned: owner alexis-2 not seen for 4678 min; Claim kept, nothing released.
+- 1798235953 | QRX-007 | renglones de receta y corte solo en la transacción de su encabezado (now()) | Why: la app no puede escribir emitida_en ni cerrado_en; sobrevive savepoints
