@@ -24,6 +24,8 @@ CREATE ROLE quirox_web LOGIN IN ROLE quirox_app;
 ## Acceso
 - `ORIGEN_APP` es la dirección exacta de la app (`https://…`, sin diagonal final). Si está mal, toda escritura responde 403 «origen no permitido».
 - `SALTOS_PROXY` es cuántos proxies propios hay delante. Con 0 detrás de un proxy, todos los usuarios comparten el límite por IP. Con uno de más, el cliente puede inventar su IP. El valor para Render está **sin verificar**.
+- **uvicorn debe arrancar con `--no-proxy-headers`.** Por omisión confía en el `X-Forwarded-For` que llega desde `127.0.0.1` (o de `FORWARDED_ALLOW_IPS`) y cambia la IP antes que la app: comprobado, 12 de 12 intentos con IP inventada pasaron un límite de 8; con la opción se frenan. **Pendiente:** el `CMD` del `Dockerfile` todavía no la lleva.
+- En desarrollo `ORIGEN_APP` vale `http://localhost:5173`. Con los puertos del kit es `http://localhost:<UAK_PORT + 1>`; al abrir la app compilada desde la API, `http://localhost:<UAK_PORT>`. `127.0.0.1` y `localhost` son orígenes distintos.
 - Límites y vigencias: `LOGIN_*`, `SESION_*` y `CONTRASENA_MINIMA`, con sus valores en `app/config.py`.
 - «Demasiados intentos» se quita solo a los 15 min. `intentos_login` solo crece; falta definir cada cuánto se limpia.
 - Cerrar todas las sesiones de una persona, como dueño de la base y dentro de una transacción:
