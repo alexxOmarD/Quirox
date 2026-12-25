@@ -7,7 +7,7 @@ Fecha: 2026-12-25 · Alimenta la spec 002 (D1–D11), el ADR 0005 y QRX-016 · C
 1. **Modelo de texto: `claude-opus-5-6`**, el único sin hallazgos inventados (0 en 20 notas). Cuesta unos US$0.017 por consulta. Exige que Anthropic retenga los datos 30 días. **Si se exige retención cero, la alternativa es `claude-opus-5-5`**, al mismo precio, con 1 hallazgo inventado en 15 notas. La muestra es muy chica para afirmar que uno es mejor que el otro.
 2. **No usar `claude-haiku-5-5`** para esto. Cuesta unas 28 veces menos, pero inventó un signo clínico y copia tal cual los errores de la transcripción.
 3. **Transcripción: sin proveedor elegido todavía.** Whisper `large-v3-turbo` fue el que mejor entendió los términos médicos, pero en CPU no cumple el tiempo de la spec: un audio de 120 s tardó 33 s y el máximo es 20 s. Para producción hace falta GPU o un servicio en la nube, y ninguno de los dos se midió.
-4. **Cambiar D6**: la comparación literal borra diagnósticos correctos. Usar la comparación aproximada de abajo, con umbral **0.7 provisional**.
+4. **Cambiar D6, pero no con la regla de este spike tal cual.** La comparación literal borra diagnósticos correctos. La aproximada los conserva, pero deja pasar errores graves («diabetes tipo 1» cuando se dictó «tipo 2»); ver «Filtros de la spec 002».
 5. **Mostrar siempre la transcripción junto a la propuesta.** Ningún filtro cubre el texto libre, y ahí es donde aparecieron los inventos.
 
 ## Qué se midió
@@ -34,7 +34,7 @@ Errores con riesgo clínico:
 
 ## Estructuración
 
-| Modelo | Notas | Signos vitales correctos | Hallazgos inventados en texto libre† | Tiempo (mediana / máx.)‡ | Costo por consulta§ |
+| Modelo | Notas | Signos vitales correctos (antes de D5) | Hallazgos inventados en texto libre† | Tiempo (mediana / máx.)‡ | Costo por consulta§ |
 |---|---|---|---|---|---|
 | `claude-opus-5-6` | 20 | 68 de 68 | 0 | 3.5 / 4.3 s | US$0.017 |
 | `claude-opus-5-5` | 15 (sin `base`) | 51 de 51 | 1 | 3.8 / 4.8 s | US$0.017 |
@@ -69,7 +69,17 @@ Conviene mantenerlo, pero no reemplaza la revisión del médico.
 
 La regla toma cada palabra del diagnóstico de más de 3 letras, busca lo más parecido en la transcripción y se queda con la palabra **peor** respaldada (`respaldo()` en el script). Así «colecistitis aguda» no pasa si se dictó «crónica».
 
-El umbral es provisional:
+**No adoptarla sin corregir antes estas fallas**, comprobadas con `respaldo()`:
+
+| Diagnóstico propuesto | Se dictó | Resultado |
+|---|---|---|
+| «diabetes tipo 1» | «diabetes tipo 2» | Pasa (1.00): ignora las palabras de 3 letras o menos y los números |
+| «apendicitis aguda» | «se descarta apendicitis aguda» | Pasa (1.00): no entiende negaciones |
+| «ERC» | «diagnóstico ERC» | Se borra (0.00): descarta las siglas cortas |
+
+QRX-016 necesita, como mínimo, exigir coincidencia exacta en números y siglas, y casos de prueba con negaciones. El 0 de 42 de la tabla no incluía ninguno de estos casos.
+
+El umbral también es provisional:
 - El margen es angosto: el dictado más bajo obtuvo 0.73 y el no dictado más alto, 0.64.
 - Se ajustó con los mismos 5 casos con que se probó.
 - No entiende contexto: «diabetes» pasaría en el caso 04, donde solo la tuvo el padre.
@@ -90,7 +100,7 @@ Fuentes: [retención de datos](https://platform.claude.com/docs/en/manage-claude
 - **Cinco casos con voz sintética y sin ruido.** Un consultorio real será peor. Esto descarta opciones; no demuestra que alguna sea segura.
 - **Solo se probó una familia de transcripción**, en tres tamaños. No había llaves de ningún servicio en la nube.
 - **La llamada con el SDK (`--via api`) no se ha ejecutado**, por falta de llave. Se midió con `claude -p` (`--via cli`), así que los tiempos y tokens por API pueden variar.
-- Los tiempos de Whisper son de una Mac M5. El de 120 s se midió con otros procesos activos. El servidor de producción no se ha medido.
+- Los tiempos de Whisper son de una Mac M5. Los de 120 s salieron de una prueba suelta (los 5 dictados unidos y cortados a 120 s, 2 corridas por modelo, con otros procesos activos); no están en `resultados.json` ni los reproduce el script. El servidor de producción no se ha medido.
 - Cada combinación se corrió una vez: no se midió la variación entre corridas.
 
 ## Pendiente antes de QRX-016
@@ -98,7 +108,7 @@ Fuentes: [retención de datos](https://platform.claude.com/docs/en/manage-claude
 1. El médico decide si acepta 30 días de retención (Opus 5.6) o exige cero (Opus 5.5).
 2. Medir al menos un servicio de transcripción en la nube, o Whisper con GPU, con audio real **simulado** (sin pacientes) y ruido de consultorio.
 3. Ejecutar `--via api` con una llave de pruebas.
-4. Volver a fijar el umbral de D6 con dictados que no se hayan usado aquí.
+4. Corregir la regla de D6 (números, siglas y negaciones) y volver a fijar su umbral con dictados que no se hayan usado aquí.
 
 ## Repetirlo
 
