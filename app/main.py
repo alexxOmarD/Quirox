@@ -1,21 +1,26 @@
 import importlib
 import logging
 import pkgutil
+import re
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import Scope
 
 from app import models, routers  # noqa: F401  (importar `models` registra todas las tablas)
 from app.config import settings
-from app.db import get_engine
+from app.db import get_engine, rol_evade_rls
+from app.deps import origen_valido
 
+# uvicorn solo configura sus propios logs: sin esto se pierden los eventos de acceso.
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("quirox")
 
 app = FastAPI(
@@ -38,6 +43,24 @@ CONTENT_SECURITY_POLICY = (
 )
 
 
+# Escrituras sin cookie que pueden venir de fuera (plan 001 §Design); llevan sus propios límites.
+SIN_ORIGEN_PROPIO = re.compile(r"/api/solicitudes|/api/ligas/[^/]+/documentos")
+
+
+@app.middleware("http")
+async def exigir_origen(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """CSRF (S5): toda escritura en la API trae el `Origin` de la aplicación."""
+    path = request.url.path
+    escribe = request.method not in ("GET", "HEAD", "OPTIONS") and path.startswith("/api/")
+    exento = request.method == "POST" and SIN_ORIGEN_PROPIO.fullmatch(path)
+    if escribe and not exento and not origen_valido(request.headers.get("origin")):
+        return JSONResponse({"detail": "origen no permitido"}, 403)
+    return await call_next(request)
+
+
+# Va después de `exigir_origen` para envolverlo: sus rechazos también llevan las cabeceras.
 @app.middleware("http")
 async def security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
@@ -62,11 +85,14 @@ def health() -> dict[str, str]:
 def ready(engine: Annotated[Engine, Depends(get_engine)]) -> dict[str, str]:
     try:
         with engine.connect() as connection:
-            connection.execute(text("select 1"))
+            evade_rls = rol_evade_rls(connection)
     except SQLAlchemyError as error:
         # Solo el tipo: el mensaje del driver puede traer datos de la conexión.
         logger.warning("base de datos no disponible: %s", type(error).__name__)
         raise HTTPException(503, "base de datos no disponible") from None
+    if evade_rls:
+        logger.error("la cuenta de la base evade RLS (ADR 0003): revisa APP_DATABASE_URL")
+        raise HTTPException(503, "configuración insegura de la base de datos")
     return {"status": "ok"}
 
 

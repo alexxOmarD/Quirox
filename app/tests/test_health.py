@@ -1,8 +1,17 @@
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 
 from app.db import get_engine
 from app.main import app
+from app.tests.test_auth import admin, motor_app  # noqa: F401  (fixtures compartidas)
+
+
+@pytest.fixture(autouse=True)
+def conectada_como_la_aplicacion(motor_app):  # noqa: F811
+    app.dependency_overrides[get_engine] = lambda: motor_app
+    yield
+    app.dependency_overrides.clear()
 
 
 def test_health_responde_ok() -> None:
