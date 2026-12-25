@@ -34,3 +34,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798237981 | QRX-007 | recorded INTEGRATED without a review by crisMmolina | Why: PR 6 mezclado por mí; cris-rev lo aprobó en claims en 15da005
 - 1798238050 | QRX-005 | recorded INTEGRATED without a review by crisMmolina | Why: PR 9 mezclado por mí; cris-rev lo aprobó en claims en e7fc004
 - 1798238074 | QRX-006 | recorded INTEGRATED without a review by crisMmolina | Why: PR 10 mezclado por mí sin revisión previa; queda pendiente
+- 1798238750 | QRX-009 | login UI espera QRX-008; dos URLs de base | Why: sin DESIGN.md; el dueño evade RLS
