@@ -13,3 +13,4 @@
 - 1797879125 | REVIEW | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/6; evidence: uv run pytest -q app/tests/test_contrato.py exit 0; suite 16 passed; alembic check limpio; ruff, web lint/build, smoke --affected exit 0; security-reviewer sin HIGH, MEDIUM aplicados en 95bc7cc · red at ffc8943: E   AssertionError: assert {'adendas', '...itacora', ...} <= {'alembic_version'}; reviewer: - | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797882334 | REVIEW | alexis-2 | checkpoint; next: Wait for review of SHA 95bc7cc | Harness: claude-code | Model: claude-sonnet-5-5
 - 1797954214 | REVIEW | alexis-2 | heartbeat; lease until 1798040614 | Harness: claude-code | Model: claude-sonnet-5-5
+- 1798234843 | REVIEW | cris-rev | review; reject; SHA 95bc7cc9917bfc5238f58fe09a0e8473801352c4; reviewer cris-rev; cause other (checks green) | Harness: claude-code | Model: unknown
