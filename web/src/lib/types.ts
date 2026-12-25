@@ -60,9 +60,11 @@ export interface PacienteCrear {
   nombre: string; nacimiento?: Fecha | null; telefono?: string | null;
   alergias?: string[]; antecedentes?: string | null;
 }
-export type PacienteLeer = Required<PacienteCrear> & { id: Id };
 export interface PolizaCrear { aseguradora: string; numero: string; vigencia_fin?: Fecha | null }
 export type PolizaLeer = Required<PolizaCrear> & { id: Id; paciente_id: Id };
+export type PacienteLeer = Required<PacienteCrear> & {
+  id: Id; polizas: PolizaLeer[]; perfiles_fiscales: PerfilFiscalLeer[];
+};
 export interface CitaCrear {
   medico_id: Id; sede_id: Id; paciente_id: Id; solicitud_id?: Id | null;
   inicio: Instante; fin: Instante; tipo: string;
@@ -129,9 +131,16 @@ export type LineaLeer = Required<LineaCrear> & {
 export interface CargoCrear {
   paciente_id: Id; origen_tipo: "consulta" | "cirugia"; origen_id: Id; lineas: LineaCrear[];
 }
+export interface AplicacionLeer {
+  id: Id; pago_id: Id; linea_id: Id; monto_centavos: number; revierte_id: Id | null;
+}
+export interface SaldoResponsable {
+  responsable: Pagador; total_centavos: number; saldo_centavos: number;
+}
 export interface CargoLeer {
   id: Id; paciente_id: Id; origen_tipo: "consulta" | "cirugia"; origen_id: Id;
-  lineas: LineaLeer[];
+  lineas: LineaLeer[]; aplicaciones: AplicacionLeer[];
+  total_centavos: number; saldo_centavos: number; por_responsable: SaldoResponsable[];
 }
 export interface AplicacionCrear { linea_id: Id; monto_centavos: number }
 export interface PagoCrear {
@@ -141,7 +150,7 @@ export interface PagoCrear {
 }
 export interface PagoLeer {
   id: Id; paciente_id: Id; pagador: Pagador; forma: FormaPago; monto_centavos: number;
-  referencia: string | null; fecha_caja: Fecha; recibido_en: Instante; recibido_por: Id;
+  referencia: string | null; comprobante_documento_id: Id | null; fecha_caja: Fecha; recibido_en: Instante; recibido_por: Id;
   revierte_id: Id | null;
 }
 export interface CajaAbrir { fondo_centavos: number }
@@ -179,7 +188,7 @@ export interface PerfilFiscalCrear {
 export type PerfilFiscalLeer = Required<PerfilFiscalCrear> & { id: Id };
 export interface FacturaLeer {
   id: Id; paciente_id: Id; cargo_id: Id | null; uuid_fiscal: Id; total_centavos: number;
-  forma_pago: string; rfc_receptor: string;
+  forma_pago: string; rfc_receptor: string; xml_archivo_id: Id; pdf_archivo_id: Id | null;
 }
 
 type Base = { evento_id: Id };

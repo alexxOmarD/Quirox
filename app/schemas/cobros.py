@@ -49,11 +49,30 @@ class CargoCrear(Entrada):
     lineas: list[LineaCrear] = Field(min_length=1, max_length=50)
 
 
+class AplicacionLeer(Salida):
+    pago_id: Id
+    linea_id: Id
+    monto_centavos: int
+    revierte_id: Id | None
+
+
+class SaldoResponsable(BaseModel):
+    responsable: Pagador
+    total_centavos: int
+    saldo_centavos: int
+
+
 class CargoLeer(Salida):
+    """Totales y saldos los deriva el servidor del libro (ADR 0006)."""
+
     paciente_id: Id
     origen_tipo: Literal["consulta", "cirugia"]
     origen_id: Id
     lineas: list[LineaLeer]
+    aplicaciones: list[AplicacionLeer]
+    total_centavos: int
+    saldo_centavos: int
+    por_responsable: list[SaldoResponsable]
 
 
 class AplicacionCrear(Entrada):
@@ -77,6 +96,7 @@ class PagoLeer(Salida):
     forma: FormaPago
     monto_centavos: int
     referencia: str | None
+    comprobante_documento_id: Id | None
     fecha_caja: date
     recibido_en: datetime
     recibido_por: Id
@@ -174,3 +194,5 @@ class FacturaLeer(Salida):
     total_centavos: int
     forma_pago: str
     rfc_receptor: str
+    xml_archivo_id: Id
+    pdf_archivo_id: Id | None

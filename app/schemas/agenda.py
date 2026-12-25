@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import AwareDatetime, Field, model_validator
 
 from app.schemas.base import Entrada, Id, Salida, Texto
+from app.schemas.cobros import PerfilFiscalLeer
 
 EstadoSolicitud = Literal["nueva", "convertida", "descartada"]
 EstadoCita = Literal["por_confirmar", "confirmada", "atendida", "cancelada"]
@@ -46,10 +47,6 @@ class PacienteCrear(Entrada):
     antecedentes: Texto | None = None
 
 
-class PacienteLeer(PacienteCrear, Salida):
-    pass
-
-
 class PolizaCrear(Entrada):
     aseguradora: Texto
     numero: Texto
@@ -58,6 +55,11 @@ class PolizaCrear(Entrada):
 
 class PolizaLeer(PolizaCrear, Salida):
     paciente_id: Id
+
+
+class PacienteLeer(PacienteCrear, Salida):
+    polizas: list[PolizaLeer]
+    perfiles_fiscales: list[PerfilFiscalLeer]
 
 
 class CitaCrear(Entrada):

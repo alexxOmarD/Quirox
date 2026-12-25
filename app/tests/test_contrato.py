@@ -374,13 +374,29 @@ def test_ningun_schema_de_lectura_oculta_un_campo_que_su_tabla_no_tiene():
 
 
 def test_las_lecturas_traen_lo_que_pide_la_especificacion():
-    from app.schemas import acceso, cobros, expediente, sistema
+    """IDEA.md §6 y los §Contracts de las specs 002 y 003."""
+    from app.schemas import acceso, agenda, cobros, expediente, sistema
 
     pedidos = {
+        agenda.PacienteLeer: {"alergias", "polizas", "perfiles_fiscales"},
+        cobros.CargoLeer: {
+            "lineas",
+            "aplicaciones",
+            "total_centavos",
+            "saldo_centavos",
+            "por_responsable",
+        },
+        cobros.FacturaLeer: {"uuid_fiscal", "total_centavos", "xml_archivo_id", "pdf_archivo_id"},
         expediente.ConsultaLeer: {"signos_vitales", "adendas"},
         expediente.AdendaLeer: {"autor_id", "texto", "creada_en"},
         cobros.CorteLeer: {"fondo_centavos", "movimientos", "formas"},
-        cobros.PagoLeer: {"forma", "monto_centavos", "recibido_en", "recibido_por"},
+        cobros.PagoLeer: {
+            "forma",
+            "monto_centavos",
+            "comprobante_documento_id",
+            "recibido_en",
+            "recibido_por",
+        },
         cobros.TramiteLeer: {"historial"},
         cobros.TramiteHistorialLeer: {"de", "a", "por", "en"},
         acceso.LigaLeer: {"paciente_id", "expira_en", "revocada_en"},
