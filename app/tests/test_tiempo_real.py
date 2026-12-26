@@ -7,6 +7,7 @@ Van contra PostgreSQL con una cuenta que solo es miembro de `quirox_app`, igual 
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
+from threading import Thread
 
 import pytest
 from fastapi.testclient import TestClient
@@ -244,6 +245,16 @@ def test_un_lote_grande_llega_completo_aunque_toque_revalidar(
             ]
             db.commit()  # los 60 avisos salen juntos, en un solo lote
 
-        recibidos = [ws.receive_json()["evento_id"] for _ in enviados]
+        # Con el defecto, el resto del lote nunca llega y `receive_json` esperaría para siempre:
+        # se lee en un hilo aparte y se falla por plazo, no por quedarse colgada la prueba.
+        recibidos: list[str] = []
+
+        def leer() -> None:
+            for _ in enviados:
+                recibidos.append(ws.receive_json()["evento_id"])
+
+        lector = Thread(target=leer, daemon=True)
+        lector.start()
+        lector.join(timeout=10)
 
         assert recibidos == enviados
