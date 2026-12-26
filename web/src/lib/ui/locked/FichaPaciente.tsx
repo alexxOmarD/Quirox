@@ -31,14 +31,15 @@ export function FichaPaciente() {
             <SectionHeader title="Historia" />
             <ol className="divide-y divide-line">
               {historia.map((h, i) => (
-                <li key={h.que} className="grid grid-cols-[2rem_4rem_minmax(0,1fr)_auto] items-center gap-3 py-4">
+                <li key={h.que} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 py-4 md:grid-cols-[2rem_4rem_minmax(0,1fr)_auto]">
                   <span className="font-display text-xs text-accent">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="text-text-2">{h.cuando}</span>
+                  <span className="hidden text-text-2 md:block">{h.cuando}</span>
                   <div className="min-w-0">
+                    <p className="text-sm text-text-2 md:hidden">{h.cuando}</p>
                     <p className="font-display text-xl">{h.que}</p>
-                    <p className="text-text-2 md:truncate">{h.detalle}</p>
+                    <p className="break-words text-text-2 md:truncate">{h.detalle}</p>
                   </div>
-                  <DataBadge estado={h.estado} />
+                  <span className="shrink-0"><DataBadge estado={h.estado} /></span>
                 </li>
               ))}
             </ol>
