@@ -53,6 +53,19 @@ def invitar(db: Session, quien: auth.UsuarioSesion, correo: str, rol: str) -> st
     return token
 
 
+def _quemar(db: Session, consultorio_id: uuid.UUID, invitacion_id: uuid.UUID) -> None:
+    """Una liga de un correo ya registrado no se puede repetir: cada intento costaría un hash."""
+    fijar_consultorio(db, consultorio_id)
+    db.execute(
+        text(
+            "UPDATE invitaciones SET revocada_en = now() "
+            "WHERE id = :id AND consultorio_id = :c AND usada_en IS NULL AND revocada_en IS NULL"
+        ),
+        {"id": invitacion_id, "c": consultorio_id},
+    )
+    db.commit()
+
+
 def aceptar(db: Session, token: str, nombre: str, contrasena: str, ip: str) -> auth.Resultado:
     if not auth.contrasena_valida(contrasena):
         return auth.Resultado(error=422)
@@ -90,6 +103,7 @@ def aceptar(db: Session, token: str, nombre: str, contrasena: str, ip: str) -> a
         # I5: el correo ya es de alguien (de este consultorio o de otro). Ni se crea otra cuenta
         # ni se mueve a nadie, y se responde como una liga inválida (I8).
         db.rollback()
+        _quemar(db, fila.consultorio_id, fila.id)
         return auth.Resultado(error=INVALIDA)
     db.commit()
     auth.evento("invitacion_aceptada", usuario_id=usuario_id, consultorio_id=fila.consultorio_id)

@@ -57,6 +57,20 @@ def _revisar(
     return None
 
 
+def _revocar_invitaciones(db: Session, consultorio_id: uuid.UUID, creada_por: uuid.UUID) -> None:
+    """Lo que alguien invitó deja de servir cuando pierde esa facultad (I6)."""
+    db.execute(
+        update(Invitacion)
+        .where(
+            Invitacion.consultorio_id == consultorio_id,
+            Invitacion.creada_por == creada_por,
+            Invitacion.usada_en.is_(None),
+            Invitacion.revocada_en.is_(None),
+        )
+        .values(revocada_en=func.now())
+    )
+
+
 def desactivar(db: Session, quien: auth.UsuarioSesion, objetivo_id: uuid.UUID) -> int | None:
     """Devuelve el código de error HTTP, o None si salió bien."""
     actor, objetivo, activos = _tomar_medicos_y(db, quien, objetivo_id)
@@ -73,16 +87,7 @@ def desactivar(db: Session, quien: auth.UsuarioSesion, objetivo_id: uuid.UUID) -
     auth.revocar_sesiones(
         db, auth.UsuarioSesion(objetivo.id, objetivo.nombre, objetivo.rol, objetivo.consultorio_id)
     )
-    db.execute(
-        update(Invitacion)
-        .where(
-            Invitacion.consultorio_id == quien.consultorio_id,
-            Invitacion.creada_por == objetivo.id,
-            Invitacion.usada_en.is_(None),
-            Invitacion.revocada_en.is_(None),
-        )
-        .values(revocada_en=func.now())
-    )
+    _revocar_invitaciones(db, quien.consultorio_id, objetivo.id)
     db.commit()
     auth.evento("usuario_desactivado", usuario_id=objetivo_id, consultorio_id=quien.consultorio_id)
     return None
@@ -99,6 +104,10 @@ def cambiar_rol(
     if objetivo.rol == "medico" and rol != "medico" and objetivo.activo and activos <= 1:
         db.rollback()
         return CONFLICTO
+    if objetivo.rol == "medico" and rol != "medico":
+        # Un médico degradado no puede usar sus ligas pendientes para volver a serlo. La
+        # revocación espera el candado de cada invitación, así que también gana la carrera.
+        _revocar_invitaciones(db, quien.consultorio_id, objetivo.id)
     objetivo.rol = rol
     db.commit()
     auth.evento("rol_cambiado", usuario_id=objetivo_id, consultorio_id=quien.consultorio_id)

@@ -270,3 +270,26 @@ def test_cambiar_rol_de_otro_usuario(app_real, admin, datos):
     )
 
     assert uno(admin, "SELECT rol FROM usuarios WHERE id = :u", u=datos["asistente"]) == "medico"
+
+
+def test_medico_degradado_pierde_sus_invitaciones_pendientes(app_real, admin, datos):
+    segundo = segundo_medico(admin, datos)
+    token = token_de(invitar(como(app_real, segundo["correo"]), correo_nuevo(), "medico"))
+    primero = como(app_real, datos["correo_medico"])
+
+    assert (
+        primero.post(f"/api/usuarios/{segundo['id']}/rol", json={"rol": "asistente"}).status_code
+        == 204
+    )
+
+    assert aceptar(app_real, token).status_code == 410
+
+
+def test_liga_de_un_correo_ya_registrado_no_se_puede_repetir(app_real, admin, datos, otro):
+    ajeno = como(app_real, otro["correo_medico"])
+    token = token_de(invitar(ajeno, datos["correo_asistente"]))
+
+    assert aceptar(app_real, token).status_code == 410
+
+    assert uno(admin, "SELECT revocada_en IS NOT NULL FROM invitaciones WHERE creada_por = :u",
+               u=otro["medico"]) is True  # fmt: skip
