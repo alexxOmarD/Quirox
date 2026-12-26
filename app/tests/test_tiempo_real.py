@@ -25,6 +25,7 @@ from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
     datos,
     entrar,
     motor_app,
+    uno,
 )
 
 # ruff: noqa: F811
@@ -209,3 +210,19 @@ def test_datos_no_pueden_pisar_el_id_ni_el_tipo(motor_app, datos):
         fijar_consultorio(db, datos["consultorio"])
         with pytest.raises(ValueError):
             tiempo_real.publicar(db, "solicitud.creada", {"tipo": "conectado"})
+
+
+def test_abrir_el_websocket_no_alarga_la_sesion(app_real, admin, datos):
+    # Si el handshake contara como actividad, una pestaña abierta mantendría la sesión para siempre.
+    token = sesion_de(app_real, datos["correo_medico"])
+    cambiar(admin, "UPDATE sesiones SET usada_en = now() - interval '10 minutes' "
+            "WHERE usuario_id = :u", u=datos["medico"])  # fmt: skip
+    antes = uno(admin, "SELECT usada_en FROM sesiones WHERE usuario_id = :u", u=datos["medico"])
+
+    with conectar(app_real, token) as ws:
+        abrir(ws)
+
+    assert (
+        uno(admin, "SELECT usada_en FROM sesiones WHERE usuario_id = :u", u=datos["medico"])
+        == antes
+    )

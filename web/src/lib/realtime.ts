@@ -35,8 +35,6 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
   }
 
   const consultar = async () => {
-    // Una pestaña oculta no sondea: el sondeo cuenta como actividad y mantendría viva la sesión.
-    if (document.hidden) return
     const consulta = cursor ? `?desde=${encodeURIComponent(cursor)}` : ''
     try {
       const respuesta = await fetch(`/api/eventos${consulta}`, { credentials: 'same-origin' })
@@ -58,7 +56,10 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
     if (temporizadorSondeo !== undefined) return
     estado('sondeo')
     void consultar()
-    temporizadorSondeo = setInterval(() => void consultar(), SONDEO_MS)
+    // Una pestaña oculta no sondea: el sondeo cuenta como actividad y mantendría viva la sesión.
+    temporizadorSondeo = setInterval(() => {
+      if (!document.hidden) void consultar()
+    }, SONDEO_MS)
   }
 
   const pararSondeo = () => {
@@ -104,7 +105,16 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
     ws?.close()
   }
 
+  // Al volver a la pestaña se recupera lo que pasó mientras estaba oculta.
+  const alVolver = () => {
+    if (!document.hidden && !cerrado) void consultar()
+  }
+  document.addEventListener('visibilitychange', alVolver)
+
   void consultar() // trae el cursor inicial: la hora de la base, sin historia
   abrir()
-  return detener
+  return () => {
+    document.removeEventListener('visibilitychange', alVolver)
+    detener()
+  }
 }
