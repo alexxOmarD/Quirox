@@ -1,7 +1,7 @@
 # worklog/WL-1798257716-alexis-1-QRX-011-hack.sZ4YqW.md · QRX-011
 
 ## Live summary
-- Done: pytest test_bitacora exit 0; smoke PRODUCT_PASS; security-reviewer LOW · red at cef5d0f: E   AssertionError: assert set() == {'GET'}
+- Done: pytest app/tests exit 0 (117 passed); smoke PRODUCT_PASS; security-reviewer LOW · red at cef5d0f: E   AssertionError: assert set() == {'GET'}
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
@@ -11,3 +11,4 @@
 ## History
 - 1798257716 | CLAIMED | alexis-1 | claim; next: leer IDEA.md §6 y escribir los tests de bitacora | Harness: unknown | Model: unknown
 - 1798257985 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/19; evidence: pytest test_bitacora exit 0; smoke PRODUCT_PASS; security-reviewer LOW · red at cef5d0f: E   AssertionError: assert set() == {'GET'}; reviewer: - | Harness: unknown | Model: unknown
+- 1798258089 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/19; evidence: pytest app/tests exit 0 (117 passed); smoke PRODUCT_PASS; security-reviewer LOW · red at cef5d0f: E   AssertionError: assert set() == {'GET'}; reviewer: - | Harness: unknown | Model: unknown
