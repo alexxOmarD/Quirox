@@ -1,4 +1,4 @@
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,18 +7,37 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
 
-    # Coincide con el servicio `db` de docker-compose.yml.
+    # Dueño de las tablas: solo migraciones y datos semilla. Coincide con docker-compose.yml.
     database_url: str = "postgresql+psycopg://quirox:quirox@localhost:5432/quirox"
+
+    # Con la que atiende la aplicación: una cuenta que solo es miembro de `quirox_app` (ADR 0003).
+    app_database_url: str | None = None
+
+    # Único `Origin` que puede escribir, sin diagonal final. Por omisión, el de Vite en desarrollo.
+    origen_app: str = "http://localhost:5173"
+    # Proxies de confianza delante de la aplicación. 0: se ignora `X-Forwarded-For`.
+    saltos_proxy: int = Field(default=0, ge=0)
+
+    # Parámetros de la spec 001 (propuestos, sin confirmar).
+    login_intentos: int = Field(default=5, gt=0)
+    login_ventana_min: int = Field(default=15, gt=0, le=1440)
+    login_bloqueo_min: int = Field(default=15, gt=0, le=1440)
+    login_techo_ip: int = Field(default=30, gt=0)
+    login_techo_cuenta: int = Field(default=20, gt=0)
+    login_demora_s: float = Field(default=5, ge=0)
+    sesion_inactividad_h: int = Field(default=12, gt=0)
+    sesion_vida_dias: int = Field(default=7, gt=0)
+    contrasena_minima: int = Field(default=12, ge=12)
 
     # `/api/docs` solo en desarrollo: API_DOCS=true.
     api_docs: bool = False
 
-    @field_validator("database_url")
+    @field_validator("database_url", "app_database_url")
     @classmethod
-    def use_psycopg(cls, url: str) -> str:
+    def use_psycopg(cls, url: str | None) -> str | None:
         """Render y otros entregan `postgresql://`; aquí el driver es psycopg 3."""
         for prefix in ("postgres://", "postgresql://"):
-            if url.startswith(prefix):
+            if url and url.startswith(prefix):
                 return "postgresql+psycopg://" + url.removeprefix(prefix)
         return url
 
