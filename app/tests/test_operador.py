@@ -1,7 +1,10 @@
 """Comandos del operador (QRX-034): alta del primer médico y contraseñas olvidadas."""
 
+import os
 import runpy
 import secrets
+import subprocess
+import sys
 import uuid
 
 import pytest
@@ -194,6 +197,49 @@ def test_restablecer_de_un_correo_inexistente_no_cambia_nada(
     assert operador.main(["contrasena"]) == 1
     guardado = uno(admin, "SELECT contrasena_hash FROM usuarios WHERE id = :u", u=datos["medico"])
     assert guardado == HASH
+
+
+def test_restablecer_avisa_si_la_cuenta_desaparece_mientras_escribe(
+    admin, datos, cuentas, teclear, monkeypatch, capsys
+):
+    def borrar_y_responder(_=""):
+        with admin.begin() as c:
+            c.execute(text("DELETE FROM usuarios WHERE id = :u"), {"u": datos["medico"]})
+        return NUEVA
+
+    teclear(datos["correo_medico"])
+    monkeypatch.setattr(operador, "getpass", borrar_y_responder)
+    assert operador.main(["contrasena"]) == 1
+    salida = capsys.readouterr()
+    assert "Listo" not in salida.out
+    assert "ya no existe" in salida.err
+
+
+def test_restablecer_deja_rastro_solo_con_ids(motor_app, datos):
+    """En un proceso aparte: dentro de pytest el registro ya viene configurado."""
+    guion = (
+        "import os, sys; from app import operador;"
+        "operador.getpass = lambda _: os.environ['CLAVE_PRUEBA'];"
+        "sys.exit(operador.main(['contrasena']))"
+    )
+    proceso = subprocess.run(
+        [sys.executable, "-c", guion],
+        input=datos["correo_medico"] + "\n",
+        env=os.environ
+        | {
+            "CLAVE_PRUEBA": NUEVA,
+            "APP_DATABASE_URL": motor_app.url.render_as_string(hide_password=False),
+        },
+        cwd=RAIZ,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proceso.returncode == 0
+    assert f"contrasena_restablecida usuario_id={datos['medico']}" in proceso.stderr
+    assert NUEVA not in proceso.stdout + proceso.stderr
+    assert datos["correo_medico"] not in proceso.stderr
 
 
 def test_restablecer_exige_la_cuenta_de_la_aplicacion(admin, datos, teclear, monkeypatch, capsys):

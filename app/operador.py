@@ -5,6 +5,7 @@ el historial y en la lista de procesos. Guía: `docs/operador.md`.
 """
 
 import argparse
+import logging
 import re
 import sys
 import uuid
@@ -135,11 +136,13 @@ def contrasena() -> str:
         fijar_consultorio(db, usuario.consultorio_id)
         # Primero la cuenta y después sus sesiones: un login simultáneo espera su turno y ya no
         # entra con la contraseña anterior (ver `auth._tomar_usuario`).
-        db.execute(
+        cambio = db.execute(
             update(Usuario)
             .where(Usuario.id == usuario.id, Usuario.consultorio_id == usuario.consultorio_id)
             .values(contrasena_hash=hash_)
         )
+        if cambio.rowcount != 1:
+            raise ErrorOperador("la cuenta ya no existe")
         auth.revocar_sesiones(db, usuario)
         db.commit()
     auth.evento(
@@ -160,6 +163,8 @@ def main(argv: list[str] | None = None) -> int:
         help="alta: crea un consultorio y su primer médico · contrasena: la restablece",
     )
     comando = COMANDOS[parser.parse_args(argv).comando]
+    # Como en `app.main`: sin esto, los eventos de acceso no aparecen.
+    logging.basicConfig(level=logging.INFO)
     try:
         print(comando())
     except ErrorOperador as error:
