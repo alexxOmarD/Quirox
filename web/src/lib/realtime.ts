@@ -1,0 +1,103 @@
+// Tiempo real (QRX-010): WebSocket y, mientras esté caído, sondeo de GET /api/eventos cada 2 s.
+// Contrato en docs/contracts/eventos.md. Los eventos traen solo ids: la pantalla vuelve a pedir el recurso.
+
+export type EventoTiempoReal = { evento_id: string; tipo: string; [dato: string]: unknown }
+export type EstadoTiempoReal = 'conectando' | 'en-vivo' | 'sondeo' | 'sin-sesion'
+
+type Opciones = {
+  onEvento: (evento: EventoTiempoReal) => void
+  onEstado?: (estado: EstadoTiempoReal) => void
+}
+
+const SONDEO_MS = 2000
+const ESPERA_INICIAL_MS = 1000
+const ESPERA_MAXIMA_MS = 30000
+const VISTOS_MAXIMOS = 500
+
+/** Abre la conexión y la mantiene sola. Devuelve la función que la cierra. */
+export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void {
+  let ws: WebSocket | null = null
+  let temporizadorSondeo: ReturnType<typeof setInterval> | undefined
+  let temporizadorReconexion: ReturnType<typeof setTimeout> | undefined
+  let espera = ESPERA_INICIAL_MS
+  let cursor: string | null = null
+  let cerrado = false
+  const vistos = new Set<string>()
+
+  const estado = (nuevo: EstadoTiempoReal) => onEstado?.(nuevo)
+
+  // El servidor repite lo reciente a propósito (traslape) y un evento puede llegar por las dos vías.
+  const entregar = (evento: EventoTiempoReal) => {
+    if (vistos.has(evento.evento_id)) return
+    vistos.add(evento.evento_id)
+    if (vistos.size > VISTOS_MAXIMOS) vistos.delete(vistos.values().next().value as string)
+    onEvento(evento)
+  }
+
+  const consultar = async () => {
+    const consulta = cursor ? `?desde=${encodeURIComponent(cursor)}` : ''
+    try {
+      const respuesta = await fetch(`/api/eventos${consulta}`, { credentials: 'same-origin' })
+      if (respuesta.status === 401) {
+        detener()
+        estado('sin-sesion')
+        return
+      }
+      if (!respuesta.ok) return
+      const cuerpo = (await respuesta.json()) as { eventos: EventoTiempoReal[]; cursor: string }
+      cuerpo.eventos.forEach(entregar)
+      cursor = cuerpo.cursor
+    } catch {
+      // Sin red: se reintenta en el siguiente ciclo.
+    }
+  }
+
+  const empezarSondeo = () => {
+    if (temporizadorSondeo !== undefined) return
+    estado('sondeo')
+    void consultar()
+    temporizadorSondeo = setInterval(() => void consultar(), SONDEO_MS)
+  }
+
+  const pararSondeo = () => {
+    clearInterval(temporizadorSondeo)
+    temporizadorSondeo = undefined
+  }
+
+  const abrir = () => {
+    if (cerrado) return
+    estado('conectando')
+    const protocolo = window.location.protocol === 'https:' ? 'wss' : 'ws'
+    const socket = new WebSocket(`${protocolo}://${window.location.host}/api/ws`)
+    ws = socket
+    socket.onmessage = (mensaje: MessageEvent<string>) => {
+      const dato = JSON.parse(mensaje.data) as EventoTiempoReal | { tipo: 'conectado' }
+      if (dato.tipo === 'conectado') {
+        espera = ESPERA_INICIAL_MS
+        pararSondeo()
+        estado('en-vivo')
+        // Lo que pasó mientras estaba caído llega por una última consulta.
+        void consultar()
+        return
+      }
+      entregar(dato as EventoTiempoReal)
+    }
+    socket.onclose = () => {
+      if (cerrado || ws !== socket) return
+      empezarSondeo()
+      temporizadorReconexion = setTimeout(abrir, espera)
+      espera = Math.min(espera * 2, ESPERA_MAXIMA_MS)
+    }
+  }
+
+  const detener = () => {
+    cerrado = true
+    clearTimeout(temporizadorReconexion)
+    pararSondeo()
+    ws?.close()
+  }
+
+  void consultar() // trae el cursor inicial: la hora de la base, sin historia
+  abrir()
+  return detener
+}
