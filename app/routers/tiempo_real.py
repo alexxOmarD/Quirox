@@ -1,27 +1,25 @@
 """WebSocket y sondeo de eventos (QRX-010, spec 001 plan §Contracts)."""
 
-from contextlib import contextmanager
+import uuid
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket
+from fastapi import APIRouter, Depends, Query, WebSocket
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import Engine
 
-from app.db import get_db, get_engine
+from app.db import get_engine
 from app.deps import COOKIE, BaseDatos, ConsultorioActual, origen_valido, requiere
-from app.services import auth, tiempo_real
+from app.services import tiempo_real
 
 router = APIRouter(tags=["tiempo-real"])
 
 
-def _abrir_sesion(engine: Engine, token: str | None) -> auth.SesionVigente | None:
-    """Resuelve la cookie con la misma revisión de `get_db`; sin sesión o con base insegura, nada."""
-    try:
-        with contextmanager(get_db)(engine) as db:
-            return auth.resolver_sesion(db, token)
-    except HTTPException:
-        return None
+# Tope de conexiones abiertas: cada WebSocket guarda una conexión de la base. Pasado el tope se
+# cierra con 1013 y el cliente sigue por sondeo. Es por proceso: con varios procesos se multiplica.
+MAX_POR_USUARIO = 3
+MAX_TOTAL = 100
+_abiertas: dict[uuid.UUID, int] = {}
 
 
 @router.websocket("/api/ws")
@@ -34,12 +32,22 @@ async def tiempo_real_ws(
         await websocket.close(tiempo_real.CIERRE_POLITICA)
         return
     token = websocket.cookies.get(COOKIE)
-    sesion = await run_in_threadpool(_abrir_sesion, engine, token)
+    sesion = await run_in_threadpool(tiempo_real.abrir_sesion, engine, token)
     if sesion is None or token is None:
         await websocket.close(tiempo_real.CIERRE_POLITICA)
         return
     await websocket.accept()
-    await tiempo_real.servir(websocket, engine, token, sesion.usuario.consultorio_id)
+    usuario = sesion.usuario.id
+    if _abiertas.get(usuario, 0) >= MAX_POR_USUARIO or sum(_abiertas.values()) >= MAX_TOTAL:
+        await websocket.close(tiempo_real.CIERRE_SATURADO)
+        return
+    _abiertas[usuario] = _abiertas.get(usuario, 0) + 1
+    try:
+        await tiempo_real.servir(websocket, engine, token, sesion.usuario.consultorio_id)
+    finally:
+        _abiertas[usuario] -= 1
+        if not _abiertas[usuario]:
+            del _abiertas[usuario]
 
 
 # Los eventos son solo ids del consultorio de la sesión: los ven los dos roles. No hay un recurso

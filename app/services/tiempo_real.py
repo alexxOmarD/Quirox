@@ -22,6 +22,7 @@ from fastapi import HTTPException, WebSocket
 from fastapi.concurrency import run_in_threadpool
 from psycopg.conninfo import make_conninfo
 from sqlalchemy import Engine, select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.websockets import WebSocketDisconnect
 
@@ -40,6 +41,8 @@ REVALIDAR_S = 30.0
 TRASLAPE = timedelta(seconds=10)
 PAGINA = 200
 CIERRE_POLITICA = 1008
+CIERRE_SATURADO = 1013
+RESERVADAS = frozenset({"evento_id", "tipo"})
 
 
 def publicar(db: Session, tipo: str, datos: dict) -> dict:
@@ -48,6 +51,8 @@ def publicar(db: Session, tipo: str, datos: dict) -> dict:
     `datos` lleva solo ids y banderas (nunca nombres, montos ni texto clínico). Devuelve el evento
     tal como lo reciben los clientes: `{evento_id, tipo, **datos}`.
     """
+    if RESERVADAS & datos.keys():
+        raise ValueError(f"datos no puede llevar {sorted(RESERVADAS & datos.keys())}")
     consultorio_id = db.info.get("consultorio_id")
     if consultorio_id is None:
         raise RuntimeError(
@@ -63,7 +68,7 @@ def publicar(db: Session, tipo: str, datos: dict) -> dict:
 
 def como_mensaje(evento: Evento) -> dict:
     """Lo que ve el cliente: un objeto plano con el `tipo` y los ids del catálogo."""
-    return {"evento_id": str(evento.id), "tipo": evento.tipo, **evento.datos}
+    return {**evento.datos, "evento_id": str(evento.id), "tipo": evento.tipo}
 
 
 @contextmanager
@@ -89,7 +94,30 @@ def sesion_vigente(engine: Engine, token: str, consultorio_id: uuid.UUID) -> boo
             db.rollback()
     except HTTPException:
         return False
+    except SQLAlchemyError as error:
+        logger.warning("no se pudo revalidar la sesión del tiempo real: %s", type(error).__name__)
+        return False  # ante la duda se cierra: el cliente vuelve a entrar o sondea
     return fila is not None
+
+
+def abrir_sesion(engine: Engine, token: str | None) -> auth.SesionVigente | None:
+    """Sesión del handshake. Como `sesion_vigente`, no alarga `usada_en`: abrir o reabrir el
+    WebSocket no cuenta como actividad de la persona."""
+    if not token:
+        return None
+    try:
+        with contextmanager(get_db)(engine) as db:
+            fila = db.execute(
+                text("SELECT * FROM auth_sesion(:t, :i)"),
+                {"t": auth.hash_token(token), "i": timedelta(hours=settings.sesion_inactividad_h)},
+            ).first()
+            db.rollback()
+    except (HTTPException, SQLAlchemyError):
+        return None
+    if fila is None:
+        return None
+    usuario = auth.UsuarioSesion(fila.usuario_id, fila.nombre, fila.rol, fila.consultorio_id)
+    return auth.SesionVigente(fila.id, usuario)
 
 
 def leer_evento(engine: Engine, consultorio_id: uuid.UUID, evento_id: uuid.UUID) -> dict | None:
@@ -129,6 +157,7 @@ def _conexion(engine: Engine) -> str:
     return make_conninfo(
         host=url.host, port=url.port, dbname=url.database, user=url.username,
         password=url.password, connect_timeout=3,
+        **{k: v for k, v in url.query.items() if isinstance(v, str)},
     )  # fmt: skip
 
 
@@ -158,12 +187,12 @@ async def servir(
 
 
 async def _esperar_cierre(websocket: WebSocket) -> None:
-    """El cliente no manda nada útil; se lee solo para enterarse de que se fue."""
+    """El cliente no manda nada: se lee para enterarse de que se fue y se corta si escribe."""
     try:
-        while True:
-            await websocket.receive_text()
+        await websocket.receive_text()
     except WebSocketDisconnect:
         return
+    await websocket.close(CIERRE_POLITICA)
 
 
 async def _entregar(

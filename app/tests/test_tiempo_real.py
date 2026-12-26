@@ -188,3 +188,24 @@ def test_sondeo_sin_cursor_solo_entrega_el_cursor_inicial(app_real, motor_app, d
 
 def test_sondeo_sin_sesion_responde_401(app_real):
     assert cliente_de(app_real).get("/api/eventos").status_code == 401
+
+
+def test_avisos_falsos_o_mal_formados_no_envian_nada(app_real, motor_app, admin, datos, otro):
+    token = sesion_de(app_real, datos["correo_medico"])
+    with conectar(app_real, token) as ws:
+        abrir(ws)
+        inexistente = {"consultorio_id": str(datos["consultorio"]), "evento_id": str(uuid.uuid4())}
+        ajeno = emitir(motor_app, otro["consultorio"])
+        de_otro = {"consultorio_id": str(otro["consultorio"]), "evento_id": str(ajeno["evento_id"])}
+        for aviso in (json.dumps(inexistente), json.dumps(de_otro), "no es json", "{}", "[1]"):
+            cambiar(admin, "SELECT pg_notify('quirox_eventos', :p)", p=aviso)
+        propio = emitir(motor_app, datos["consultorio"])
+
+        assert ws.receive_json()["evento_id"] == str(propio["evento_id"])
+
+
+def test_datos_no_pueden_pisar_el_id_ni_el_tipo(motor_app, datos):
+    with SesionApp(motor_app) as db:
+        fijar_consultorio(db, datos["consultorio"])
+        with pytest.raises(ValueError):
+            tiempo_real.publicar(db, "solicitud.creada", {"tipo": "conectado"})

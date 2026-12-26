@@ -35,6 +35,8 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
   }
 
   const consultar = async () => {
+    // Una pestaña oculta no sondea: el sondeo cuenta como actividad y mantendría viva la sesión.
+    if (document.hidden) return
     const consulta = cursor ? `?desde=${encodeURIComponent(cursor)}` : ''
     try {
       const respuesta = await fetch(`/api/eventos${consulta}`, { credentials: 'same-origin' })
@@ -71,7 +73,12 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
     const socket = new WebSocket(`${protocolo}://${window.location.host}/api/ws`)
     ws = socket
     socket.onmessage = (mensaje: MessageEvent<string>) => {
-      const dato = JSON.parse(mensaje.data) as EventoTiempoReal | { tipo: 'conectado' }
+      let dato: EventoTiempoReal | { tipo: 'conectado' }
+      try {
+        dato = JSON.parse(mensaje.data) as typeof dato
+      } catch {
+        return // un cuadro mal formado se ignora
+      }
       if (dato.tipo === 'conectado') {
         espera = ESPERA_INICIAL_MS
         pararSondeo()
@@ -80,7 +87,7 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
         void consultar()
         return
       }
-      entregar(dato as EventoTiempoReal)
+      if (typeof (dato as EventoTiempoReal).evento_id === 'string') entregar(dato as EventoTiempoReal)
     }
     socket.onclose = () => {
       if (cerrado || ws !== socket) return
