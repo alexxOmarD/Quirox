@@ -41,3 +41,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798254961 | QRX-010 | un LISTEN por socket con tope 3 por persona y 100 por proceso; handshake sin refrescar usada_en | Why: plan 001: NOTIFY ignora RLS; la inactividad debe caducar
 - 1798255335 | QRX-034 | recorded INTEGRATED without a review by crisMmolina | Why: PR 13 mezclado por mí; cris-rev lo aprobó en claims en 85171d9
 - 1798255343 | QRX-035 | recorded INTEGRATED without a review by crisMmolina | Why: PR 15 mezclado por mí; cris-rev lo aprobó en claims en f430a42
+- 1798256261 | QRX-036 | recorded INTEGRATED without a review by crisMmolina | Why: PR 17 mezclado por mí; cris-rev lo aprobó en claims en d449e75
