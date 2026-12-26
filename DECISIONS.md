@@ -43,3 +43,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798255343 | QRX-035 | recorded INTEGRATED without a review by crisMmolina | Why: PR 15 mezclado por mí; cris-rev lo aprobó en claims en f430a42
 - 1798256261 | QRX-036 | recorded INTEGRATED without a review by crisMmolina | Why: PR 17 mezclado por mí; cris-rev lo aprobó en claims en d449e75
 - 1798256993 | QRX-032 | la pantalla de aceptar espera a que QRX-008 (kit de UI) llegue a main | Why: el kit está en el PR 14 sin mezclar; no se puede construir la pantalla sin él ni editar App.tsx
+- 1798266043 | deadline decision/QRX-008-1798259577/1798260477 | BLOCKED_OTHER_TASK | Option: Agregar @fontsource/karla y @fontsource/m-plus-rounded-1c en 5.x (OFL-1.1) para alojar las fuentes; Why: El CSP bloquea Google Fonts (rechazo de cris-rev). Autorizado en el chat por la persona responsable; se fija 5.x porque las 6.0.0 se publicaron el mismo día; no money, accounts, publishing or scope expansion.
