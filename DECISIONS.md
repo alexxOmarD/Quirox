@@ -42,3 +42,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798255335 | QRX-034 | recorded INTEGRATED without a review by crisMmolina | Why: PR 13 mezclado por mí; cris-rev lo aprobó en claims en 85171d9
 - 1798255343 | QRX-035 | recorded INTEGRATED without a review by crisMmolina | Why: PR 15 mezclado por mí; cris-rev lo aprobó en claims en f430a42
 - 1798256261 | QRX-036 | recorded INTEGRATED without a review by crisMmolina | Why: PR 17 mezclado por mí; cris-rev lo aprobó en claims en d449e75
+- 1798256993 | QRX-032 | la pantalla de aceptar espera a que QRX-008 (kit de UI) llegue a main | Why: el kit está en el PR 14 sin mezclar; no se puede construir la pantalla sin él ni editar App.tsx
