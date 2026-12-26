@@ -8,6 +8,7 @@ esa acción se revierte, la bitácora no afirma que ocurrió.
 """
 
 import hashlib
+import re
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -21,6 +22,9 @@ from app.services.auth import UsuarioSesion
 
 Resultado = Literal["aceptada", "editada", "descartada"]
 RESULTADOS = ("aceptada", "editada", "descartada")
+# Un nombre fijo del código, nunca texto de una persona: `login.<correo>` no cabe aquí.
+_NOMBRE = re.compile(r"[a-z_]+(\.[a-z_]+){0,2}")
+_CLAVE = re.compile(r"[a-z_]{1,40}")
 
 
 class NoEncontrada(Exception):
@@ -35,12 +39,14 @@ def _solo_ids(datos: dict) -> dict:
     """Los datos extra son ids, números o banderas. Un texto podría ser un dato de salud."""
     limpios: dict = {}
     for clave, valor in datos.items():
+        if not _CLAVE.fullmatch(clave):
+            raise TypeError("la bitácora solo guarda claves fijas en minúsculas")
         if isinstance(valor, uuid.UUID):
             limpios[clave] = str(valor)
         elif valor is None or isinstance(valor, bool | int):
             limpios[clave] = valor
         else:
-            raise TypeError(f"la bitácora solo guarda ids: «{clave}» no lo es")
+            raise TypeError("la bitácora solo guarda ids, números o banderas")
     return limpios
 
 
@@ -56,6 +62,9 @@ def registrar(
 ) -> None:
     """Quién (`quien`, o nadie si lo hizo el sistema), qué (`que`) y sobre qué; el cuándo lo pone
     la base. Un `quien` sin consultorio explícito usa el suyo."""
+    for nombre in (que, recurso_tipo):
+        if nombre is not None and not (len(nombre) <= 64 and _NOMBRE.fullmatch(nombre)):
+            raise ValueError("la acción y el recurso son nombres fijos, como «nota.firmada»")
     consultorio = quien.consultorio_id if quien else consultorio_id
     if consultorio is None:
         raise ValueError("falta el consultorio")

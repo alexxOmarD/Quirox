@@ -239,3 +239,22 @@ def test_ningun_dato_de_salud_llega_a_los_logs(motor_app, datos, caplog):
 
     assert "dolor de cabeza" not in caplog.text
     assert HUELLA.decode() not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "argumentos",
+    [
+        {"que": "login.ana@ejemplo.test"},
+        {"que": "nota.firmada", "recurso_tipo": "Consulta de Ana"},
+        {"que": "x" * 65},
+    ],
+)
+def test_accion_y_recurso_son_nombres_fijos(motor_app, datos, argumentos):
+    with sesion(motor_app, datos) as db, pytest.raises(ValueError):
+        bitacora.registrar(db, quien(datos), **argumentos)
+
+
+def test_una_clave_con_datos_personales_se_rechaza_sin_repetirla(motor_app, datos):
+    with sesion(motor_app, datos) as db, pytest.raises(TypeError) as error:
+        bitacora.registrar(db, quien(datos), "nota.firmada", datos={"ana@ejemplo.test": True})
+    assert "ana@" not in str(error.value)
