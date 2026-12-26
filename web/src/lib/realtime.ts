@@ -69,7 +69,8 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
 
   const abrir = () => {
     if (cerrado) return
-    estado('conectando')
+    // Si ya se está sondeando, no se vuelve a «conectando»: el estado sigue siendo el real.
+    estado(temporizadorSondeo === undefined ? 'conectando' : 'sondeo')
     const protocolo = window.location.protocol === 'https:' ? 'wss' : 'ws'
     const socket = new WebSocket(`${protocolo}://${window.location.host}/api/ws`)
     ws = socket

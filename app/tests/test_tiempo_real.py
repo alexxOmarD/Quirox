@@ -226,3 +226,24 @@ def test_abrir_el_websocket_no_alarga_la_sesion(app_real, admin, datos):
         uno(admin, "SELECT usada_en FROM sesiones WHERE usuario_id = :u", u=datos["medico"])
         == antes
     )
+
+
+def test_un_lote_grande_llega_completo_aunque_toque_revalidar(
+    app_real, motor_app, datos, monkeypatch
+):
+    """Antes, al cumplirse REVALIDAR_S a mitad de un lote, el resto se descartaba."""
+    monkeypatch.setattr(tiempo_real, "REVALIDAR_S", 0.01)
+    token = sesion_de(app_real, datos["correo_medico"])
+    with conectar(app_real, token) as ws:
+        abrir(ws)
+        with SesionApp(motor_app) as db:
+            fijar_consultorio(db, datos["consultorio"])
+            enviados = [
+                str(tiempo_real.publicar(db, "solicitud.creada", {"n": i})["evento_id"])
+                for i in range(60)
+            ]
+            db.commit()  # los 60 avisos salen juntos, en un solo lote
+
+        recibidos = [ws.receive_json()["evento_id"] for _ in enviados]
+
+        assert recibidos == enviados

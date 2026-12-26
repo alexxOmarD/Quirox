@@ -18,7 +18,7 @@ router = APIRouter(tags=["tiempo-real"])
 # Tope de conexiones abiertas: cada WebSocket guarda una conexión de la base. Pasado el tope se
 # cierra con 1013 y el cliente sigue por sondeo. Es por proceso: con varios procesos se multiplica.
 MAX_POR_USUARIO = 3
-MAX_TOTAL = 100
+MAX_TOTAL = 80  # bajo el max_connections (100) de PostgreSQL: caben la API y las migraciones
 _abiertas: dict[uuid.UUID, int] = {}
 
 

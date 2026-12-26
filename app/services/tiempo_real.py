@@ -202,16 +202,13 @@ async def _entregar(
     token: str,
     consultorio_id: uuid.UUID,
 ) -> None:
-    reloj = asyncio.get_running_loop().time
-    ultima = reloj()
     while True:
+        # `notifies(timeout)` termina solo cuando se cumple el plazo: no se corta el lote a medias,
+        # porque lo que quedara sin enviar nada lo recupera mientras el socket siga vivo.
         async for aviso in conexion.notifies(timeout=REVALIDAR_S):
             evento = await _de_este_consultorio(engine, consultorio_id, aviso.payload)
             if evento is not None:
                 await websocket.send_json(evento)
-            if reloj() - ultima >= REVALIDAR_S:
-                break
-        ultima = reloj()
         if not await run_in_threadpool(sesion_vigente, engine, token, consultorio_id):
             await websocket.close(CIERRE_POLITICA)
             return
