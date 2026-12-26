@@ -1,13 +1,17 @@
+import logging
 import uuid
 from collections.abc import Iterator
 from functools import lru_cache
 from typing import Annotated
+from weakref import WeakSet
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException
 from sqlalchemy import Connection, Engine, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, SessionTransaction
 
 from app.config import settings
+
+logger = logging.getLogger("quirox")
 
 
 class Base(DeclarativeBase):
@@ -16,11 +20,12 @@ class Base(DeclarativeBase):
 
 @lru_cache
 def get_engine() -> Engine:
-    """Conexión de la aplicación. Sin `APP_DATABASE_URL` usa la del dueño y `/api/ready` da 503."""
+    """Conexión de la aplicación. Sin `APP_DATABASE_URL` es la del dueño, que `get_db` rechaza."""
     return create_engine(
         settings.app_database_url or settings.database_url,
         pool_pre_ping=True,
         connect_args={"connect_timeout": 3},
+        hide_parameters=True,  # sin correos ni datos de pacientes en los errores
     )
 
 
@@ -43,17 +48,15 @@ def fijar_consultorio(db: Session, consultorio_id: uuid.UUID) -> None:
     db.execute(_FIJAR, {"consultorio": str(consultorio_id)})
 
 
-def get_db(engine: Annotated[Engine, Depends(get_engine)]) -> Iterator[Session]:
-    with SesionApp(engine, expire_on_commit=False) as db:
-        yield db
-
-
 # ADR 0003: con cualquiera de estas ventajas, RLS deja de proteger. Se revisa también
 # `session_user`, porque un `SET ROLE` se deshace con `RESET ROLE`.
 _EVADE_RLS = text(
     """
     SELECT bool_or(
-        r.rolsuper OR r.rolbypassrls
+        EXISTS (
+            SELECT 1 FROM pg_roles p
+            WHERE (p.rolsuper OR p.rolbypassrls) AND pg_has_role(r.oid, p.oid, 'MEMBER')
+        )
         OR pg_has_role(r.oid, 'quirox_auth', 'MEMBER')
         OR pg_has_role(r.oid, 'quirox_owner', 'MEMBER')
         OR has_schema_privilege(r.oid, 'public', 'CREATE')
@@ -70,3 +73,18 @@ _EVADE_RLS = text(
 
 def rol_evade_rls(conexion: Connection) -> bool:
     return conexion.scalar(_EVADE_RLS) is not False
+
+
+_REVISADOS: WeakSet[Engine] = WeakSet()
+
+
+def get_db(engine: Annotated[Engine, Depends(get_engine)]) -> Iterator[Session]:
+    """Con una cuenta que evade RLS no se atiende a nadie; se revisa una vez por conexión."""
+    if engine not in _REVISADOS:
+        with engine.connect() as conexion:
+            if rol_evade_rls(conexion):
+                logger.error("la cuenta de la base evade RLS (ADR 0003): revisa APP_DATABASE_URL")
+                raise HTTPException(503, "configuración insegura de la base de datos")
+        _REVISADOS.add(engine)
+    with SesionApp(engine, expire_on_commit=False) as db:
+        yield db

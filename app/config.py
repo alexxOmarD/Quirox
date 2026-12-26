@@ -20,8 +20,8 @@ class Settings(BaseSettings):
 
     # Parámetros de la spec 001 (propuestos, sin confirmar).
     login_intentos: int = Field(default=5, gt=0)
-    login_ventana_min: int = Field(default=15, gt=0)
-    login_bloqueo_min: int = Field(default=15, gt=0)
+    login_ventana_min: int = Field(default=15, gt=0, le=1440)
+    login_bloqueo_min: int = Field(default=15, gt=0, le=1440)
     login_techo_ip: int = Field(default=30, gt=0)
     login_techo_cuenta: int = Field(default=20, gt=0)
     login_demora_s: float = Field(default=5, ge=0)

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import Engine
@@ -58,6 +59,21 @@ async def exigir_origen(
     if escribe and not exento and not origen_valido(request.headers.get("origin")):
         return JSONResponse({"detail": "origen no permitido"}, 403)
     return await call_next(request)
+
+
+@app.exception_handler(RequestValidationError)
+async def entrada_invalida(_: Request, error: RequestValidationError) -> JSONResponse:
+    """Dice qué campo falló sin repetir lo enviado, que puede ser una contraseña."""
+
+    def limpio(parte: str | int) -> str | int:
+        # Un campo de más trae el nombre que escribió el cliente.
+        return parte if isinstance(parte, int) or parte.isidentifier() else "?"
+
+    detalle = [
+        {"loc": [limpio(x) for x in e["loc"]], "msg": e["msg"], "type": e["type"]}
+        for e in error.errors()
+    ]
+    return JSONResponse({"detail": detalle}, 422)
 
 
 # Va después de `exigir_origen` para envolverlo: sus rechazos también llevan las cabeceras.

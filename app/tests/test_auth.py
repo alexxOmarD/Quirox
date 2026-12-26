@@ -6,6 +6,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from threading import Event
 
 import pytest
 from alembic import command
@@ -312,6 +313,60 @@ def test_contrasena_corta_se_rechaza(admin, cliente, datos):
     assert guardado == HASH
 
 
+def test_error_de_la_base_no_escribe_el_correo(admin):
+    motor = get_engine.__wrapped__()
+    try:
+        with motor.connect() as c, pytest.raises(DBAPIError) as error:
+            c.execute(text("SELECT * FROM no_existe WHERE correo = :c"), {"c": "ana@ejemplo.test"})
+    finally:
+        motor.dispose()
+    assert "no_existe" in str(error.value)
+    assert "ana@ejemplo.test" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        r'{"correo": "a@b.test", "contrasena": "\ud800secreto-ficticio"}',
+        r'{"correo": "a@b.test", "contrasena": "x", "\ud800secreto-ficticio": 1}',
+        '{"correo": "a@b.test", "contrasena": "' + "secreto-ficticio" * 100 + '"}',
+        '{"correo": "secreto-ficticio", "contrasena": "x"}',
+    ],
+)
+def test_entrada_invalida_responde_422_sin_repetir_lo_enviado(app_real, cuerpo):
+    cliente = TestClient(
+        app_real, base_url=ORIGEN, headers={"Origin": ORIGEN}, raise_server_exceptions=False
+    )
+    respuesta = cliente.post(
+        "/api/auth/login", content=cuerpo, headers={"Content-Type": "application/json"}
+    )
+    assert respuesta.status_code == 422
+    assert "secreto-ficticio" not in respuesta.text
+    assert respuesta.json()["detail"][0]["loc"][0] == "body"
+
+
+def test_los_intentos_viejos_se_borran_al_entrar(admin, motor_app, cliente, datos):
+    marca = uuid.uuid4().hex
+    with admin.begin() as c:
+        for dias in (1, 8):
+            insertar(
+                c, "intentos_login", correo_hash=f"{marca}-{dias}", ip="192.0.2.1",
+                creado_en=datetime.now(UTC) - timedelta(days=dias),
+            )  # fmt: skip
+    assert entrar(cliente, datos["correo_medico"]).status_code == 200
+
+    with admin.connect() as c:
+        quedan = c.scalars(
+            text("SELECT correo_hash FROM intentos_login WHERE correo_hash LIKE :m"),
+            {"m": f"{marca}-%"},
+        ).all()
+        borra = c.scalar(
+            text("SELECT has_table_privilege('quirox_app', 'intentos_login', 'DELETE')")
+        )
+    assert quedan == [f"{marca}-1"]
+    assert not borra  # la aplicación no puede borrar los recientes para saltarse el límite
+
+
 # --- Sesión -------------------------------------------------------------------------------------
 
 
@@ -397,6 +452,58 @@ def test_cambiar_contrasena_exige_la_actual(admin, cliente, datos):
     assert codigos == [403] * 5 + [429]
     guardado = uno(admin, "SELECT contrasena_hash FROM usuarios WHERE id = :u", u=datos["medico"])
     assert guardado == HASH
+
+
+def test_el_limite_del_cambio_de_contrasena_no_depende_de_la_ip(app_real, datos, monkeypatch):
+    dueno = cliente_de(app_real)
+    assert entrar(dueno, datos["correo_medico"]).status_code == 200
+    cuerpo = {"actual": "no-es-la-actual", "nueva": "otra-contrasena-ficticia"}
+
+    def desde_otra_ip() -> int:
+        ladron = cliente_de(app_real)
+        ladron.cookies.set(COOKIE, dueno.cookies[COOKIE])
+        return ladron.post("/api/auth/contrasena", json=cuerpo).status_code
+
+    assert [desde_otra_ip() for _ in range(6)] == [403] * 5 + [429]
+    # Quien entra de nuevo con su contraseña no queda bloqueado por eso.
+    otra = cliente_de(app_real)
+    assert entrar(otra, datos["correo_medico"]).status_code == 200
+    assert otra.post("/api/auth/contrasena", json=cuerpo).status_code == 403
+    monkeypatch.setattr(settings, "login_techo_ip", 1)
+    assert otra.post("/api/auth/contrasena", json=cuerpo).status_code == 429
+
+
+@pytest.mark.parametrize("cambio", ["contrasena", "desactivar"])
+def test_un_login_en_curso_no_sobrevive_al_cambio(admin, app_real, datos, monkeypatch, cambio):
+    """S4: el login ya verificó la contraseña anterior cuando llega el cambio."""
+    victima, atacante = cliente_de(app_real), cliente_de(app_real)
+    assert entrar(victima, datos["correo_medico"]).status_code == 200
+    verificada, seguir = Event(), Event()
+    real = auth.verificar_hash
+
+    def con_pausa(guardado, contrasena):
+        resultado = real(guardado, contrasena)
+        if not verificada.is_set():
+            verificada.set()
+            seguir.wait(10)
+        return resultado
+
+    monkeypatch.setattr(auth, "verificar_hash", con_pausa)
+    with ThreadPoolExecutor(1) as hilo:
+        en_curso = hilo.submit(entrar, atacante, datos["correo_medico"])
+        try:
+            assert verificada.wait(10)
+            if cambio == "contrasena":
+                cuerpo = {"actual": CLAVE, "nueva": "otra-contrasena-ficticia"}
+                assert victima.post("/api/auth/contrasena", json=cuerpo).status_code == 204
+            else:
+                cambiar(
+                    admin, "UPDATE usuarios SET activo = false WHERE id = :u", u=datos["medico"]
+                )
+        finally:
+            seguir.set()
+        assert en_curso.result(10).status_code == 401
+    assert atacante.get("/api/auth/yo").status_code == 401
 
 
 def test_escritura_de_otro_origen_se_rechaza(admin, cliente, datos):

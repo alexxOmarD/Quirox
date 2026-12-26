@@ -17,7 +17,7 @@ Después de migrar, una persona crea la cuenta de la app desde `psql`, conectada
 CREATE ROLE quirox_web LOGIN IN ROLE quirox_app;
 \password quirox_web
 ```
-`\password` pide la contraseña sin dejarla en el historial. Si `APP_DATABASE_URL` falta o apunta al dueño, la app funciona pero `/api/ready` da 503: no se usa con datos reales.
+`\password` pide la contraseña sin dejarla en el historial. Si `APP_DATABASE_URL` falta o apunta al dueño, la app no atiende nada que use la base: responde 503, igual que `/api/ready`.
 
 **Datos semilla:** los escribe el dueño. Con `APP_DATABASE_URL` definida, hay que apuntarla al dueño solo en ese comando, por ejemplo `APP_DATABASE_URL=postgresql:///quirox uv run python -m app.fixtures`.
 
@@ -27,7 +27,7 @@ CREATE ROLE quirox_web LOGIN IN ROLE quirox_app;
 - **uvicorn debe arrancar con `--no-proxy-headers`.** Por omisión confía en el `X-Forwarded-For` que llega desde `127.0.0.1` (o de `FORWARDED_ALLOW_IPS`) y cambia la IP antes que la app: comprobado, 12 de 12 intentos con IP inventada pasaron un límite de 8; con la opción se frenan. **Pendiente:** el `CMD` del `Dockerfile` todavía no la lleva.
 - En desarrollo `ORIGEN_APP` vale `http://localhost:5173`. Con los puertos del kit es `http://localhost:<UAK_PORT + 1>`; al abrir la app compilada desde la API, `http://localhost:<UAK_PORT>`. `127.0.0.1` y `localhost` son orígenes distintos.
 - Límites y vigencias: `LOGIN_*`, `SESION_*` y `CONTRASENA_MINIMA`, con sus valores en `app/config.py`.
-- «Demasiados intentos» se quita solo a los 15 min. `intentos_login` solo crece; falta definir cada cuánto se limpia.
+- «Demasiados intentos» se quita solo a los 15 min. Cada login correcto borra los intentos de más de 7 días.
 - Cerrar todas las sesiones de una persona, como dueño de la base y dentro de una transacción:
   `SELECT set_config('app.consultorio_id', '<consultorio>', true); UPDATE sesiones SET revocada_en = now() WHERE usuario_id = '<usuario>' AND revocada_en IS NULL;`
 

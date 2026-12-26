@@ -146,13 +146,13 @@ def frenar_ip(db: Session, ip: str) -> int:
     return _segundos_hasta(previos[-1] + ventana) if lleno else 0
 
 
-def _bloqueo(db: Session, clave: str, ip: str) -> int:
-    """A4. Segundos que faltan de bloqueo para ese correo desde esa IP."""
+def _bloqueo(db: Session, clave: str, ip: str | None) -> int:
+    """A4. Segundos que faltan de bloqueo para esa clave desde esa IP, o desde cualquiera."""
+    consulta = select(IntentoLogin.creado_en).where(IntentoLogin.correo_hash == clave)
+    if ip is not None:
+        consulta = consulta.where(IntentoLogin.ip == ip)
     fallos = db.scalars(
-        select(IntentoLogin.creado_en)
-        .where(IntentoLogin.correo_hash == clave, IntentoLogin.ip == ip)
-        .order_by(IntentoLogin.creado_en.desc())
-        .limit(settings.login_intentos)
+        consulta.order_by(IntentoLogin.creado_en.desc()).limit(settings.login_intentos)
     ).all()
     if len(fallos) < settings.login_intentos:
         return 0
@@ -176,6 +176,20 @@ def _demora(db: Session, clave: str) -> float:
 
 
 # --- Sesiones -----------------------------------------------------------------------------------
+
+
+def _tomar_usuario(db: Session, usuario: UsuarioSesion) -> Usuario:
+    """Lee al usuario y lo aparta hasta el commit.
+
+    Crear una sesión y revocarlas pasan por aquí, así que nunca ocurren a la vez. También sirve
+    para desactivar (QRX-032): primero se cambia `usuarios`, después se revocan sus sesiones.
+    """
+    return db.scalars(
+        select(Usuario)
+        .where(Usuario.id == usuario.id, Usuario.consultorio_id == usuario.consultorio_id)
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    ).one()
 
 
 def iniciar_sesion(db: Session, correo: str, contrasena: str, ip: str) -> Resultado:
@@ -204,12 +218,14 @@ def iniciar_sesion(db: Session, correo: str, contrasena: str, ip: str) -> Result
 
     usuario = UsuarioSesion(fila.id, fila.nombre, fila.rol, fila.consultorio_id)
     fijar_consultorio(db, usuario.consultorio_id)
+    # S4: mientras se calculaba el hash pudo cambiar la contraseña o desactivarse la cuenta.
+    vigente = _tomar_usuario(db, usuario)
+    if not vigente.activo or vigente.contrasena_hash != fila.contrasena_hash:
+        db.rollback()
+        evento("login_fallido", usuario_id=usuario.id)
+        return Resultado(error=401, demora=demora)
     if _ARGON2.check_needs_rehash(fila.contrasena_hash):
-        db.execute(
-            update(Usuario)
-            .where(Usuario.id == usuario.id, Usuario.contrasena_hash == fila.contrasena_hash)
-            .values(contrasena_hash=hash_contrasena(contrasena))
-        )
+        vigente.contrasena_hash = hash_contrasena(contrasena)
     token = secrets.token_urlsafe(32)
     db.add(
         Sesion(
@@ -221,6 +237,8 @@ def iniciar_sesion(db: Session, correo: str, contrasena: str, ip: str) -> Result
     )
     db.commit()
     evento("login_ok", usuario_id=usuario.id, consultorio_id=usuario.consultorio_id)
+    db.execute(text("SELECT limpiar_intentos_login()"))
+    db.commit()
     return Resultado(token=token, usuario=usuario, demora=demora)
 
 
@@ -274,18 +292,16 @@ def cambiar_contrasena(
 ) -> Resultado:
     if not contrasena_valida(nueva):
         return Resultado(error=422)
-    usuario = db.scalars(
-        select(Usuario).where(
-            Usuario.id == sesion.usuario.id,
-            Usuario.consultorio_id == sesion.usuario.consultorio_id,
-        )
-    ).one()
-    # Mismo límite que el login: una sesión robada no sirve para adivinar la contraseña.
-    clave = hash_correo(usuario.correo)
-    _turno(db, f"correo:{clave}:{ip}")
-    if falta := _bloqueo(db, clave, ip):
+    if falta := frenar_ip(db, ip):
+        return Resultado(error=429, reintentar_en=falta)
+    # El límite es por sesión y desde cualquier IP: una cookie robada no sirve para adivinar la
+    # contraseña, y quien la conoce puede entrar de nuevo y cambiarla.
+    clave = hash_token(f"contrasena:{sesion.id}")
+    _turno(db, clave)
+    if falta := _bloqueo(db, clave, None):
         db.rollback()
         return Resultado(error=429, reintentar_en=falta)
+    usuario = _tomar_usuario(db, sesion.usuario)
     if not verificar_hash(usuario.contrasena_hash, actual):
         db.add(IntentoLogin(correo_hash=clave, ip=ip))
         db.commit()

@@ -294,6 +294,25 @@ def test_ready_falla_si_la_aplicacion_se_conecta_como_dueno(app_real, admin):
         disfrazado.dispose()
 
 
+def test_ready_falla_si_el_privilegio_llega_por_otro_rol(admin, cliente):
+    poder = "quirox_prueba_poder"
+    cambiar(admin, f"DROP ROLE IF EXISTS {poder}")
+    cambiar(admin, f"CREATE ROLE {poder} NOLOGIN BYPASSRLS")
+    try:
+        assert cliente.get("/api/ready").status_code == 200
+        cambiar(admin, f"GRANT {poder} TO {ROL_PRUEBA}")
+        assert cliente.get("/api/ready").status_code == 503
+    finally:
+        cambiar(admin, f"DROP ROLE {poder}")
+
+
+def test_con_una_cuenta_que_evade_rls_no_se_atiende_a_nadie(app_real, admin, datos):
+    app_real.dependency_overrides[get_engine] = lambda: admin
+    assert entrar(cliente_de(app_real), datos["correo_medico"]).status_code == 503
+    sesiones = "SELECT count(*) FROM sesiones WHERE usuario_id = :u"
+    assert uno(admin, sesiones, u=datos["medico"]) == 0
+
+
 def test_la_lista_publica_es_cerrada():
     assert permisos.PUBLICOS == {
         ("GET", "/api/health"),
