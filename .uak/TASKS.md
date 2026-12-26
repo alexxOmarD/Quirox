@@ -690,3 +690,31 @@ Supuestos del plan:
 - **Tests:** el_servidor_ignora_cabeceras_de_proxy_inventadas, render_pide_las_variables_de_acceso
 - **Verify:** `uv run pytest -q app/tests/test_despliegue.py`
 - **Next step:** escribir `el_servidor_ignora_cabeceras_de_proxy_inventadas` arrancando uvicorn con el mismo comando del `Dockerfile`
+
+## QRX-037 · Cerrar los hallazgos de seguridad antes de desplegar
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` · ADR 0003 · hallazgos MEDIUM y LOW de las revisiones de QRX-034, QRX-035 y QRX-036
+- **Depends on:** QRX-034, QRX-035, QRX-036
+- **Paths:** app/operador.py, app/fixtures/__main__.py, app/services/auth.py, app/config.py, app/tests/test_hallazgos_despliegue.py, docs/runbook.md, docs/operador.md, docs/contracts/api.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `python -m app.fixtures` muestra servidor y base (sin contraseña) y pide escribir el nombre de la base para continuar; sin terminal exige `--base NOMBRE`, y si no coincide no escribe nada
+  - La prueba `semilla_usa_la_cuenta_duena` (QRX-034) se adapta a la confirmación; requiere que una persona lo autorice antes de editarla
+  - Una fila bloqueada en `intentos_login` no retrasa el login más de 1 s; la limpieza se abandona y queda en el log
+  - Si alguien pasa la contraseña como argumento a `app.operador`, el error no la repite
+  - Ctrl+C mientras se guarda ya no afirma «no se cambió nada»: pide comprobar el resultado
+  - Una URL de base mal escrita no muestra ninguna parte de su contraseña
+  - `contrasena` muestra el nombre de la cuenta sin caracteres de control
+  - `CONTRASENAS_SIMULTANEAS` tiene un máximo de 16
+  - Runbook, «Comprobar `SALTOS_PROXY`»: antes de poner un CDN se comprueba cada dirección pública y se cierra la de `onrender.com`; se empieza en 1 y se sube de uno en uno; la consulta filtra el intento de la prueba y se explica qué hacer con un 429
+  - Runbook, despliegue: la consulta de privilegios va antes de los pasos y dice qué resultado se espera
+  - `docs/contracts/api.md` aclara que `auth_consultorio_por_slug` da NULL sin coincidencia y que `auth_usuario_por_correo` espera el correo normalizado e incluye cuentas inactivas
+  - Son una sola tarea porque son correcciones cortas del mismo flujo de acceso y su guía
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - Fuera de alcance: permisos tras bajar la migración 0003 con otra cuenta y conexiones ocupadas mientras se espera turno (anteriores, solo en ráfagas o desarrollo)
+- **Tests:** semilla_no_escribe_sin_confirmar_la_base, login_no_espera_a_una_limpieza_bloqueada, contrasena_por_argumento_no_se_repite_en_el_error, interrumpir_al_guardar_no_afirma_que_nada_cambio, url_mal_escrita_no_muestra_la_contrasena
+- **Verify:** `uv run pytest -q app/tests/test_hallazgos_despliegue.py app/tests/test_operador.py app/tests/test_auth.py`
+- **Next step:** escribir `login_no_espera_a_una_limpieza_bloqueada` con otra conexión que retenga una fila vieja
