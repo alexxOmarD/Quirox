@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     sesion_inactividad_h: int = Field(default=12, gt=0)
     sesion_vida_dias: int = Field(default=7, gt=0)
     contrasena_minima: int = Field(default=12, ge=12)
+    # Contraseñas que cada proceso calcula a la vez; cada una ocupa unos 64 MB (Argon2id).
+    contrasenas_simultaneas: int = Field(default=4, gt=0)
 
     # `/api/docs` solo en desarrollo: API_DOCS=true.
     api_docs: bool = False

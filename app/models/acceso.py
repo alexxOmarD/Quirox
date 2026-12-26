@@ -83,6 +83,7 @@ class IntentoLogin(Modelo):
     __table_args__ = (
         Index(None, "correo_hash", "creado_en"),
         Index(None, "ip", "creado_en"),
+        Index(None, "creado_en"),  # para borrar los viejos
     )
 
     correo_hash: Mapped[str]
