@@ -8,7 +8,14 @@ services:
     healthCheckPath: /api/health
     preDeployCommand: .venv/bin/alembic upgrade head
     envVars:
+      # Los valores se escriben en Render, nunca aquí. Qué lleva cada uno: docs/runbook.md
       - key: DATABASE_URL
+        sync: false
+      - key: APP_DATABASE_URL
+        sync: false
+      - key: ORIGEN_APP
+        sync: false
+      - key: SALTOS_PROXY
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false

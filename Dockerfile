@@ -18,4 +18,6 @@ COPY --from=web /src/web/dist web/dist
 USER nobody
 ENV PORT=8000
 EXPOSE 8000
-CMD ["sh", "-c", ".venv/bin/uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+# --no-proxy-headers: solo la app decide la IP del cliente (SALTOS_PROXY); uvicorn creería la que
+# inventen en X-Forwarded-For y el límite de intentos no serviría.
+CMD ["sh", "-c", ".venv/bin/uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --no-proxy-headers"]
