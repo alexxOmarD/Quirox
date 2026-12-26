@@ -10,3 +10,4 @@
 
 ## History
 - 1798251617 | CLAIMED | alexis-2 | claim; next: reunir referencias y correr /uak-design-lock; lessons shown #1 | Harness: unknown | Model: unknown
+- 1798252723 | CLAIMED | alexis-2 | pending decision QRX-008-1798252723; option: Direction 3 · Ficha (oscura); Why: Elegida por Alexis Omar al ver las capturas (galería R1, v3). Excepción: IDEA.md §0 fija tema claro como requisito del cliente; la persona eligió la dirección oscura y la confirmó en el chat | Harness: unknown | Model: unknown
