@@ -1,3 +1,31 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797966084	status	-	0	-	3000	alexis-2	claude-code
 1797966087	inbox	-	0	-	2000	alexis-2	claude-code
+1798251510	status	-	0	-	2000	alexis-2	claude-code
+1798251512	inbox	-	0	-	2000	alexis-2	claude-code
+1798251517	status	QRX-007	0	-	2000	alexis-2	claude-code
+1798251519	next	-	0	-	2000	alexis-2	claude-code
+1798251521	inbox	-	0	-	4000	alexis-2	claude-code
+1798251530	status	-	0	-	0	-	claude-code
+1798251532	claim	QRX-009	3	already-claimed	2000	alexis-2	claude-code
+1798251537	status	-	0	-	1000	-	claude-code
+1798252715	graph	-	0	-	1000	-	claude-code
+1798251542	next	-	0	-	0	alexis-2	claude-code
+1798251545	next	-	0	-	0	alexis-2	claude-code
+1798251557	lint	-	0	-	3000	alexis-2	claude-code
+1798251560	next	-	0	-	1000	alexis-2	claude-code
+1798252715	start	-	0	-	13000	alexis-2	claude-code
+1798251567	status	QRX-010	0	-	1000	alexis-2	claude-code
+1798251569	claim	QRX-010	0	-	4000	alexis-2	claude-code
+1798251573	inbox	-	0	-	1000	alexis-2	claude-code
+1798251588	checkpoint	QRX-010	0	-	4000	alexis-2	claude-code
+1798251592	release	QRX-010	0	-	4000	alexis-2	claude-code
+1798251615	status	QRX-008	0	-	2000	alexis-2	claude-code
+1798251617	claim	QRX-008	0	-	4000	alexis-2	claude-code
+1798251621	inbox	-	0	-	1000	alexis-2	claude-code
+1798252715	design	-	-	-	-	alexis-2	claude-code
+1798252715	design	-	-	-	-	alexis-2	claude-code
+1798252715	design	-	-	-	-	alexis-2	claude-code
+1798252715	design	-	-	-	-	alexis-2	claude-code
+1798252715	design-gallery	-	-	-	-	alexis-2	claude-code
