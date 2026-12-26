@@ -35,3 +35,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798238050 | QRX-005 | recorded INTEGRATED without a review by crisMmolina | Why: PR 9 mezclado por mí; cris-rev lo aprobó en claims en e7fc004
 - 1798238074 | QRX-006 | recorded INTEGRATED without a review by crisMmolina | Why: PR 10 mezclado por mí sin revisión previa; queda pendiente
 - 1798238750 | QRX-009 | login UI espera QRX-008; dos URLs de base | Why: sin DESIGN.md; el dueño evade RLS
+- 1798251588 | QRX-010 | esperar a que QRX-009 llegue a main: QRX-010 usa get_db con RLS, la cookie de sesión y origen_valido de app/deps.py | Why: esos contratos cambian app/db.py y app/deps.py en feat/qrx-009 (aprobada, falta el merge humano)
