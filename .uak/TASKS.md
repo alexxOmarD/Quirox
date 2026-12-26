@@ -627,3 +627,66 @@ Supuestos del plan:
 - **Tests:** el_service_worker_no_intercepta_api
 - **Verify:** `uv run pytest -q app/tests/test_pwa.py && npm --prefix web run build`
 - **Next step:** escribir el test y verlo fallar
+
+## QRX-034 · Comandos del operador: primer médico y contraseñas olvidadas
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` (plan §Design, «Alta inicial»; spec, pregunta abierta sobre contraseñas olvidadas) · ADR 0003
+- **Depends on:** QRX-001, QRX-007, QRX-009
+- **Paths:** app/operador.py, app/tests/test_operador.py, app/fixtures/__main__.py, docs/operador.md
+- **Reads:** app/services/auth.py, app/db.py
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `uv run python -m app.operador alta` crea un consultorio y su primer médico; lo escribe la cuenta dueña y funciona aunque no sea superusuario
+  - `uv run python -m app.operador contrasena` restablece la de un usuario y cierra todas sus sesiones, con la cuenta de la aplicación
+  - La contraseña se pide dos veces en la terminal, nunca por argumento, y cumple el mínimo de la spec
+  - Si el correo o el slug ya existen, o el usuario no existe, terminan con un mensaje claro y sin cambiar nada
+  - `python -m app.fixtures` escribe con la cuenta dueña aunque exista `APP_DATABASE_URL`
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - `docs/operador.md` explica los dos comandos paso a paso
+  - Fuera de alcance: recuperación por correo
+- **Tests:** alta_crea_consultorio_y_medico_que_puede_entrar, alta_con_correo_o_slug_repetido_no_cambia_nada, alta_rechaza_contrasena_corta, alta_funciona_con_dueno_sin_superusuario, restablecer_contrasena_cierra_todas_las_sesiones, restablecer_de_un_correo_inexistente_no_cambia_nada, semilla_usa_la_cuenta_duena
+- **Verify:** `uv run pytest -q app/tests/test_operador.py`
+- **Next step:** escribir `alta_funciona_con_dueno_sin_superusuario`: RLS está forzado y el dueño tampoco inserta sin fijar antes el id del consultorio
+
+## QRX-035 · Login resistente a ráfagas y a fallas de limpieza
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` · hallazgos MEDIUM y LOW de la revisión de seguridad de QRX-009
+- **Depends on:** QRX-001, QRX-007, QRX-009
+- **Paths:** app/services/auth.py, app/config.py, app/models/acceso.py, migrations/versions/20261225_0003_limpiar_intentos.py, migrations/versions/20261226_0004_indice_intentos.py, app/tests/test_login_resistente.py
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Hay un tope configurable de contraseñas que se verifican a la vez; las demás esperan su turno, para que una ráfaga de logins no agote la memoria
+  - Si la limpieza de `intentos_login` falla, el login correcto termina bien y el error queda en el log
+  - La limpieza usa un índice por fecha; `alembic check` no detecta diferencias
+  - Dos logins correctos simultáneos entran los dos aunque haya que renovar el hash
+  - Las migraciones suben y bajan también cuando quien migra es el propio rol `quirox_owner`; se corrige en la 0003 porque todavía no hay ninguna base desplegada
+  - Es una sola tarea porque todo cambia el mismo flujo de login y su tabla de intentos
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+- **Tests:** verificaciones_simultaneas_respetan_el_tope, fallo_de_limpieza_no_impide_el_login, limpieza_usa_el_indice_por_fecha, logins_simultaneos_con_rehash_entran_los_dos, migraciones_suben_y_bajan_como_quirox_owner
+- **Verify:** `uv run pytest -q app/tests/test_login_resistente.py app/tests/test_auth.py && uv run alembic check`
+- **Next step:** escribir `fallo_de_limpieza_no_impide_el_login` haciendo fallar `limpiar_intentos_login()`
+
+## QRX-036 · Configuración de despliegue segura detrás del proxy
+
+- **Type:** chore
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** ADR 0003 · hallazgo MEDIUM de la revisión de seguridad de QRX-009
+- **Depends on:** QRX-001, QRX-009, QRX-034
+- **Paths:** Dockerfile, render.yaml, app/tests/test_despliegue.py, docs/runbook.md, docs/contracts/api.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - uvicorn arranca con `--no-proxy-headers`: comprobado con el servidor real, inventar `X-Forwarded-For` no evita el límite por IP
+  - `render.yaml` pide `APP_DATABASE_URL`, `ORIGEN_APP` y `SALTOS_PROXY`
+  - El runbook enlaza `docs/operador.md`, ya no pide apuntar `APP_DATABASE_URL` al dueño para la semilla y dice cómo comprobar el número de proxies en el primer despliegue
+  - `docs/contracts/api.md` ya no lista como pendientes las funciones que entregó QRX-009
+  - Fuera de alcance: desplegar, contratar servicios y elegir región; lo decide una persona
+- **Tests:** el_servidor_ignora_cabeceras_de_proxy_inventadas, render_pide_las_variables_de_acceso
+- **Verify:** `uv run pytest -q app/tests/test_despliegue.py`
+- **Next step:** escribir `el_servidor_ignora_cabeceras_de_proxy_inventadas` arrancando uvicorn con el mismo comando del `Dockerfile`
