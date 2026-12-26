@@ -1,5 +1,5 @@
 import { CalendarBlank, FileText, Square, UserCircle, type Icon } from '@phosphor-icons/react'
-import { useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { AppShell, type Vista } from './lib/ui'
 import { Calendario, FichaPaciente, NotaConsulta } from './lib/ui/locked'
 
@@ -29,11 +29,19 @@ const vistas: (Vista & { Pantalla: ComponentType })[] = features.length
     }))
   : bloqueadas
 
+function vistaDeLaLiga(): string {
+  const desdeLiga = window.location.hash.replace('#/', '')
+  return vistas.some((v) => v.id === desdeLiga) ? desdeLiga : vistas[0].id
+}
+
 export default function App() {
-  const [actual, setActual] = useState(() => {
-    const desdeLiga = window.location.hash.replace('#/', '')
-    return vistas.some((v) => v.id === desdeLiga) ? desdeLiga : vistas[0].id
-  })
+  const [actual, setActual] = useState(vistaDeLaLiga)
+  // Atrás, adelante y la marca cambian solo el hash: la pantalla lo sigue.
+  useEffect(() => {
+    const alCambiar = () => setActual(vistaDeLaLiga())
+    window.addEventListener('hashchange', alCambiar)
+    return () => window.removeEventListener('hashchange', alCambiar)
+  }, [])
   const Pantalla = (vistas.find((v) => v.id === actual) ?? vistas[0]).Pantalla
 
   return (
@@ -41,7 +49,6 @@ export default function App() {
       views={vistas}
       current={actual}
       onSelect={(id) => {
-        setActual(id)
         window.location.hash = `#/${id}`
       }}
     >

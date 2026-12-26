@@ -12,7 +12,7 @@ const variantes: Record<Variante, string> = {
 }
 
 const tamanos: Record<Tamano, string> = {
-  sm: 'h-9 px-4 text-xs',
+  sm: 'h-11 px-4 text-sm',
   md: 'h-12 px-6 text-base',
 }
 

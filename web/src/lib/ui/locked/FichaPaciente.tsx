@@ -36,7 +36,7 @@ export function FichaPaciente() {
                   <span className="text-text-2">{h.cuando}</span>
                   <div className="min-w-0">
                     <p className="font-display text-xl">{h.que}</p>
-                    <p className="truncate text-text-2">{h.detalle}</p>
+                    <p className="text-text-2 md:truncate">{h.detalle}</p>
                   </div>
                   <DataBadge estado={h.estado} />
                 </li>
