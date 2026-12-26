@@ -1,0 +1,179 @@
+"""Comandos del operador: `uv run python -m app.operador alta | contrasena`.
+
+Todo se pregunta en la terminal. La contraseña nunca se recibe por argumento, porque quedaría en
+el historial y en la lista de procesos. Guía: `docs/operador.md`.
+"""
+
+import argparse
+import re
+import sys
+import uuid
+import warnings
+from getpass import GetPassWarning, getpass
+
+from pydantic import TypeAdapter, ValidationError
+from sqlalchemy import Engine, create_engine, text, update
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from app.config import settings
+from app.db import SesionApp, fijar_consultorio, get_engine, rol_evade_rls
+from app.models.acceso import Consultorio, Usuario
+from app.routers.auth import Contrasena, Correo
+from app.services import auth
+
+
+class ErrorOperador(Exception):
+    """Mensaje para quien opera; no se cambió nada."""
+
+
+def motor_dueno() -> Engine:
+    """Cuenta dueña de las tablas: la única que puede crear consultorios (ADR 0003)."""
+    return create_engine(
+        settings.database_url, connect_args={"connect_timeout": 3}, hide_parameters=True
+    )
+
+
+# --- Entradas -----------------------------------------------------------------------------------
+
+
+def _obligatorio(valor: str, que: str) -> str:
+    if not (limpio := valor.strip()):
+        raise ErrorOperador(f"falta {que}")
+    return limpio
+
+
+def _correo(valor: str) -> str:
+    """La misma regla que el login: si no la cumple, esa persona nunca podría entrar."""
+    try:
+        return auth.normalizar_correo(TypeAdapter(Correo).validate_python(valor))
+    except ValidationError:
+        raise ErrorOperador("el correo no es válido") from None
+
+
+def _slug(valor: str) -> str:
+    slug = valor.strip()
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
+        raise ErrorOperador("el identificador solo lleva minúsculas sin acento, números y guiones")
+    return slug
+
+
+def _pedir_contrasena() -> str:
+    with warnings.catch_warnings():
+        # Sin terminal, `getpass` avisa y muestra lo que se escribe: mejor no seguir.
+        warnings.simplefilter("error", GetPassWarning)
+        try:
+            contrasena = getpass("Contraseña nueva: ")
+            repetida = getpass("Repite la contraseña: ")
+        except GetPassWarning:
+            raise ErrorOperador("hace falta una terminal para ocultar la contraseña") from None
+    if contrasena != repetida:
+        raise ErrorOperador("las contraseñas no coinciden")
+    if not auth.contrasena_valida(contrasena):
+        raise ErrorOperador(
+            f"la contraseña necesita al menos {settings.contrasena_minima} caracteres"
+        )
+    try:
+        return TypeAdapter(Contrasena).validate_python(contrasena)
+    except ValidationError:
+        raise ErrorOperador("la contraseña no puede pasar de 1024 caracteres") from None
+
+
+# --- Comandos -----------------------------------------------------------------------------------
+
+
+def alta() -> str:
+    nombre = _obligatorio(input("Nombre del consultorio: "), "el nombre del consultorio")
+    slug = _slug(input("Identificador para su página (ej. dra-lopez): "))
+    medico = _obligatorio(input("Nombre del médico: "), "el nombre del médico")
+    correo = _correo(input("Correo del médico: "))
+    cedula = input("Cédula profesional (Enter para dejarla pendiente): ").strip() or None
+    titulo = input("Institución que expidió el título (Enter = pendiente): ").strip() or None
+    hash_ = auth.hash_contrasena(_pedir_contrasena())
+
+    consultorio_id, medico_id = uuid.uuid4(), uuid.uuid4()
+    motor = motor_dueno()
+    try:
+        with SesionApp(motor) as db:
+            # RLS está forzado: ni el dueño inserta sin fijar antes el consultorio que va a crear.
+            fijar_consultorio(db, consultorio_id)
+            db.add(Consultorio(id=consultorio_id, nombre=nombre, slug=slug))
+            db.flush()
+            db.add(
+                Usuario(
+                    id=medico_id, consultorio_id=consultorio_id, nombre=medico, correo=correo,
+                    rol="medico", contrasena_hash=hash_, cedula=cedula, institucion_titulo=titulo,
+                )
+            )  # fmt: skip
+            db.commit()
+    except IntegrityError as error:
+        repetido = {
+            "uq_consultorios_slug": "ese identificador ya lo usa otro consultorio",
+            "uq_usuarios_correo": "ese correo ya tiene una cuenta",
+        }.get(error.orig.diag.constraint_name)
+        if repetido is None:
+            raise
+        raise ErrorOperador(repetido) from None
+    finally:
+        motor.dispose()
+    auth.evento("consultorio_creado", usuario_id=medico_id, consultorio_id=consultorio_id)
+    return f"Listo: {medico} ya puede entrar.\nconsultorio: {consultorio_id}\nmédico: {medico_id}"
+
+
+def contrasena() -> str:
+    correo = _correo(input("Correo de la cuenta: "))
+    with SesionApp(get_engine()) as db:
+        if rol_evade_rls(db.connection()):
+            raise ErrorOperador("APP_DATABASE_URL falta o usa una cuenta con privilegios")
+        fila = db.execute(text("SELECT * FROM auth_usuario_por_correo(:c)"), {"c": correo}).first()
+        db.rollback()  # sin transacción abierta mientras alguien escribe
+        if fila is None:
+            raise ErrorOperador("no existe una cuenta con ese correo")
+        print(f"Cuenta: {fila.nombre} ({fila.rol}). Ctrl+C para cancelar.")
+        hash_ = auth.hash_contrasena(_pedir_contrasena())
+
+        usuario = auth.UsuarioSesion(fila.id, fila.nombre, fila.rol, fila.consultorio_id)
+        fijar_consultorio(db, usuario.consultorio_id)
+        # Primero la cuenta y después sus sesiones: un login simultáneo espera su turno y ya no
+        # entra con la contraseña anterior (ver `auth._tomar_usuario`).
+        db.execute(
+            update(Usuario)
+            .where(Usuario.id == usuario.id, Usuario.consultorio_id == usuario.consultorio_id)
+            .values(contrasena_hash=hash_)
+        )
+        auth.revocar_sesiones(db, usuario)
+        db.commit()
+    auth.evento(
+        "contrasena_restablecida", usuario_id=usuario.id, consultorio_id=usuario.consultorio_id
+    )
+    aviso = "" if fila.activo else "\nOjo: la cuenta está desactivada y sigue sin poder entrar."
+    return f"Listo: contraseña cambiada y sesiones cerradas.{aviso}"
+
+
+COMANDOS = {"alta": alta, "contrasena": contrasena}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m app.operador", description=__doc__)
+    parser.add_argument(
+        "comando",
+        choices=COMANDOS,
+        help="alta: crea un consultorio y su primer médico · contrasena: la restablece",
+    )
+    comando = COMANDOS[parser.parse_args(argv).comando]
+    try:
+        print(comando())
+    except ErrorOperador as error:
+        print(f"No se cambió nada: {error}.", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as error:
+        # Solo el tipo: el mensaje del driver puede traer datos de la conexión.
+        print(f"Falló la base de datos ({type(error).__name__}).", file=sys.stderr)
+        return 1
+    except (KeyboardInterrupt, EOFError):
+        print("\nCancelado: no se cambió nada.", file=sys.stderr)
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
