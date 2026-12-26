@@ -1,6 +1,84 @@
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700&family=Karla:wght@400;600&display=swap');
 @import 'tailwindcss';
 
+/* Tokens del design lock (QRX-008). Las pantallas usan estos nombres, nunca colores sueltos. */
 @theme {
-  /* Provisional: el design lock define tipografías y color. */
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif;
+  --font-sans: 'Karla', ui-sans-serif, system-ui, sans-serif;
+
+  /* Escala tipográfica: 12 / 16 / 20 / 25 / 32 / 40 (razón 1.25). Héroe: 48. */
+  --text-xs: 0.75rem;
+  --text-base: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5625rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+  --text-hero: 3rem;
+
+  --color-bg: #10151a;
+  --color-surface: #1a222a;
+  --color-surface-2: #222d37;
+  --color-line: #2c3a46;
+  --color-text: #eef2f4;
+  --color-text-2: #9aa8b3;
+  --color-accent: #6fd3b0;
+  --color-accent-ink: #0b1a14;
+  --color-ok: #6fd3b0;
+  --color-ok-ink: #08241a;
+  --color-warn: #f0b35a;
+  --color-warn-ink: #2a1a00;
+  --color-bad: #f08a7e;
+  --color-bad-ink: #2e0b07;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --shadow-1: 0 8px 24px rgb(0 0 0 / 0.28);
+
+  --ease-quirox: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+  }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Movimiento sencillo, 150 a 250 ms; sin movimiento si la persona lo pidió. */
+@utility transition-quirox {
+  transition-property: background-color, color, transform, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-quirox);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
