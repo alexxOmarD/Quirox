@@ -15,3 +15,4 @@
 - 1798254047 | CLAIMED | alexis-2 | claim; next: escribir los 4 tests de test_tiempo_real.py y ver rojo | Harness: unknown | Model: unknown
 - 1798254955 | REVIEW | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/16; evidence: pytest app/tests: 84 passed (11 nuevos de test_tiempo_real); ruff, tsc y lint web OK; smoke PRODUCT_PASS; security-reviewer sin HIGH (arreglos de MEDIUM/LOW aplicados, sin re-revisar); contrato publicar enviado · red at 59da47e: E   AssertionError: assert {'tipo': 'stub'} == {'evento_id':...3466c202f148'}; reviewer: - | Harness: unknown | Model: unknown
 - 1798254961 | REVIEW | alexis-2 | checkpoint; next: Wait for review of SHA 1ae4200 | Harness: unknown | Model: unknown
+- 1798256586 | REVIEW | cris-rev | review; reject; SHA 1ae4200e28eb62d73a7e33e15e49a74606179714; reviewer cris-rev; cause timing (checks green) | Harness: claude-code | Model: claude-opus-5-6
