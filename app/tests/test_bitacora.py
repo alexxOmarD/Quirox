@@ -212,7 +212,7 @@ def test_asistente_no_lee_la_bitacora(app_real, datos):
 def test_la_lista_se_pagina_sin_repetir(app_real, motor_app, datos):
     with sesion(motor_app, datos) as db:
         for i in range(5):
-            bitacora.registrar(db, quien(datos), f"paso.{i}", "consulta", uuid.uuid4())
+            bitacora.registrar(db, quien(datos), f"paso.{'abcde'[i]}", "consulta", uuid.uuid4())
         db.commit()
     medico = cliente_de(app_real)
     assert entrar(medico, datos["correo_medico"]).status_code == 200
