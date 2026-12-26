@@ -18,12 +18,20 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 
-def como_miembro(sentencia: str) -> None:
-    """Quien migra sin ser superusuario necesita ser miembro del dueño de la función."""
+def si_migra_otro(sentencia: str, *, superusuario: bool = True) -> None:
+    """Permisos que `quirox_owner` necesita solo si quien migra es otra cuenta.
+
+    Si migra él mismo ya es dueño de todo: darse permisos falla y quitárselos lo dejaría sin ellos.
+    Con `superusuario=False` tampoco se ejecuta para un superusuario, que no necesita ser miembro.
+    """
+    excepto = "" if superusuario else "AND NOT rolsuper"
     op.execute(
         f"""
         DO $$ BEGIN
-            IF NOT (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) THEN
+            IF EXISTS (
+                SELECT 1 FROM pg_roles
+                WHERE rolname = current_user AND rolname <> 'quirox_owner' {excepto}
+            ) THEN
                 {sentencia};
             END IF;
         END $$
@@ -32,10 +40,10 @@ def como_miembro(sentencia: str) -> None:
 
 
 def upgrade() -> None:
-    op.execute("GRANT USAGE ON SCHEMA public TO quirox_owner")
-    op.execute("GRANT DELETE, SELECT (creado_en) ON intentos_login TO quirox_owner")
-    como_miembro("GRANT quirox_owner TO CURRENT_USER")
-    op.execute("GRANT CREATE ON SCHEMA public TO quirox_owner")
+    si_migra_otro("GRANT USAGE ON SCHEMA public TO quirox_owner")
+    si_migra_otro("GRANT DELETE, SELECT (creado_en) ON intentos_login TO quirox_owner")
+    si_migra_otro("GRANT quirox_owner TO CURRENT_USER", superusuario=False)
+    si_migra_otro("GRANT CREATE ON SCHEMA public TO quirox_owner")
     # `login_ventana_min` y `login_bloqueo_min` no pasan de un día (app/config.py).
     op.execute(
         "CREATE FUNCTION limpiar_intentos_login() RETURNS void LANGUAGE sql VOLATILE "
@@ -45,13 +53,13 @@ def upgrade() -> None:
     op.execute("REVOKE ALL ON FUNCTION limpiar_intentos_login() FROM PUBLIC")
     op.execute("GRANT EXECUTE ON FUNCTION limpiar_intentos_login() TO quirox_app")
     op.execute("ALTER FUNCTION limpiar_intentos_login() OWNER TO quirox_owner")
-    op.execute("REVOKE CREATE ON SCHEMA public FROM quirox_owner")
-    como_miembro("REVOKE quirox_owner FROM CURRENT_USER")
+    si_migra_otro("REVOKE CREATE ON SCHEMA public FROM quirox_owner")
+    si_migra_otro("REVOKE quirox_owner FROM CURRENT_USER", superusuario=False)
 
 
 def downgrade() -> None:
-    como_miembro("GRANT quirox_owner TO CURRENT_USER")
+    si_migra_otro("GRANT quirox_owner TO CURRENT_USER", superusuario=False)
     op.execute("DROP FUNCTION limpiar_intentos_login()")
-    como_miembro("REVOKE quirox_owner FROM CURRENT_USER")
-    op.execute("REVOKE DELETE, SELECT (creado_en) ON intentos_login FROM quirox_owner")
-    op.execute("REVOKE USAGE ON SCHEMA public FROM quirox_owner")
+    si_migra_otro("REVOKE quirox_owner FROM CURRENT_USER", superusuario=False)
+    si_migra_otro("REVOKE DELETE, SELECT (creado_en) ON intentos_login FROM quirox_owner")
+    si_migra_otro("REVOKE USAGE ON SCHEMA public FROM quirox_owner")

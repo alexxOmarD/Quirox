@@ -11,10 +11,12 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from threading import BoundedSemaphore
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from sqlalchemy import func, select, text, update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -24,6 +26,9 @@ from app.models.acceso import IntentoLogin, Sesion, Usuario
 logger = logging.getLogger("quirox.acceso")
 
 _ARGON2 = PasswordHasher()
+# Una ráfaga de logins espera su turno en vez de agotar la memoria. Mientras se tiene el turno solo
+# se calcula, sin esperar a la base, así que no puede trabarse con sus bloqueos.
+_CALCULOS = BoundedSemaphore(settings.contrasenas_simultaneas)
 # Para gastar lo mismo cuando el correo no existe o el usuario está desactivado (A3).
 _SENUELO = _ARGON2.hash(secrets.token_hex(16))
 # Fila que cuenta un intento de la IP, sin importar el correo ni el resultado (A6). Las filas con
@@ -76,7 +81,8 @@ def hash_correo(correo: str) -> str:
 
 
 def hash_contrasena(contrasena: str) -> str:
-    return _ARGON2.hash(contrasena)
+    with _CALCULOS:
+        return _ARGON2.hash(contrasena)
 
 
 def contrasena_valida(contrasena: str) -> bool:
@@ -85,7 +91,8 @@ def contrasena_valida(contrasena: str) -> bool:
 
 def verificar_hash(guardado: str, contrasena: str) -> bool:
     try:
-        return _ARGON2.verify(guardado, contrasena)
+        with _CALCULOS:
+            return _ARGON2.verify(guardado, contrasena)
     except (VerificationError, InvalidHashError):
         return False
 
@@ -192,6 +199,16 @@ def _tomar_usuario(db: Session, usuario: UsuarioSesion) -> Usuario:
     ).one()
 
 
+def _limpiar_intentos(db: Session) -> None:
+    """La sesión ya se guardó: si esto falla, se anota y la persona entra igual."""
+    try:
+        db.execute(text("SELECT limpiar_intentos_login()"))
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("no se pudieron limpiar los intentos de login")
+
+
 def iniciar_sesion(db: Session, correo: str, contrasena: str, ip: str) -> Resultado:
     if falta := frenar_ip(db, ip):
         evento("bloqueo", motivo="ip")
@@ -218,13 +235,17 @@ def iniciar_sesion(db: Session, correo: str, contrasena: str, ip: str) -> Result
 
     usuario = UsuarioSesion(fila.id, fila.nombre, fila.rol, fila.consultorio_id)
     fijar_consultorio(db, usuario.consultorio_id)
-    # S4: mientras se calculaba el hash pudo cambiar la contraseña o desactivarse la cuenta.
+    # S4: mientras se calculaba el hash pudo cambiar la contraseña o desactivarse la cuenta. Si
+    # cambió el hash se verifica otra vez: otro login pudo renovarlo con la misma contraseña.
     vigente = _tomar_usuario(db, usuario)
-    if not vigente.activo or vigente.contrasena_hash != fila.contrasena_hash:
+    if not vigente.activo or (
+        vigente.contrasena_hash != fila.contrasena_hash
+        and not verificar_hash(vigente.contrasena_hash, contrasena)
+    ):
         db.rollback()
         evento("login_fallido", usuario_id=usuario.id)
         return Resultado(error=401, demora=demora)
-    if _ARGON2.check_needs_rehash(fila.contrasena_hash):
+    if _ARGON2.check_needs_rehash(vigente.contrasena_hash):
         vigente.contrasena_hash = hash_contrasena(contrasena)
     token = secrets.token_urlsafe(32)
     db.add(
@@ -237,8 +258,7 @@ def iniciar_sesion(db: Session, correo: str, contrasena: str, ip: str) -> Result
     )
     db.commit()
     evento("login_ok", usuario_id=usuario.id, consultorio_id=usuario.consultorio_id)
-    db.execute(text("SELECT limpiar_intentos_login()"))
-    db.commit()
+    _limpiar_intentos(db)
     return Resultado(token=token, usuario=usuario, demora=demora)
 
 
