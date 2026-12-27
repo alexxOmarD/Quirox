@@ -85,7 +85,8 @@ async def security_headers(
     response.headers.update(SECURITY_HEADERS)
     path = request.url.path
     if path != "/api/docs":
-        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        # Una respuesta puede traer una política más estricta (la descarga de archivos: `sandbox`).
+        response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
     if path.startswith("/api/"):
         # Datos de salud: ni el navegador ni un intermediario guardan respuestas.
         response.headers["Cache-Control"] = "no-store"
