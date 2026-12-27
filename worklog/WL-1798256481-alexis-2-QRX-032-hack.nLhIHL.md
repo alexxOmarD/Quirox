@@ -11,3 +11,4 @@
 ## History
 - 1798256481 | CLAIMED | alexis-2 | claim; next: leer spec 001 I1-I8 y escribir test_usuarios.py, ver rojo | Harness: unknown | Model: unknown
 - 1798256993 | CLAIMED | alexis-2 | checkpoint; next: tras el merge de QRX-008: merge origin/main, web/src/features/invitacion con el kit, capturas, design-critic, done | Harness: unknown | Model: unknown
+- 1798340477 | CLAIMED | alexis-2 | heartbeat; lease until 1798354877 | Harness: unknown | Model: unknown
