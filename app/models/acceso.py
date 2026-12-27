@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Index, text
+from sqlalchemy import BigInteger, Index, LargeBinary, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import DeConsultorio, Modelo, ahora, check, fk, tabla, valores
@@ -89,3 +89,41 @@ class IntentoLogin(Modelo):
     correo_hash: Mapped[str]
     ip: Mapped[str]
     creado_en: Mapped[datetime] = ahora()
+
+
+class SegundoFactor(DeConsultorio):
+    """TOTP de un usuario. Sin `activo_en` está pendiente: aún no confirmó un primer código."""
+
+    __tablename__ = "segundos_factores"
+    __table_args__ = tabla(fk("usuario_id", "usuarios"), UniqueConstraint("usuario_id"))
+
+    usuario_id: Mapped[uuid.UUID]
+    secreto_cifrado: Mapped[bytes] = mapped_column(LargeBinary)
+    activo_en: Mapped[datetime | None]
+    ultimo_paso: Mapped[int | None] = mapped_column(BigInteger)
+    creado_en: Mapped[datetime] = ahora()
+
+
+class CodigoRespaldo(DeConsultorio):
+    __tablename__ = "codigos_respaldo"
+    __table_args__ = tabla(
+        fk("usuario_id", "usuarios"), UniqueConstraint("usuario_id", "codigo_hash")
+    )
+
+    usuario_id: Mapped[uuid.UUID]
+    codigo_hash: Mapped[str]
+    usado_en: Mapped[datetime | None]
+    creado_en: Mapped[datetime] = ahora()
+
+
+class Boleto2FA(DeConsultorio):
+    """Pendiente entre la contraseña y el código. Solo guarda el hash del boleto."""
+
+    __tablename__ = "boletos_2fa"
+    __table_args__ = tabla(fk("usuario_id", "usuarios"))
+
+    usuario_id: Mapped[uuid.UUID]
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    creado_en: Mapped[datetime] = ahora()
+    expira_en: Mapped[datetime]
+    intentos: Mapped[int] = mapped_column(server_default=text("0"))
