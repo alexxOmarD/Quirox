@@ -6,7 +6,7 @@
 - Why: plan 001: NOTIFY ignora RLS; la inactividad debe caducar
 - Failing: ninguno
 - Commands: uv run pytest -q app/tests/test_tiempo_real.py
-- Next: Another agent reviews https://github.com/alexxOmarD/Quirox/pull/16; run .uak/bin/smoke
+- Next: Humano: Auto-merge not explicitly authorized
 
 ## History
 - 1798251569 | CLAIMED | alexis-2 | claim; next: leer Tests y escribirlos primero | Harness: unknown | Model: unknown
@@ -18,3 +18,4 @@
 - 1798256586 | REVIEW | cris-rev | review; reject; SHA 1ae4200e28eb62d73a7e33e15e49a74606179714; reviewer cris-rev; cause timing (checks green) | Harness: claude-code | Model: claude-opus-5-6
 - 1798259418 | REVIEW | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/16; evidence: pytest app/tests exit 0; lote grande falla con el break y pasa sin él · red at 59da47e: E   AssertionError: assert {'tipo': 'stub'} == {'evento_id':...3466c202f148'} · red at 59da47e: E   AssertionError: assert {'tipo': 'stub'} == {'evento_id':...3466c202f148'}; reviewer: - | Harness: unknown | Model: unknown
 - 1798335225 | REVIEW | cris-rev | review; approve; SHA 4ea9927e8804fa788d0d4f735564fc6be7782759; reviewer cris-rev (checks green) | Harness: claude-code | Model: claude-opus-5-6
+- 1798335241 | REVIEW | cris-rev | merge rechazado; Auto-merge not explicitly authorized | Harness: claude-code | Model: claude-opus-5-6
