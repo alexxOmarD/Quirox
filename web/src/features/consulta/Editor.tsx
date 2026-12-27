@@ -1,0 +1,166 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button, Chip, SectionHeader, Stat, Surface } from '../../lib/ui'
+import {
+  camposDe, descartar, ErrorApi, firmar, guardar, mensajeDe, SECCIONES, SIGNOS,
+  type Campos, type Nota,
+} from './datos'
+
+type Props = { nota: Nota; alFirmar: (nota: Nota) => void; alSalir: () => void }
+type Paso = 'escribir' | 'firmar' | 'descartar'
+
+const base =
+  'w-full border border-text-2 bg-surface-2 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
+const ESPERA_MS = 1200
+
+/** Borrador: se guarda solo al dejar de escribir y al salir de la pantalla. */
+export function Editor({ nota, alFirmar, alSalir }: Props) {
+  const [campos, setCampos] = useState<Campos>(() => camposDe(nota))
+  const [guardada, setGuardada] = useState(() => ({ nota, campos }))
+  const [error, setError] = useState<{ texto: string; sinGuardar: boolean } | null>(null)
+  const [paso, setPaso] = useState<Paso>('escribir')
+  const [ocupado, setOcupado] = useState(false)
+
+  // Un guardado a la vez y en orden: cada uno parte de la versión que dejó el anterior.
+  const ultimos = useRef(campos)
+  const servidor = useRef(guardada)
+  const cola = useRef<Promise<unknown>>(Promise.resolve())
+  const cerrada = useRef(false)
+
+  const guardarYa = useCallback((): Promise<Nota> => {
+    const turno = cola.current.then(async () => {
+      const enviados = ultimos.current
+      if (cerrada.current || enviados === servidor.current.campos) return servidor.current.nota
+      const nueva = await guardar(nota.id, servidor.current.nota.version, enviados)
+      servidor.current = { nota: nueva, campos: enviados }
+      setGuardada(servidor.current)
+      setError(null)
+      return nueva
+    })
+    cola.current = turno.catch(() => undefined)
+    return turno
+  }, [nota.id])
+
+  const guardarSolo = useCallback(() => {
+    guardarYa().catch((falla: unknown) => setError({ texto: mensajeDe(falla), sinGuardar: true }))
+  }, [guardarYa])
+
+  useEffect(() => {
+    ultimos.current = campos
+    if (campos === servidor.current.campos) return
+    const espera = setTimeout(guardarSolo, ESPERA_MS)
+    return () => clearTimeout(espera)
+  }, [campos, guardarSolo])
+
+  useEffect(() => {
+    const alOcultar = () => {
+      if (document.visibilityState === 'hidden') guardarSolo()
+    }
+    // Al volver la señal se reintenta lo que se quedó sin guardar.
+    window.addEventListener('online', guardarSolo)
+    document.addEventListener('visibilitychange', alOcultar)
+    return () => {
+      window.removeEventListener('online', guardarSolo)
+      document.removeEventListener('visibilitychange', alOcultar)
+      guardarSolo()
+    }
+  }, [guardarSolo])
+
+  async function terminar(accion: 'firmar' | 'descartar') {
+    setOcupado(true)
+    setError(null)
+    try {
+      if (accion === 'firmar') {
+        const lista = await guardarYa()
+        const firmada = await firmar(nota.id, lista.version)
+        cerrada.current = true
+        alFirmar(firmada)
+      } else {
+        await cola.current
+        await descartar(nota.id)
+        cerrada.current = true
+        alSalir()
+      }
+    } catch (falla) {
+      const incompleta = falla instanceof ErrorApi && falla.faltan.length > 0
+      setError({ texto: mensajeDe(falla), sinGuardar: !incompleta })
+      setPaso('escribir')
+      setOcupado(false)
+    }
+  }
+
+  const cambiar = (campo: keyof Campos, valor: string) => setCampos((c) => ({ ...c, [campo]: valor }))
+  const alDia = campos === guardada.campos
+  const medidasAlDia = campos.peso_kg === guardada.campos.peso_kg && campos.talla_cm === guardada.campos.talla_cm
+
+  return (
+    <div className="grid gap-4">
+      <Surface size="sm">
+        <SectionHeader
+          title="Signos vitales"
+          size="sm"
+          action={
+            <span role="status">
+              {error?.sinGuardar ? <Chip tone="bad">Sin guardar</Chip> : alDia ? <Chip tone="ok">Guardada</Chip> : <Chip>Guardando…</Chip>}
+            </span>
+          }
+        />
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {SIGNOS.map(({ campo, etiqueta, unidad }) => (
+            <label key={campo} className="grid min-w-0 content-end gap-1">
+              <span className="text-xs text-text-2">{etiqueta} ({unidad})</span>
+              <input
+                className={`${base} h-12 rounded-lg px-4`}
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={6}
+                value={campos[campo]}
+                disabled={ocupado}
+                onChange={(e) => cambiar(campo, e.target.value)}
+              />
+            </label>
+          ))}
+        </div>
+        <Stat className="mt-4 border-t border-line pt-4" size="sm" value={(medidasAlDia && guardada.nota.imc) || '—'} label="IMC, calculado" />
+      </Surface>
+      <Surface size="sm">
+        <div className="grid gap-4">
+          {SECCIONES.map(({ campo, etiqueta, ayuda }) => (
+            <label key={campo} className="grid gap-1">
+              <span className="font-display text-xl">{etiqueta}</span>
+              <textarea
+                className={`${base} rounded-lg px-4 py-3`}
+                rows={3}
+                maxLength={4000}
+                placeholder={ayuda}
+                value={campos[campo]}
+                disabled={ocupado}
+                onChange={(e) => cambiar(campo, e.target.value)}
+              />
+            </label>
+          ))}
+        </div>
+      </Surface>
+      {error && <p role="alert" className="text-bad">{error.texto}</p>}
+      {paso === 'escribir' ? (
+        <div className="flex flex-wrap gap-3">
+          <Button onClick={() => setPaso('firmar')}>Firmar nota</Button>
+          <Button variant="ghost" onClick={() => setPaso('descartar')}>Descartar</Button>
+        </div>
+      ) : (
+        <Surface size="sm" role="group" aria-label="Confirmar">
+          <p className="mb-4 font-semibold">
+            {paso === 'firmar'
+              ? 'Una nota firmada ya no se puede cambiar: solo se le agregan adendas.'
+              : 'El borrador dejará de aparecer en las notas del paciente.'}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button disabled={ocupado} onClick={() => void terminar(paso)}>
+              {ocupado ? 'Un momento…' : paso === 'firmar' ? 'Sí, firmar' : 'Sí, descartar'}
+            </Button>
+            <Button variant="ghost" disabled={ocupado} onClick={() => setPaso('escribir')}>Seguir escribiendo</Button>
+          </div>
+        </Surface>
+      )}
+    </div>
+  )
+}
