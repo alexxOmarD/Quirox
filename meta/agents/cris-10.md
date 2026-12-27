@@ -1,11 +1,11 @@
 # cris-10
 Agent: cris-10
 Started: 1798406955
-Events: 1
-Events-Since-Checkpoint: 1
+Events: 2
+Events-Since-Checkpoint: 2
 Checkpoints: 0
 Sessions: 1
 Last-Checkpoint: 0
 Human: crisMmolina
 Last-Session: cris-10-1798406954
-Updated: 1798406955
+Updated: 1798407605
