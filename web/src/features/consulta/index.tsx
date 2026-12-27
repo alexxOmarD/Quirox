@@ -56,7 +56,9 @@ export default function Consulta() {
   }
 
   if (nota) {
-    const editable = nota.estado === 'borrador' && nota.medico_id === quien?.id
+    if (nota.estado === 'borrador' && nota.medico_id === quien?.id) {
+      return <Editor key={nota.id} nota={nota} alFirmar={mostrar} alSalir={volver} />
+    }
     return (
       <>
         <PageHeader
@@ -70,13 +72,7 @@ export default function Consulta() {
         />
         <PageLayout
           recipe="flow"
-          main={
-            editable ? (
-              <Editor key={nota.id} nota={nota} alFirmar={mostrar} alSalir={volver} />
-            ) : (
-              <Lectura nota={nota} esMedico={esMedico} alCambiar={setNota} />
-            )
-          }
+          main={<Lectura nota={nota} esMedico={esMedico} alCambiar={setNota} />}
         />
       </>
     )

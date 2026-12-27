@@ -1,7 +1,8 @@
+import { CaretLeft } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Chip, SectionHeader, Stat, Surface } from '../../lib/ui'
+import { Button, Chip, PageHeader, PageLayout, SectionHeader, Stat, Surface } from '../../lib/ui'
 import {
-  camposDe, descartar, ErrorApi, firmar, guardar, mensajeDe, SECCIONES, SIGNOS,
+  camposDe, cuando, descartar, ErrorApi, firmar, guardar, mensajeDe, SECCIONES, SIGNOS,
   type Campos, type Nota,
 } from './datos'
 
@@ -25,6 +26,7 @@ export function Editor({ nota, alFirmar, alSalir }: Props) {
   const servidor = useRef(guardada)
   const cola = useRef<Promise<unknown>>(Promise.resolve())
   const cerrada = useRef(false)
+  const aviso = useRef<HTMLParagraphElement>(null)
 
   const guardarYa = useCallback((): Promise<Nota> => {
     const turno = cola.current.then(async () => {
@@ -88,79 +90,106 @@ export function Editor({ nota, alFirmar, alSalir }: Props) {
     }
   }
 
+  /** Vuelve a la lista solo cuando ya está guardado; si no se pudo, se queda y lo dice. */
+  async function salir() {
+    try {
+      await guardarYa()
+      alSalir()
+    } catch (falla) {
+      setError({ texto: mensajeDe(falla), sinGuardar: true })
+      requestAnimationFrame(() => aviso.current?.scrollIntoView({ block: 'center' }))
+    }
+  }
+
   const cambiar = (campo: keyof Campos, valor: string) => setCampos((c) => ({ ...c, [campo]: valor }))
   const alDia = campos === guardada.campos
   const medidasAlDia = campos.peso_kg === guardada.campos.peso_kg && campos.talla_cm === guardada.campos.talla_cm
 
   return (
-    <div className="grid gap-4">
-      <Surface size="sm">
-        <SectionHeader
-          title="Signos vitales"
-          size="sm"
-          action={
-            <span role="status">
-              {error?.sinGuardar ? <Chip tone="bad">Sin guardar</Chip> : alDia ? <Chip tone="ok">Guardada</Chip> : <Chip>Guardando…</Chip>}
-            </span>
-          }
-        />
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {SIGNOS.map(({ campo, etiqueta, unidad }) => (
-            <label key={campo} className="grid min-w-0 content-end gap-1">
-              <span className="text-xs text-text-2">{etiqueta} ({unidad})</span>
-              <input
-                className={`${base} h-12 rounded-lg px-4`}
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={6}
-                value={campos[campo]}
-                disabled={ocupado}
-                onChange={(e) => cambiar(campo, e.target.value)}
+    <>
+      <PageHeader
+        title="Nota de consulta"
+        subtitle={`${nota.paciente_nombre}, ${cuando(nota.creada_en)}`}
+        actions={
+          <Button variant="ghost" disabled={ocupado} onClick={() => void salir()}>
+            <CaretLeft size={20} aria-hidden /> Notas
+          </Button>
+        }
+      />
+      <PageLayout
+        recipe="flow"
+        main={
+          <div className="grid gap-4">
+            <Surface size="sm">
+              <SectionHeader
+                title="Signos vitales"
+                size="sm"
+                action={
+                  <span role="status">
+                    {error?.sinGuardar ? <Chip tone="bad">Sin guardar</Chip> : alDia ? <Chip tone="ok">Guardada</Chip> : <Chip>Guardando…</Chip>}
+                  </span>
+                }
               />
-            </label>
-          ))}
-        </div>
-        <Stat className="mt-4 border-t border-line pt-4" size="sm" value={(medidasAlDia && guardada.nota.imc) || '—'} label="IMC, calculado" />
-      </Surface>
-      <Surface size="sm">
-        <div className="grid gap-4">
-          {SECCIONES.map(({ campo, etiqueta, ayuda }) => (
-            <label key={campo} className="grid gap-1">
-              <span className="font-display text-xl">{etiqueta}</span>
-              <textarea
-                className={`${base} rounded-lg px-4 py-3`}
-                rows={3}
-                maxLength={4000}
-                placeholder={ayuda}
-                value={campos[campo]}
-                disabled={ocupado}
-                onChange={(e) => cambiar(campo, e.target.value)}
-              />
-            </label>
-          ))}
-        </div>
-      </Surface>
-      {error && <p role="alert" className="text-bad">{error.texto}</p>}
-      {paso === 'escribir' ? (
-        <div className="flex flex-wrap gap-3">
-          <Button onClick={() => setPaso('firmar')}>Firmar nota</Button>
-          <Button variant="ghost" onClick={() => setPaso('descartar')}>Descartar</Button>
-        </div>
-      ) : (
-        <Surface size="sm" role="group" aria-label="Confirmar">
-          <p className="mb-4 font-semibold">
-            {paso === 'firmar'
-              ? 'Una nota firmada ya no se puede cambiar: solo se le agregan adendas.'
-              : 'El borrador dejará de aparecer en las notas del paciente.'}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button disabled={ocupado} onClick={() => void terminar(paso)}>
-              {ocupado ? 'Un momento…' : paso === 'firmar' ? 'Sí, firmar' : 'Sí, descartar'}
-            </Button>
-            <Button variant="ghost" disabled={ocupado} onClick={() => setPaso('escribir')}>Seguir escribiendo</Button>
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+                {SIGNOS.map(({ campo, etiqueta, unidad }) => (
+                  <label key={campo} className="grid min-w-0 content-end gap-1">
+                    <span className="text-xs text-text-2">{etiqueta} ({unidad})</span>
+                    <input
+                      className={`${base} h-12 rounded-lg px-4`}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      maxLength={6}
+                      value={campos[campo]}
+                      disabled={ocupado}
+                      onChange={(e) => cambiar(campo, e.target.value)}
+                    />
+                  </label>
+                ))}
+              </div>
+              <Stat className="mt-4 border-t border-line pt-4" size="sm" value={(medidasAlDia && guardada.nota.imc) || '—'} label="IMC, calculado" />
+            </Surface>
+            <Surface size="sm">
+              <div className="grid gap-4">
+                {SECCIONES.map(({ campo, etiqueta, ayuda }) => (
+                  <label key={campo} className="grid gap-1">
+                    <span className="font-display text-xl">{etiqueta}</span>
+                    <textarea
+                      className={`${base} rounded-lg px-4 py-3`}
+                      rows={3}
+                      maxLength={4000}
+                      placeholder={ayuda}
+                      value={campos[campo]}
+                      disabled={ocupado}
+                      onChange={(e) => cambiar(campo, e.target.value)}
+                    />
+                  </label>
+                ))}
+              </div>
+            </Surface>
+            {error && <p ref={aviso} role="alert" className="text-bad">{error.texto}</p>}
+            {paso === 'escribir' ? (
+              <div className="flex flex-wrap gap-3">
+                <Button onClick={() => setPaso('firmar')}>Firmar nota</Button>
+                <Button variant="ghost" onClick={() => setPaso('descartar')}>Descartar</Button>
+              </div>
+            ) : (
+              <Surface size="sm" role="group" aria-label="Confirmar">
+                <p className="mb-4 font-semibold">
+                  {paso === 'firmar'
+                    ? 'Una nota firmada ya no se puede cambiar: solo se le agregan adendas.'
+                    : 'El borrador dejará de aparecer en las notas del paciente.'}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Button disabled={ocupado} onClick={() => void terminar(paso)}>
+                    {ocupado ? 'Un momento…' : paso === 'firmar' ? 'Sí, firmar' : 'Sí, descartar'}
+                  </Button>
+                  <Button variant="ghost" disabled={ocupado} onClick={() => setPaso('escribir')}>Seguir escribiendo</Button>
+                </div>
+              </Surface>
+            )}
           </div>
-        </Surface>
-      )}
-    </div>
+        }
+      />
+    </>
   )
 }
