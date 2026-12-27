@@ -15,13 +15,13 @@ from threading import BoundedSemaphore
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import fijar_consultorio
-from app.models.acceso import IntentoLogin, Sesion, Usuario
+from app.models.acceso import Boleto2FA, IntentoLogin, SegundoFactor, Sesion, Usuario
 
 logger = logging.getLogger("quirox.acceso")
 
@@ -61,6 +61,7 @@ class Resultado:
     demora: float = 0
     token: str = ""
     usuario: UsuarioSesion | None = None
+    boleto: str = ""  # contraseña correcta pero falta el segundo paso (spec 001, T2)
 
 
 def evento(nombre: str, **ids) -> None:
@@ -247,6 +248,23 @@ def iniciar_sesion(db: Session, correo: str, contrasena: str, ip: str) -> Result
         return Resultado(error=401, demora=demora)
     if _ARGON2.check_needs_rehash(vigente.contrasena_hash):
         vigente.contrasena_hash = hash_contrasena(contrasena)
+    if db.scalar(
+        select(SegundoFactor.id).where(
+            SegundoFactor.usuario_id == usuario.id, SegundoFactor.activo_en.is_not(None)
+        )
+    ):
+        boleto = _emitir_boleto(db, usuario)
+        evento("login_2fa_pendiente", usuario_id=usuario.id)
+        _limpiar_intentos(db)
+        return Resultado(boleto=boleto, demora=demora)
+    token = abrir_sesion(db, usuario)
+    evento("login_ok", usuario_id=usuario.id, consultorio_id=usuario.consultorio_id)
+    _limpiar_intentos(db)
+    return Resultado(token=token, usuario=usuario, demora=demora)
+
+
+def abrir_sesion(db: Session, usuario: UsuarioSesion) -> str:
+    """Crea la sesión y confirma. Quien llama ya verificó todo lo que hacía falta."""
     token = secrets.token_urlsafe(32)
     db.add(
         Sesion(
@@ -257,9 +275,28 @@ def iniciar_sesion(db: Session, correo: str, contrasena: str, ip: str) -> Result
         )
     )
     db.commit()
-    evento("login_ok", usuario_id=usuario.id, consultorio_id=usuario.consultorio_id)
-    _limpiar_intentos(db)
-    return Resultado(token=token, usuario=usuario, demora=demora)
+    return token
+
+
+def _emitir_boleto(db: Session, usuario: UsuarioSesion) -> str:
+    """Un solo boleto vivo por persona: pedir otro no devuelve los intentos del anterior."""
+    # Empieza con el consultorio para que el segundo paso lo fije antes de buscarlo (RLS).
+    token = f"{usuario.consultorio_id}.{secrets.token_urlsafe(32)}"
+    db.execute(
+        delete(Boleto2FA).where(
+            Boleto2FA.consultorio_id == usuario.consultorio_id, Boleto2FA.usuario_id == usuario.id
+        )
+    )
+    db.add(
+        Boleto2FA(
+            consultorio_id=usuario.consultorio_id,
+            usuario_id=usuario.id,
+            token_hash=hash_token(token),
+            expira_en=datetime.now(UTC) + timedelta(minutes=settings.boleto_vida_min),
+        )
+    )
+    db.commit()
+    return token
 
 
 def resolver_sesion(db: Session, token: str | None) -> SesionVigente | None:
@@ -288,7 +325,16 @@ def revocar_sesiones(
     db: Session, usuario: UsuarioSesion, *, solo: uuid.UUID | None = None,
     menos: uuid.UUID | None = None,
 ) -> None:  # fmt: skip
-    """Sin confirmar: quien llama decide en qué transacción ocurre."""
+    """Sin confirmar: quien llama decide en qué transacción ocurre.
+
+    Un boleto del segundo paso pendiente tampoco sobrevive a una revocación (contraseña nueva).
+    """
+    db.execute(
+        delete(Boleto2FA).where(
+            Boleto2FA.consultorio_id == usuario.consultorio_id,
+            Boleto2FA.usuario_id == usuario.id,
+        )
+    )
     consulta = update(Sesion).where(
         Sesion.consultorio_id == usuario.consultorio_id,
         Sesion.usuario_id == usuario.id,

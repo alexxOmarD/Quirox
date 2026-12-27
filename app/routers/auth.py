@@ -5,13 +5,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from app.config import settings
 from app.deps import COOKIE, BaseDatos, SesionActual, UsuarioActual, ip_cliente, requiere
 from app.schemas.base import Entrada, Rol, Salida
 from app.schemas.base import Id as Identificador
-from app.services import auth
+from app.services import auth, dos_pasos
 
 router = APIRouter(prefix="/api/auth", tags=["acceso"])
 dormir = asyncio.sleep  # las pruebas la reemplazan
@@ -31,8 +31,23 @@ MENSAJES = {
 
 
 class LoginEntrada(Entrada):
-    correo: Correo
-    contrasena: Contrasena
+    """Primer paso: correo y contraseña. Segundo paso: el boleto que se recibió y el código."""
+
+    correo: Correo | None = None
+    contrasena: Contrasena | None = None
+    boleto: Annotated[str, StringConstraints(min_length=1, max_length=128)] | None = None
+    codigo: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)] | None
+    ) = None
+
+    @model_validator(mode="after")
+    def un_paso_completo(self) -> "LoginEntrada":
+        primero = self.correo is not None and self.contrasena is not None
+        segundo = self.boleto is not None and self.codigo is not None
+        campos = [self.correo, self.contrasena, self.boleto, self.codigo]
+        if primero == segundo or sum(c is not None for c in campos) != 2:
+            raise ValueError("manda correo y contraseña, o el boleto y el código")
+        return self
 
 
 class CambioContrasena(Entrada):
@@ -47,7 +62,10 @@ class UsuarioSesionLeer(Salida):
 
 
 class LoginSalida(Entrada):
-    usuario: UsuarioSesionLeer
+    """Con segundo paso activo no hay `usuario` ni cookie: solo el `boleto` para completarlo."""
+
+    usuario: UsuarioSesionLeer | None = None
+    boleto: str | None = None
 
 
 def rechazar(resultado: auth.Resultado) -> None:
@@ -64,6 +82,12 @@ def rechazar(resultado: auth.Resultado) -> None:
 async def login(
     datos: LoginEntrada, request: Request, response: Response, db: BaseDatos
 ) -> LoginSalida:
+    if datos.boleto is not None and datos.codigo is not None:
+        segundo = await run_in_threadpool(
+            dos_pasos.completar_login, db, datos.boleto, datos.codigo, ip_cliente(request)
+        )
+        rechazar(segundo)
+        return entregar_sesion(response, segundo)
     resultado = await run_in_threadpool(
         auth.iniciar_sesion, db, datos.correo, datos.contrasena, ip_cliente(request)
     )
@@ -71,6 +95,12 @@ async def login(
         # Sin ocupar un hilo ni una conexión: la transacción ya terminó.
         await dormir(resultado.demora)
     rechazar(resultado)
+    if resultado.boleto:
+        return LoginSalida(boleto=resultado.boleto)
+    return entregar_sesion(response, resultado)
+
+
+def entregar_sesion(response: Response, resultado: auth.Resultado) -> LoginSalida:
     response.set_cookie(
         COOKIE,
         resultado.token,
