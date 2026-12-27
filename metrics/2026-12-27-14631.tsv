@@ -5,6 +5,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798329462	plan	-	3	conflict	3000	alexis	other
 1798329481	lint	-	1	-	2000	-	claude-code
 1798329487	lint	-	0	-	2000	-	claude-code
@@ -48,3 +49,26 @@
 1798338181	review	QRX-030	0	-	5000	alexis-4	claude-code
 1798339035	done	QRX-008	3	conflict	4000	alexis-2	claude-code
 1798339041	done	QRX-012	3	dependency-pending	3000	alexis-4	claude-code
+1798340149	lint	-	0	-	3000	-	claude-code
+1798340393	status	-	0	-	5000	-	claude-code
+1798340432	done	QRX-008	0	-	6000	alexis-2	claude-code
+1798340440	done	QRX-012	0	-	7000	alexis-4	claude-code
+1798340454	review	QRX-012	0	-	7000	alexis-3	claude-code
+1798340477	heartbeat	QRX-032	0	-	3000	alexis-2	claude-code
+1798340480	status	QRX-032	0	-	2000	alexis-2	claude-code
+1798340502	hook-digest	-	0	-	1000	-	claude-code
+1798340501	review	QRX-012	0	-	6000	alexis-3	claude-code
+1798340523	status	QRX-008	0	-	1000	alexis-2	claude-code
+1798340537	lint	-	1	-	2000	-	claude-code
+1798340546	lint	-	0	-	4000	-	claude-code
+1798340716	checkpoint	QRX-032	0	-	4000	alexis-2	claude-code
+1798340809	status	QRX-032	0	-	1000	alexis-2	claude-code
+1798340886	done	QRX-012	0	-	5000	alexis-4	claude-code
+1798340891	done	QRX-030	0	-	6000	alexis-3	claude-code
+1798340897	done	QRX-011	0	-	5000	alexis-1	claude-code
+1798341316	decision	QRX-032	0	-	4000	alexis-2	claude-code
+1798341320	learn	-	0	-	3000	alexis-2	claude-code
+1798341333	done	QRX-032	0	-	7000	alexis-2	claude-code
+1798341350	msg	-	0	-	4000	alexis-2	claude-code
+1798341354	review	QRX-032	3	own-review	1000	alexis-2	claude-code
+1798341355	review	QRX-032	0	-	5000	alexis-3	claude-code
