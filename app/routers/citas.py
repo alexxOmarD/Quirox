@@ -1,11 +1,11 @@
 """Agenda: citas sin empalmes por médico (QRX-014)."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import StringConstraints, model_validator
+from pydantic import AwareDatetime, StringConstraints, model_validator
 
 from app.deps import BaseDatos, ConsultorioActual, requiere
 from app.routers.pacientes import aviso_duplicado
@@ -17,11 +17,25 @@ router = APIRouter(prefix="/api/citas", tags=["citas"])
 Tipo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 
 
+DURACION_MAXIMA = timedelta(hours=12)
+DESDE = datetime(2020, 1, 1, tzinfo=UTC)
+HASTA = datetime(2100, 1, 1, tzinfo=UTC)
+
+
+def _revisar_horas(inicio: datetime, fin: datetime) -> None:
+    if fin <= inicio:
+        raise ValueError("la cita debe terminar después de empezar")
+    if fin - inicio > DURACION_MAXIMA:
+        raise ValueError("una cita no dura más de 12 horas")
+    if not DESDE <= inicio < HASTA:
+        raise ValueError("la fecha de la cita está fuera de rango")
+
+
 class CitaCrear(Entrada):
     medico_id: uuid.UUID
     sede_id: uuid.UUID
-    inicio: datetime
-    fin: datetime
+    inicio: AwareDatetime
+    fin: AwareDatetime
     tipo: Tipo = "consulta"
     paciente_id: uuid.UUID | None = None
     solicitud_id: uuid.UUID | None = None
@@ -29,25 +43,19 @@ class CitaCrear(Entrada):
 
     @model_validator(mode="after")
     def _revisar(self):
-        if self.fin <= self.inicio:
-            raise ValueError("la cita debe terminar después de empezar")
+        _revisar_horas(self.inicio, self.fin)
         if self.paciente_id is None and self.solicitud_id is None:
             raise ValueError("falta el paciente o la solicitud")
-        if self.inicio.tzinfo is None or self.fin.tzinfo is None:
-            raise ValueError("las horas llevan zona horaria")
         return self
 
 
 class CitaReprogramar(Entrada):
-    inicio: datetime
-    fin: datetime
+    inicio: AwareDatetime
+    fin: AwareDatetime
 
     @model_validator(mode="after")
     def _revisar(self):
-        if self.fin <= self.inicio:
-            raise ValueError("la cita debe terminar después de empezar")
-        if self.inicio.tzinfo is None or self.fin.tzinfo is None:
-            raise ValueError("las horas llevan zona horaria")
+        _revisar_horas(self.inicio, self.fin)
         return self
 
 
@@ -97,8 +105,8 @@ def crear(datos: CitaCrear, db: BaseDatos, consultorio: ConsultorioActual):
 def listar(
     db: BaseDatos,
     consultorio: ConsultorioActual,
-    desde: datetime,
-    hasta: datetime,
+    desde: AwareDatetime,
+    hasta: AwareDatetime,
     medico_id: uuid.UUID | None = None,
     sede_id: uuid.UUID | None = None,
 ) -> list[CitaAgenda]:

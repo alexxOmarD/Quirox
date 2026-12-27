@@ -107,6 +107,7 @@ def crear(
         if solicitud.estado != "nueva":
             return Resultado(error=409, detalle="la solicitud ya no está nueva")
 
+    ligar = False
     if paciente_id is not None:
         paciente = db.scalar(
             select(Paciente).where(
@@ -116,13 +117,15 @@ def crear(
         if paciente is None:
             return Resultado(error=404, detalle="paciente no encontrado")
     elif solicitud is not None:
-        if not confirmar_duplicado and (
-            existentes := pacientes.duplicados(db, consultorio_id, solicitud.telefono)
-        ):
+        existentes = pacientes.duplicados(db, consultorio_id, solicitud.telefono)
+        if existentes and not confirmar_duplicado:
             return Resultado(error=409, detalle="duplicado", duplicados=existentes)
         paciente = pacientes.crear(
             db, consultorio_id, {"nombre": solicitud.nombre, "telefono": solicitud.telefono}
         )
+        # P2c: el formulario es público y no identifica a quien lo llena. Su consentimiento solo
+        # pasa a una ficha recién creada y sin duplicado; en cualquier otro caso se queda en la solicitud.
+        ligar = not existentes
     else:
         return Resultado(error=422, detalle="falta el paciente o la solicitud")
 
@@ -139,7 +142,8 @@ def crear(
         solicitud.estado = "convertida"
         solicitud.paciente_id = paciente.id
         db.flush()
-        _ligar_consentimiento(db, consultorio_id, solicitud, paciente)
+        if ligar:
+            _ligar_consentimiento(db, consultorio_id, solicitud, paciente)
         datos["solicitud_id"] = str(solicitud.id)
     tiempo_real.publicar(db, "cita.creada", datos)
     db.commit()

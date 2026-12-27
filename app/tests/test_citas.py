@@ -57,8 +57,8 @@ def cita(agenda, inicio=0, fin=30, **cambios) -> dict:
         "paciente_id": str(agenda["paciente"]),
         "medico_id": str(agenda["medico"]),
         "sede_id": str(agenda["sede"]),
-        "inicio": hora(inicio),
-        "fin": hora(fin),
+        "inicio": inicio if isinstance(inicio, str) else hora(inicio),
+        "fin": fin if isinstance(fin, str) else hora(fin),
         "tipo": "consulta",
     }
     return {**cuerpo, **cambios}
@@ -292,3 +292,76 @@ def test_el_consentimiento_del_formulario_pasa_al_paciente_nuevo(app_real, admin
         s=agenda["solicitud"],
     )
     assert ligado == respuesta.json()["paciente_id"]
+
+
+def _consentimiento_de_la_solicitud(admin, agenda):
+    with admin.begin() as c:
+        aviso = insertar(
+            c, "avisos_privacidad", consultorio_id=agenda["consultorio"], version=1, texto="Aviso ficticio",
+            finalidades=json.dumps(["atencion", "ia_terceros"]),
+        )  # fmt: skip
+        insertar(
+            c, "consentimientos", consultorio_id=agenda["consultorio"], tipo="otorgamiento",
+            aviso_id=aviso, decisiones=json.dumps({"atencion": "aceptada", "ia_terceros": "aceptada"}),
+            medio="formulario", solicitud_id=agenda["solicitud"],
+        )  # fmt: skip
+
+
+def _ligados(admin, agenda) -> int:
+    return uno(
+        admin,
+        "SELECT count(*) FROM consentimientos WHERE solicitud_id = :s AND paciente_id IS NOT NULL",
+        s=agenda["solicitud"],
+    )
+
+
+def test_un_paciente_existente_sin_registros_no_hereda_el_consentimiento_del_formulario(
+    app_real, admin, agenda
+):
+    # El formulario es público y no identifica a quien lo llena: no puede dar consentimiento a una ficha ajena.
+    _consentimiento_de_la_solicitud(admin, agenda)
+    cuerpo = cita(
+        agenda, solicitud_id=str(agenda["solicitud"])
+    )  # paciente_id = ficha existente sin registros
+
+    assert asistente(app_real, agenda).post("/api/citas", json=cuerpo).status_code == 201
+
+    assert _ligados(admin, agenda) == 0
+
+
+def test_un_duplicado_confirmado_no_hereda_el_consentimiento_del_formulario(
+    app_real, admin, agenda
+):
+    _consentimiento_de_la_solicitud(admin, agenda)
+    with admin.begin() as c:
+        insertar(
+            c, "pacientes", consultorio_id=agenda["consultorio"], nombre="Otra Persona Ficticia",
+            telefono="55 2222 1111",
+        )  # fmt: skip
+    cuerpo = cita(agenda, confirmar_duplicado=True)
+    del cuerpo["paciente_id"]
+    cuerpo["solicitud_id"] = str(agenda["solicitud"])
+
+    assert asistente(app_real, agenda).post("/api/citas", json=cuerpo).status_code == 201
+
+    assert _ligados(admin, agenda) == 0
+
+
+def test_get_con_horas_sin_zona_se_rechaza_con_422(app_real, agenda):
+    puerta = asistente(app_real, agenda)
+
+    mezcla = puerta.get("/api/citas", params={"desde": "2027-03-01T00:00:00", "hasta": hora(600)})
+
+    assert mezcla.status_code == 422
+
+
+def test_una_cita_no_puede_durar_mas_de_doce_horas_ni_ir_al_siglo_equivocado(app_real, agenda):
+    puerta = asistente(app_real, agenda)
+
+    larga = puerta.post("/api/citas", json=cita(agenda, 0, 13 * 60))
+    lejana = puerta.post(
+        "/api/citas",
+        json=cita(agenda, inicio="2999-01-01T09:00:00+00:00", fin="2999-01-01T09:30:00+00:00"),
+    )
+
+    assert larga.status_code == 422 and lejana.status_code == 422
