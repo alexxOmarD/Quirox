@@ -255,7 +255,7 @@ def test_restablecer_exige_la_cuenta_de_la_aplicacion(admin, datos, teclear, mon
     assert guardado == HASH
 
 
-def test_semilla_usa_la_cuenta_duena(admin, cuentas, capsys):
+def test_semilla_usa_la_cuenta_duena(admin, cuentas, monkeypatch, capsys):
     # La cuenta de la aplicación no puede crear consultorios: si la usara, fallaría.
     usadas = []
     from app.fixtures import semilla
@@ -267,9 +267,13 @@ def test_semilla_usa_la_cuenta_duena(admin, cuentas, capsys):
         return real(motor)
 
     semilla.cargar = anotar
+    base = make_url(settings.database_url).database
+    monkeypatch.setattr("sys.argv", ["app.fixtures", "--base", base])
     try:
-        runpy.run_module("app.fixtures", run_name="__main__")
+        with pytest.raises(SystemExit) as salida:
+            runpy.run_module("app.fixtures", run_name="__main__")
     finally:
         semilla.cargar = real
+    assert salida.value.code == 0
     assert usadas == [make_url(settings.database_url).username]
     assert "consultorio:" in capsys.readouterr().out
