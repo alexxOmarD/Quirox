@@ -154,10 +154,14 @@ def guardar(
     """Cambia solo lo que se manda, y solo si parte de la última versión (N13)."""
     consulta = _borrador_propio(db, quien, consulta_id)
     if consulta.version != version:
+        # El mismo guardado otra vez: llegó, pero la respuesta se perdió en el camino.
+        if all(getattr(consulta, campo) == v for campo, v in (signos | secciones).items()):
+            return consulta
         raise VersionVieja
     _escribir(consulta, signos, secciones)
     consulta.version += 1
     db.flush()
+    db.refresh(consulta)  # 72.5 se responde como se lee después: 72.50
     return consulta
 
 

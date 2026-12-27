@@ -159,6 +159,15 @@ def test_guardado_con_version_vieja_se_rechaza(medico, datos):
     assert medico.get(f"/api/consultas/{nota['id']}").json()["plan"] == ganador["plan"]
 
 
+def test_repetir_un_guardado_cuya_respuesta_se_perdio_no_es_conflicto(medico, datos):
+    nota = crear(medico, datos).json()
+    cambios = {"plan": "Plan", "signos_vitales": {"peso_kg": "72.5"}, "diagnosticos": ["Dx"]}
+    primera = guardar(medico, nota, **cambios)
+    repetida = guardar(medico, nota, **cambios)
+    assert (repetida.status_code, repetida.json()) == (200, primera.json())
+    assert guardar(medico, nota, **cambios | {"plan": "Otro"}).status_code == 409
+
+
 # --- Firma --------------------------------------------------------------------------------------
 
 

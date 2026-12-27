@@ -26,17 +26,26 @@ export function Editor({ nota, alFirmar, alSalir }: Props) {
   const servidor = useRef(guardada)
   const cola = useRef<Promise<unknown>>(Promise.resolve())
   const cerrada = useRef(false)
-  const aviso = useRef<HTMLParagraphElement>(null)
+  // Lo enviado sin recibir respuesta: pudo llegar, así que se repite igual antes de mandar lo nuevo.
+  const sinRespuesta = useRef<Campos | null>(null)
+  const aviso = useRef<HTMLDivElement>(null)
 
   const guardarYa = useCallback((): Promise<Nota> => {
     const turno = cola.current.then(async () => {
-      const enviados = ultimos.current
-      if (cerrada.current || enviados === servidor.current.campos) return servidor.current.nota
-      const nueva = await guardar(nota.id, servidor.current.nota.version, enviados)
-      servidor.current = { nota: nueva, campos: enviados }
-      setGuardada(servidor.current)
-      setError(null)
-      return nueva
+      while (!cerrada.current && (sinRespuesta.current ?? ultimos.current) !== servidor.current.campos) {
+        const enviados: Campos = sinRespuesta.current ?? ultimos.current
+        try {
+          const nueva = await guardar(nota.id, servidor.current.nota.version, enviados)
+          servidor.current = { nota: nueva, campos: enviados }
+          sinRespuesta.current = null
+        } catch (falla) {
+          sinRespuesta.current = falla instanceof ErrorApi ? null : enviados
+          throw falla
+        }
+        setGuardada(servidor.current)
+        setError(null)
+      }
+      return servidor.current.nota
     })
     cola.current = turno.catch(() => undefined)
     return turno
@@ -99,6 +108,11 @@ export function Editor({ nota, alFirmar, alSalir }: Props) {
       setError({ texto: mensajeDe(falla), sinGuardar: true })
       requestAnimationFrame(() => aviso.current?.scrollIntoView({ block: 'center' }))
     }
+  }
+
+  function salirSinGuardar() {
+    cerrada.current = true
+    alSalir()
   }
 
   const cambiar = (campo: keyof Campos, valor: string) => setCampos((c) => ({ ...c, [campo]: valor }))
@@ -166,7 +180,14 @@ export function Editor({ nota, alFirmar, alSalir }: Props) {
                 ))}
               </div>
             </Surface>
-            {error && <p ref={aviso} role="alert" className="text-bad">{error.texto}</p>}
+            {error && (
+              <div ref={aviso} className="grid justify-items-start gap-2">
+                <p role="alert" className="text-bad">{error.texto}</p>
+                {error.sinGuardar && (
+                  <Button variant="ghost" size="sm" disabled={ocupado} onClick={salirSinGuardar}>Salir sin guardar</Button>
+                )}
+              </div>
+            )}
             {paso === 'escribir' ? (
               <div className="flex flex-wrap gap-3">
                 <Button onClick={() => setPaso('firmar')}>Firmar nota</Button>
