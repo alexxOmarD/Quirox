@@ -149,7 +149,7 @@ Supuestos del plan:
 - **Estimate:** 4 h
 - **Rubric / Spec:** IDEA.md §0 (tema claro, calendario como pantalla principal, animaciones 150–250 ms, responsive, PWA)
 - **Depends on:** QRX-001
-- **Paths:** web/DESIGN.md, web/src/index.css, web/src/lib/ui/, web/src/App.tsx, web/public/design-lock/
+- **Paths:** web/DESIGN.md, web/src/index.css, web/src/lib/ui/, web/src/App.tsx, web/public/design-lock/, web/package.json, web/package-lock.json
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Correr `/uak-design-lock`: 3 direcciones con capturas y la persona elige una (la dirección no se escribe aquí)
@@ -565,7 +565,7 @@ Supuestos del plan:
 - **Estimate:** 4 h
 - **Rubric / Spec:** IDEA.md §6 Usuario · `docs/specs/001-acceso/`
 - **Depends on:** QRX-001, QRX-009
-- **Paths:** app/routers/dos_pasos.py, app/services/dos_pasos.py, app/tests/test_dos_pasos.py, web/src/features/dos-pasos/
+- **Paths:** app/routers/dos_pasos.py, app/services/dos_pasos.py, app/tests/test_dos_pasos.py, web/src/features/dos-pasos/, app/models/acceso.py, app/services/auth.py, app/routers/auth.py, app/deps.py, app/config.py, migrations/versions/, pyproject.toml, uv.lock
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - TOTP con app de autenticación y códigos de respaldo; obligatorio para el médico
