@@ -15,11 +15,16 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import get_db
 from app.models.base import DeConsultorio
-from app.services import auth, permisos
+from app.services import auth, dos_pasos, permisos
 
 COOKIE = "__Host-quirox_sesion"
 
 BaseDatos = Annotated[Session, Depends(get_db)]
+
+# Un médico sin segundo paso solo puede activarlo, ver quién es y salir (spec 001, T1).
+SIN_SEGUNDO_PASO = frozenset(
+    {"/api/2fa/iniciar", "/api/2fa/activar", "/api/auth/yo", "/api/auth/logout"}
+)
 
 
 def origen_valido(origen: str | None) -> bool:
@@ -39,6 +44,13 @@ def sesion_actual(request: Request, db: BaseDatos) -> auth.SesionVigente:
     sesion = auth.resolver_sesion(db, request.cookies.get(COOKIE))
     if sesion is None:
         raise HTTPException(401, "inicia sesión")
+    if (
+        settings.exigir_dos_pasos
+        and sesion.usuario.rol == "medico"
+        and request.url.path not in SIN_SEGUNDO_PASO
+        and not dos_pasos.tiene_segundo_paso(db, sesion.usuario.id)
+    ):
+        raise HTTPException(403, "activa la verificación en dos pasos para continuar")  # T1
     return sesion
 
 

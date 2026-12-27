@@ -1,8 +1,27 @@
 """Verificación en dos pasos (spec 001, T1-T5). El reloj siempre se inyecta, nunca se espera."""
 
+import base64
+from datetime import UTC, datetime
+
 import pytest
 
-from app.services import dos_pasos
+from app.config import settings
+from app.services import auth, dos_pasos
+from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
+    COOKIE,
+    admin,
+    app_real,
+    cambiar,
+    cliente_de,
+    crear_consultorio,
+    datos,
+    entrar,
+    insertar,
+    motor_app,
+    uno,
+)
+
+# ruff: noqa: F811
 
 # RFC 6238, Apéndice B (SHA-1, secreto ASCII de 20 bytes): tiempo -> código de 8 dígitos.
 SECRETO_RFC = b"12345678901234567890"
@@ -80,3 +99,188 @@ def test_matriz_qr_es_cuadrada_de_booleanos():
     assert len(matriz) >= 21
     assert all(len(fila) == len(matriz) for fila in matriz)
     assert any(any(fila) for fila in matriz)
+
+
+# --- Login con segundo paso (spec 001, T1-T5), contra PostgreSQL ---------------------------------
+
+AHORA = 1_800_000_000.0  # un instante fijo: ninguna prueba espera el reloj de verdad
+PASO = dos_pasos.paso_en(AHORA)
+
+
+@pytest.fixture
+def reloj(monkeypatch):
+    monkeypatch.setattr(dos_pasos, "reloj", lambda: AHORA)
+
+
+@pytest.fixture
+def llave(monkeypatch):
+    monkeypatch.setattr(settings, "llave_dos_pasos", base64.b64encode(LLAVE).decode())
+
+
+def activar_2fa(admin, datos, usuario="medico", respaldo=()):
+    """Deja al usuario con el segundo paso ya activo; devuelve su secreto."""
+    secreto = dos_pasos.nuevo_secreto()
+    with admin.begin() as c:
+        insertar(
+            c, "segundos_factores", consultorio_id=datos["consultorio"], usuario_id=datos[usuario],
+            secreto_cifrado=dos_pasos.cifrar(secreto, LLAVE), activo_en=datetime.now(UTC),
+        )  # fmt: skip
+        for codigo in respaldo:
+            insertar(
+                c, "codigos_respaldo", consultorio_id=datos["consultorio"],
+                usuario_id=datos[usuario], codigo_hash=dos_pasos.hash_codigo(codigo),
+            )  # fmt: skip
+    return secreto
+
+
+def primer_paso(cliente, datos):
+    respuesta = entrar(cliente, datos["correo_medico"])
+    assert respuesta.status_code == 200
+    return respuesta
+
+
+def segundo_paso(cliente, boleto, codigo):
+    return cliente.post("/api/auth/login", json={"boleto": boleto, "codigo": codigo})
+
+
+def sesiones(admin, datos) -> int:
+    return uno(admin, "SELECT count(*) FROM sesiones WHERE usuario_id = :u", u=datos["medico"])
+
+
+def test_codigo_totp_valido_completa_el_login(admin, app_real, datos, reloj, llave):
+    secreto = activar_2fa(admin, datos)
+    cliente = cliente_de(app_real)
+
+    paso1 = primer_paso(cliente, datos)
+    assert paso1.json()["usuario"] is None and paso1.json()["boleto"]
+    assert COOKIE not in cliente.cookies and sesiones(admin, datos) == 0
+
+    codigo = dos_pasos.codigo_totp(secreto, PASO)
+    paso2 = segundo_paso(cliente, paso1.json()["boleto"], codigo)
+    assert paso2.status_code == 200
+    assert paso2.json()["usuario"]["id"] == str(datos["medico"])
+    assert COOKIE in cliente.cookies and sesiones(admin, datos) == 1
+    assert cliente.get("/api/auth/yo").json()["id"] == str(datos["medico"])
+
+
+def test_codigo_invalido_no_completa_el_login(admin, app_real, datos, reloj, llave):
+    secreto = activar_2fa(admin, datos)
+    cliente = cliente_de(app_real)
+    boleto = primer_paso(cliente, datos).json()["boleto"]
+
+    malo = dos_pasos.codigo_totp(secreto, PASO + 10)
+    respuesta = segundo_paso(cliente, boleto, malo)
+    assert respuesta.status_code == 401
+    assert COOKIE not in cliente.cookies and sesiones(admin, datos) == 0
+    assert "set-cookie" not in respuesta.headers
+
+
+def test_codigo_de_respaldo_solo_sirve_una_vez(admin, app_real, datos, reloj, llave):
+    activar_2fa(admin, datos, respaldo=["abcde-23456"])
+    cliente = cliente_de(app_real)
+    primero = segundo_paso(cliente, primer_paso(cliente, datos).json()["boleto"], "ABCDE-23456")
+    assert primero.status_code == 200
+
+    otro = cliente_de(app_real)
+    segundo = segundo_paso(otro, primer_paso(otro, datos).json()["boleto"], "abcde-23456")
+    assert segundo.status_code == 401
+    assert sesiones(admin, datos) == 1
+
+
+def test_codigo_totp_no_se_reutiliza(admin, app_real, datos, reloj, llave):
+    secreto = activar_2fa(admin, datos)
+    codigo = dos_pasos.codigo_totp(secreto, PASO)
+    cliente = cliente_de(app_real)
+    assert (
+        segundo_paso(cliente, primer_paso(cliente, datos).json()["boleto"], codigo).status_code
+        == 200
+    )
+
+    otro = cliente_de(app_real)
+    repetido = segundo_paso(otro, primer_paso(otro, datos).json()["boleto"], codigo)
+    assert repetido.status_code == 401
+    assert sesiones(admin, datos) == 1
+
+
+def test_boleto_2fa_vence_y_limita_intentos(admin, app_real, datos, reloj, llave, monkeypatch):
+    secreto = activar_2fa(admin, datos)
+    bueno = dos_pasos.codigo_totp(secreto, PASO)
+    malo = dos_pasos.codigo_totp(secreto, PASO + 10)
+
+    cliente = cliente_de(app_real)
+    boleto = primer_paso(cliente, datos).json()["boleto"]
+    for _ in range(5):
+        assert segundo_paso(cliente, boleto, malo).status_code == 401
+    # Agotados los intentos, ni el código correcto sirve: hay que pedir la contraseña otra vez.
+    assert segundo_paso(cliente, boleto, bueno).status_code == 401
+    assert sesiones(admin, datos) == 0
+
+    # Los fallos del segundo paso cuentan como fallos de login: esa IP queda bloqueada un rato.
+    assert entrar(cliente, datos["correo_medico"]).status_code == 429
+
+    cliente = cliente_de(app_real)
+    vencido = primer_paso(cliente, datos).json()["boleto"]
+    cambiar(
+        admin, "UPDATE boletos_2fa SET expira_en = now() - interval '1 second' WHERE token_hash = :h",
+        h=auth.hash_token(vencido),
+    )  # fmt: skip
+    assert segundo_paso(cliente, vencido, bueno).status_code == 401
+    assert sesiones(admin, datos) == 0
+    assert (
+        uno(admin, "SELECT count(*) FROM boletos_2fa WHERE usuario_id = :u", u=datos["medico"]) == 1
+    )
+
+
+def test_el_boleto_solo_guarda_el_hash_y_no_vale_si_se_desactiva_la_cuenta(
+    admin, app_real, datos, reloj, llave
+):
+    secreto = activar_2fa(admin, datos)
+    cliente = cliente_de(app_real)
+    boleto = primer_paso(cliente, datos).json()["boleto"]
+    guardado = uno(
+        admin, "SELECT token_hash FROM boletos_2fa WHERE usuario_id = :u", u=datos["medico"]
+    )
+    assert guardado == auth.hash_token(boleto) != boleto
+    cambiar(admin, "UPDATE usuarios SET activo = false WHERE id = :u", u=datos["medico"])
+    codigo = dos_pasos.codigo_totp(secreto, PASO)
+    assert segundo_paso(cliente, boleto, codigo).status_code == 401
+    assert sesiones(admin, datos) == 0
+
+
+def test_medico_sin_2fa_solo_puede_activarlo(admin, app_real, datos, reloj, llave, monkeypatch):
+    monkeypatch.setattr(settings, "exigir_dos_pasos", True)
+    cliente = cliente_de(app_real)
+    assert entrar(cliente, datos["correo_medico"]).status_code == 200
+
+    # Mientras no active el segundo paso, todo lo demás se le cierra.
+    cambio = {"actual": "x" * 12, "nueva": "y" * 12}
+    cerrado = cliente.post("/api/auth/contrasena", json=cambio)
+    assert cerrado.status_code == 403 and "dos pasos" in cerrado.json()["detail"]
+    assert cliente.get("/api/auth/yo").status_code == 200
+
+    inicio = cliente.post("/api/2fa/iniciar")
+    assert inicio.status_code == 200
+    cuerpo = inicio.json()
+    assert cuerpo["uri"].startswith("otpauth://totp/") and len(cuerpo["matriz"]) >= 21
+    secreto = base64.b32decode(cuerpo["clave"])
+    malo = cliente.post(
+        "/api/2fa/activar", json={"codigo": dos_pasos.codigo_totp(secreto, PASO + 9)}
+    )
+    assert malo.status_code == 401
+    ok = cliente.post("/api/2fa/activar", json={"codigo": dos_pasos.codigo_totp(secreto, PASO)})
+    assert ok.status_code == 200 and len(ok.json()["respaldo"]) == 10
+
+    # Ya activo: la petición llega a su endpoint (que rechaza la contraseña actual, no el segundo paso).
+    abierto = cliente.post("/api/auth/contrasena", json=cambio)
+    assert "dos pasos" not in abierto.json()["detail"]
+    hashes = uno(
+        admin, "SELECT count(*) FROM codigos_respaldo WHERE usuario_id = :u", u=datos["medico"]
+    )
+    assert hashes == 10
+
+
+def test_el_asistente_no_necesita_segundo_paso(admin, app_real, datos, reloj, llave, monkeypatch):
+    monkeypatch.setattr(settings, "exigir_dos_pasos", True)
+    cliente = cliente_de(app_real)
+    assert entrar(cliente, datos["correo_asistente"]).status_code == 200
+    assert cliente.get("/api/auth/yo").status_code == 200

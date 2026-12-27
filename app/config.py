@@ -31,6 +31,14 @@ class Settings(BaseSettings):
     # Contraseñas que cada proceso calcula a la vez; cada una ocupa unos 64 MB (Argon2id).
     contrasenas_simultaneas: int = Field(default=4, gt=0)
 
+    # Segundo paso (spec 001 T1-T5, propuesto). La llave cifra el secreto TOTP: 32 bytes en base64.
+    # Sin llave el segundo paso no se puede activar ni verificar (falla cerrado).
+    llave_dos_pasos: str | None = None
+    # Mientras sea False, un médico sin TOTP entra como antes; en producción se enciende (T1).
+    exigir_dos_pasos: bool = False
+    boleto_vida_min: int = Field(default=5, gt=0, le=60)
+    boleto_intentos: int = Field(default=5, gt=0)
+
     # `/api/docs` solo en desarrollo: API_DOCS=true.
     api_docs: bool = False
 

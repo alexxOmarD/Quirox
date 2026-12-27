@@ -2,14 +2,29 @@
 
 import base64
 import hmac
+import logging
 import secrets
 import struct
+import time
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from hashlib import sha1, sha256
 from urllib.parse import quote
 
 import segno
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.db import fijar_consultorio
+from app.models.acceso import Boleto2FA, CodigoRespaldo, IntentoLogin, SegundoFactor, Usuario
+from app.services import auth
+
+logger = logging.getLogger("quirox.acceso")
 
 PASO_S = 30
 VENTANA = 1  # se acepta el paso anterior y el siguiente por desfase del reloj del teléfono
@@ -92,3 +107,184 @@ def uri_otpauth(secreto: bytes, cuenta: str, emisor: str) -> str:
 def matriz_qr(texto: str) -> list[list[bool]]:
     """Módulos del QR como matriz: la pantalla los dibuja como SVG (el CSP bloquea imágenes data:)."""
     return [[bool(m) for m in fila] for fila in segno.make(texto, error="m", micro=False).matrix]
+
+
+# --- Activación y segundo paso del login (necesitan la base) ------------------------------------
+
+
+def reloj() -> float:
+    """Las pruebas la reemplazan: ninguna espera el reloj de verdad."""
+    return time.time()
+
+
+def _llave() -> bytes | None:
+    if not settings.llave_dos_pasos:
+        return None
+    try:
+        return base64.b64decode(settings.llave_dos_pasos, validate=True)
+    except ValueError:
+        return None
+
+
+@dataclass(frozen=True)
+class Activacion:
+    clave: str
+    uri: str
+    matriz: list[list[bool]]
+
+
+def iniciar_activacion(db: Session, usuario: auth.UsuarioSesion) -> Activacion | None:
+    """Secreto nuevo, pendiente hasta que se confirme un primer código. None: ya está activo."""
+    auth._tomar_usuario(db, usuario)
+    actual = db.scalars(select(SegundoFactor).where(SegundoFactor.usuario_id == usuario.id)).first()
+    if actual and actual.activo_en:
+        db.rollback()
+        return None
+    secreto = nuevo_secreto()
+    cifrado = cifrar(secreto, _llave())  # sin llave válida falla cerrado, antes de guardar nada
+    if actual:
+        actual.secreto_cifrado = cifrado
+    else:
+        db.add(
+            SegundoFactor(
+                consultorio_id=usuario.consultorio_id,
+                usuario_id=usuario.id,
+                secreto_cifrado=cifrado,
+            )
+        )
+    correo = db.scalar(select(Usuario.correo).where(Usuario.id == usuario.id))
+    try:
+        db.commit()
+    except IntegrityError:  # dos activaciones a la vez: gana la primera
+        db.rollback()
+        return None
+    uri = uri_otpauth(secreto, correo, "Quirox")
+    return Activacion(base64.b32encode(secreto).decode().rstrip("="), uri, matriz_qr(uri))
+
+
+def activar(db: Session, usuario: auth.UsuarioSesion, codigo: str) -> list[str] | None:
+    """Confirma el primer código y entrega los códigos de respaldo, una sola vez."""
+    factor = db.scalars(
+        select(SegundoFactor)
+        .where(SegundoFactor.usuario_id == usuario.id, SegundoFactor.activo_en.is_(None))
+        .with_for_update()
+    ).first()
+    if factor is None or not codigo.isascii():
+        db.rollback()
+        return None
+    paso = paso_valido(descifrar(factor.secreto_cifrado, _llave()), codigo, paso_en(reloj()))
+    if paso is None:
+        db.rollback()
+        return None
+    factor.activo_en = datetime.now(UTC)
+    factor.ultimo_paso = paso
+    claros, hashes = codigos_respaldo()
+    db.execute(delete(CodigoRespaldo).where(CodigoRespaldo.usuario_id == usuario.id))
+    db.add_all(
+        CodigoRespaldo(
+            consultorio_id=usuario.consultorio_id, usuario_id=usuario.id, codigo_hash=hash_
+        )
+        for hash_ in hashes
+    )
+    db.commit()
+    auth.evento("2fa_activado", usuario_id=usuario.id)
+    return claros
+
+
+def tiene_segundo_paso(db: Session, usuario_id: uuid.UUID) -> bool:
+    return (
+        db.scalar(
+            select(SegundoFactor.id).where(
+                SegundoFactor.usuario_id == usuario_id, SegundoFactor.activo_en.is_not(None)
+            )
+        )
+        is not None
+    )
+
+
+def _acepta(db: Session, usuario_id: uuid.UUID, codigo: str) -> bool:
+    """T3 y T5: cada código, de respaldo o TOTP, se consume con un UPDATE condicional."""
+    factor = db.scalars(
+        select(SegundoFactor)
+        .where(SegundoFactor.usuario_id == usuario_id, SegundoFactor.activo_en.is_not(None))
+        .with_for_update()
+    ).first()
+    codigo = codigo.strip()
+    if factor is None or not codigo.isascii():
+        return False
+    limpio = codigo.replace(" ", "")
+    if limpio.isdigit() and len(limpio) == 6:
+        try:
+            secreto = descifrar(factor.secreto_cifrado, _llave())
+        except LlaveIncorrecta:
+            logger.error("el segundo paso no puede verificar: falta la llave o no abre el secreto")
+            return False
+        paso = paso_valido(secreto, limpio, paso_en(reloj()))
+        if paso is None:
+            return False
+        gastado = db.execute(
+            update(SegundoFactor)
+            .where(
+                SegundoFactor.id == factor.id,
+                or_(SegundoFactor.ultimo_paso.is_(None), SegundoFactor.ultimo_paso < paso),
+            )
+            .values(ultimo_paso=paso)
+        )
+        return gastado.rowcount == 1
+    usado = db.execute(
+        update(CodigoRespaldo)
+        .where(
+            CodigoRespaldo.usuario_id == usuario_id,
+            CodigoRespaldo.codigo_hash == hash_codigo(codigo),
+            CodigoRespaldo.usado_en.is_(None),
+        )
+        .values(usado_en=func.now())
+    )
+    return usado.rowcount == 1
+
+
+def completar_login(db: Session, boleto: str, codigo: str, ip: str) -> auth.Resultado:
+    """Segundo paso (T2, T4): sin sesión, solo con el boleto que dio la contraseña."""
+    if falta := auth.frenar_ip(db, ip):
+        return auth.Resultado(error=429, reintentar_en=falta)
+    prefijo, _, _ = boleto.partition(".")
+    try:
+        consultorio = uuid.UUID(prefijo)
+    except ValueError:
+        return auth.Resultado(error=401)
+    # El boleto empieza con el consultorio: se fija y el resto se busca con RLS, sin sesión.
+    fijar_consultorio(db, consultorio)
+    pendiente = db.scalars(
+        select(Boleto2FA)
+        .where(Boleto2FA.token_hash == auth.hash_token(boleto), Boleto2FA.expira_en > func.now())
+        .with_for_update()
+    ).first()
+    if pendiente is None:
+        db.rollback()
+        return auth.Resultado(error=401)
+    usuario = auth._tomar_usuario(db, auth.UsuarioSesion(pendiente.usuario_id, "", "", consultorio))
+    # S4 otra vez: entre los dos pasos pudo desactivarse la cuenta o cambiar la contraseña.
+    clave = auth.hash_correo(usuario.correo)
+    if not usuario.activo:
+        db.rollback()
+        return auth.Resultado(error=401)
+    if falta := auth._bloqueo(db, clave, ip):
+        db.rollback()
+        return auth.Resultado(error=429, reintentar_en=falta)
+    if pendiente.intentos >= settings.boleto_intentos:
+        db.delete(pendiente)
+        db.commit()
+        return auth.Resultado(error=401)
+    pendiente.intentos += 1
+    if not _acepta(db, usuario.id, codigo):
+        db.add(IntentoLogin(correo_hash=clave, ip=ip))
+        if pendiente.intentos >= settings.boleto_intentos:
+            db.delete(pendiente)
+        db.commit()
+        auth.evento("login_2fa_fallido", usuario_id=usuario.id)
+        return auth.Resultado(error=401)
+    db.delete(pendiente)
+    sesion = auth.UsuarioSesion(usuario.id, usuario.nombre, usuario.rol, usuario.consultorio_id)
+    token = auth.abrir_sesion(db, sesion)
+    auth.evento("login_ok", usuario_id=usuario.id, consultorio_id=usuario.consultorio_id)
+    return auth.Resultado(token=token, usuario=sesion)
