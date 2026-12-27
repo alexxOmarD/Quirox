@@ -20,7 +20,7 @@ An owner is not a prerequisite for everyone: consumers work on published contrac
 | migrations/ | QRX-009 |
 | web/src/lib/types.ts | QRX-007 |
 | web/DESIGN.md | QRX-008 |
-| web/src/App.tsx | QRX-008 |
+| web/src/App.tsx | QRX-032 |
 | web/src/index.css | QRX-008 |
 | web/src/lib/ui/ | QRX-008 |
 | app/deps.py | QRX-009 |
