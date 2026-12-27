@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798333836
+Updated: 1798333985
 AVAILABLE: (19; last 12) ... QRX-019 QRX-020 QRX-021 QRX-022 QRX-023 QRX-024 QRX-025 QRX-026 QRX-027 QRX-028 QRX-029 QRX-031 
 CLAIMED: QRX-030 QRX-032 QRX-037 
 BLOCKED: -
@@ -19,11 +19,11 @@ QRX-037 | CLAIMED | cris-9 | until 1798348236
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798270771 | deadline decision/QRX-030-1798266196/1798267096 | BLOCKED_OTHER_TASK | Option: Agregar cryptography (cifra el secreto TOTP, Apache-2.0/BSD) y segno (QR en Python pur
 - 1798316730 | deadline lease/QRX-030/1798280626 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798316730 | deadline lease/QRX-032/1798271393 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798316730 | deadline abandoned/QRX-032.lease/1798271393 | ABANDONED | QRX-032 abandoned: lease expired 755 min ago; Claim kept, nothing released.
 - 1798316730 | deadline abandoned/QRX-030.lease/1798280626 | ABANDONED | QRX-030 abandoned: lease expired 601 min ago; Claim kept, nothing released.
+- 1798333985 | allow | crisMmolina | test change: QRX-037 | Why: La semilla ahora pide confirmar la base; se adapta semilla_usa_la_cuenta_duena
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
