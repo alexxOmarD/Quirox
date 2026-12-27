@@ -10,3 +10,4 @@
 
 ## History
 - 1798411360 | CLAIMED | alexis-1 | claim; next: token de la liga y su validación; lessons shown #5 | Harness: unknown | Model: unknown
+- 1798411662 | CLAIMED | alexis-1 | Paths extended: +app/main.py · why: U12 exige Content-Security-Policy: sandbox en la descarga y security_headers lo pisa en toda respuesta; un cambio de una línea (setdefault) en ese middleware | Harness: unknown | Model: unknown
