@@ -12,6 +12,7 @@ import {
   pacientes,
   porRevisar,
   rechazar,
+  revocarLiga,
   urlDeDescarga,
   type Documento,
   type Liga,
@@ -28,6 +29,8 @@ export const order = 20
 const campo =
   'h-11 w-full rounded-lg border border-text-2 bg-surface-2 px-3 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
 const fecha = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+const acortada = (url: string) => (url.length > 44 ? `${url.slice(0, 30)}…${url.slice(-8)}` : url)
 
 type Carga = { version: number; docs: Documento[] } | { version: number; error: true }
 
@@ -100,6 +103,17 @@ export default function Documentos() {
     }
   }
 
+  async function anular() {
+    if (!liga) return
+    try {
+      await revocarLiga(liga.id)
+      setLiga(null)
+      setAviso('La liga quedó revocada: ya no sirve para subir archivos.')
+    } catch (falla) {
+      setAviso(mensajeDe(falla))
+    }
+  }
+
   async function copiar() {
     if (!liga) return
     await navigator.clipboard.writeText(ligaDelPaciente(liga.token))
@@ -145,7 +159,7 @@ export default function Documentos() {
                             {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.nombre}</option>)}
                           </select>
                         </label>
-                        <Button size="sm" onClick={() => void intentar(() => confirmar(d.id, tipo))}>Confirmar</Button>
+                        <Button size="sm" variant="secondary" onClick={() => void intentar(() => confirmar(d.id, tipo))}>Confirmar</Button>
                         <Button size="sm" variant="ghost" onClick={() => setRevisando(null)}>Cancelar</Button>
                       </div>
                     ) : revisando?.id === d.id ? (
@@ -154,13 +168,13 @@ export default function Documentos() {
                           Motivo del rechazo
                           <input className={campo} value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
                         </label>
-                        <Button size="sm" disabled={!motivo.trim()} onClick={() => void intentar(() => rechazar(d.id, motivo.trim()))}>Rechazar</Button>
+                        <Button size="sm" variant="secondary" disabled={!motivo.trim()} onClick={() => void intentar(() => rechazar(d.id, motivo.trim()))}>Rechazar</Button>
                         <Button size="sm" variant="ghost" onClick={() => setRevisando(null)}>Cancelar</Button>
                       </div>
                     ) : (
                       <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="secondary" onClick={() => void ver(d.id)}>Ver archivo</Button>
-                        <Button size="sm" onClick={() => { setTipo(d.tipo); setRevisando({ id: d.id, modo: 'confirmar' }) }}>Confirmar</Button>
+                        <Button size="sm" variant="ghost" onClick={() => void ver(d.id)}>Ver archivo</Button>
+                        <Button size="sm" variant="secondary" onClick={() => { setTipo(d.tipo); setRevisando({ id: d.id, modo: 'confirmar' }) }}>Confirmar</Button>
                         <Button size="sm" variant="ghost" onClick={() => setRevisando({ id: d.id, modo: 'rechazar' })}>Rechazar</Button>
                       </div>
                     )}
@@ -188,9 +202,12 @@ export default function Documentos() {
             </div>
             {liga && (
               <div className="mt-4 grid gap-2">
-                <p className="text-sm break-all rounded-lg bg-surface-2 p-3" aria-label="Liga generada">{ligaDelPaciente(liga.token)}</p>
+                <p className="truncate text-sm" aria-label="Liga generada" title="Se copia completa">{acortada(ligaDelPaciente(liga.token))}</p>
                 <p className="text-xs text-text-2">Se muestra una sola vez. Mándala por WhatsApp al paciente.</p>
-                <div><Button size="sm" variant="secondary" onClick={() => void copiar()}>{copiada ? 'Copiada' : 'Copiar liga'}</Button></div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="secondary" onClick={() => void copiar()}>{copiada ? 'Copiada' : 'Copiar liga'}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void anular()}>Revocar liga</Button>
+                </div>
               </div>
             )}
           </Surface>

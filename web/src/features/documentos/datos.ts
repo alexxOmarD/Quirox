@@ -12,7 +12,7 @@ export type Documento = {
 }
 
 export type PacienteCorto = { id: string; nombre: string }
-export type Liga = { token: string; expira_en: string }
+export type Liga = { id: string; token: string; expira_en: string }
 
 export const TIPOS: { valor: string; nombre: string }[] = [
   { valor: 'poliza', nombre: 'Póliza' },
@@ -49,6 +49,8 @@ export const pacientes = async (senal?: AbortSignal) =>
 
 export const generarLiga = (pacienteId: string) =>
   pedir<Liga>('/api/ligas', { method: 'POST', body: JSON.stringify({ paciente_id: pacienteId }) })
+
+export const revocarLiga = (id: string) => pedir<unknown>(`/api/ligas/${id}/revocar`, { method: 'POST' })
 
 export const confirmar = (id: string, tipo: string) =>
   pedir<unknown>(`/api/documentos/${id}/confirmar`, { method: 'POST', body: JSON.stringify({ tipo }) })

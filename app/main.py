@@ -19,6 +19,7 @@ from app import models, routers  # noqa: F401  (importar `models` registra todas
 from app.config import settings
 from app.db import get_engine, rol_evade_rls
 from app.deps import origen_valido
+from app.services.almacenamiento import LimiteDeCuerpo
 
 # uvicorn solo configura sus propios logs: sin esto se pierden los eventos de acceso.
 logging.basicConfig(level=logging.INFO)
@@ -46,6 +47,26 @@ CONTENT_SECURITY_POLICY = (
 
 # Escrituras sin cookie que pueden venir de fuera (plan 001 §Design); llevan sus propios límites.
 SIN_ORIGEN_PROPIO = re.compile(r"/api/solicitudes|/api/ligas/[^/]+/documentos")
+
+
+# El token de una liga y la firma de una URL son credenciales: no deben quedar en el log de acceso
+# de uvicorn (spec 001 L6). Se enmascaran en la ruta antes de que se escriba la línea.
+_SECRETOS_EN_RUTA = re.compile(r"(/api/ligas/)[^/\s?\"]+|(firma=)[^&\s\"]+")
+
+
+def redactar_acceso(registro: logging.LogRecord) -> bool:
+    if isinstance(registro.args, tuple):
+        registro.args = tuple(
+            _SECRETOS_EN_RUTA.sub(lambda m: f"{m.group(1) or m.group(2)}***", a)
+            if isinstance(a, str)
+            else a
+            for a in registro.args
+        )
+    return True
+
+
+logging.getLogger("uvicorn.access").addFilter(redactar_acceso)
+app.add_middleware(LimiteDeCuerpo)
 
 
 @app.middleware("http")

@@ -75,7 +75,7 @@ def crear_liga(
     bitacora.registrar(db, quien, "liga.creada", "liga_documentos", liga.id)
     db.commit()
     db.refresh(liga)
-    return Resultado(token=token, expira_en=liga.expira_en)
+    return Resultado(token=token, expira_en=liga.expira_en, extra={"id": liga.id})
 
 
 def _liga_viva(db: Session, token: str):
@@ -87,20 +87,50 @@ def _liga_viva(db: Session, token: str):
     return fila
 
 
-def _aviso_vigente(db: Session) -> AvisoPrivacidad | None:
-    return db.scalar(select(AvisoPrivacidad).order_by(AvisoPrivacidad.version.desc()).limit(1))
+def _aviso_vigente(db: Session, consultorio_id: uuid.UUID) -> AvisoPrivacidad | None:
+    return db.scalar(
+        select(AvisoPrivacidad)
+        .where(AvisoPrivacidad.consultorio_id == consultorio_id)
+        .order_by(AvisoPrivacidad.version.desc())
+        .limit(1)
+    )
 
 
 def ver_liga(db: Session, token: str) -> Resultado:
-    if _liga_viva(db, token) is None:
+    liga = _liga_viva(db, token)
+    if liga is None:
         return Resultado(error=410, detalle="esta liga venció o no existe")
-    aviso = _aviso_vigente(db)
+    aviso = _aviso_vigente(db, liga.consultorio_id)
     if aviso is None:
         db.rollback()
         return Resultado(error=503, detalle="este consultorio aún no puede recibir archivos")
     resultado = Resultado(aviso=aviso)
     db.rollback()  # solo lectura: suelta la transacción con la sesión fijada
     return resultado
+
+
+def revocar_liga(db: Session, quien: auth.UsuarioSesion, liga_id: uuid.UUID) -> Resultado:
+    """L1/L5: una liga revocada deja de servir de inmediato (`auth_liga` no la devuelve)."""
+    revocada = db.scalar(
+        select(LigaDocumentos.id)
+        .where(
+            LigaDocumentos.id == liga_id,
+            LigaDocumentos.consultorio_id == quien.consultorio_id,
+            LigaDocumentos.revocada_en.is_(None),
+        )
+        .with_for_update()
+    )
+    if revocada is None:
+        return Resultado(error=404, detalle="liga no encontrada")
+    db.execute(
+        text(
+            "UPDATE ligas_documentos SET revocada_en = now() WHERE id = :i AND consultorio_id = :c"
+        ),
+        {"i": liga_id, "c": quien.consultorio_id},
+    )
+    bitacora.registrar(db, quien, "liga.revocada", "liga_documentos", liga_id)
+    db.commit()
+    return Resultado()
 
 
 # --- Recibir un archivo ----------------------------------------------------------------------
@@ -247,17 +277,23 @@ def subir_por_liga(
         {"i": liga.id, "c": liga.consultorio_id},
     )
     recibidos = db.scalar(
-        select(LigaDocumentos.archivos_recibidos).where(LigaDocumentos.id == liga.id)
+        select(LigaDocumentos.archivos_recibidos).where(
+            LigaDocumentos.id == liga.id, LigaDocumentos.consultorio_id == liga.consultorio_id
+        )
     )
     if recibidos >= almacenamiento.MAXIMO_POR_LIGA:
         db.rollback()
         return Resultado(error=429, detalle="esta liga ya recibió todos los archivos que admite")
 
-    ya_consintio = db.scalar(select(Consentimiento.id).where(Consentimiento.liga_id == liga.id))
+    ya_consintio = db.scalar(
+        select(Consentimiento.id).where(
+            Consentimiento.liga_id == liga.id, Consentimiento.consultorio_id == liga.consultorio_id
+        )
+    )
     decisiones = None
     aviso = None
     if ya_consintio is None:
-        aviso = _aviso_vigente(db)
+        aviso = _aviso_vigente(db, liga.consultorio_id)
         if aviso is None:
             db.rollback()
             return Resultado(error=503, detalle="este consultorio aún no puede recibir archivos")

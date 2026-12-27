@@ -79,7 +79,7 @@ export default function LigaPaciente() {
             ) : (
               <form onSubmit={(e) => void mandar(e)} className="grid gap-5">
                 <SectionHeader title="Aviso de privacidad" />
-                <div className="max-h-48 overflow-y-auto rounded-lg bg-surface-2 p-4 text-sm whitespace-pre-line break-words">
+                <div className="max-h-48 overflow-y-auto border-y border-line py-3 text-sm whitespace-pre-line break-words">
                   {estado.vista.aviso.texto}
                 </div>
                 <label className="flex items-start gap-3">

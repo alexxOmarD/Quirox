@@ -561,3 +561,66 @@ def test_subida_del_consultorio_a_paciente_ajeno_es_404(app_real, admin, liga, c
     )
 
     assert respuesta.status_code == 404
+
+
+# --- Hallazgos de la revisión de seguridad -----------------------------------------------------
+
+
+def test_el_token_de_la_liga_no_aparece_en_los_logs_de_acceso():
+    import logging
+
+    from app.main import redactar_acceso
+
+    registro = logging.LogRecord(
+        "uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+        ("1.2.3.4:5", "POST", "/api/ligas/SECRETO123/documentos", "1.1", 201), None,
+    )  # fmt: skip
+    firmado = logging.LogRecord(
+        "uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+        ("1.2.3.4:5", "GET", "/api/archivos/abc?vence=1&firma=deadbeef", "1.1", 200), None,
+    )  # fmt: skip
+
+    redactar_acceso(registro)
+    redactar_acceso(firmado)
+
+    assert "SECRETO123" not in registro.getMessage()
+    assert "deadbeef" not in firmado.getMessage()
+
+
+def test_un_cuerpo_enorme_se_corta_antes_de_leerlo(app_real, admin, liga, cuenta):
+    puerta = cliente_de(app_real)
+
+    respuesta = puerta.post(
+        f"/api/ligas/{liga['token']}/documentos",
+        content=b"x",
+        headers={
+            "Content-Length": str(almacenamiento.MAXIMO_BYTES * 3),
+            "Content-Type": "multipart/form-data; boundary=x",
+        },
+    )
+
+    assert respuesta.status_code == 413
+    assert conteo(admin, "archivos", liga["consultorio"]) == 0
+
+
+def test_una_firma_no_ascii_se_rechaza_con_403_no_con_500(app_real, admin, liga, cuenta):
+    ids = _documento(app_real, admin, liga)
+    puerta = sesion(app_real, liga["correo_asistente"])
+    url = puerta.get(f"/api/documentos/{ids['documento']}/url").json()["url"]
+
+    respuesta = puerta.get(url.split("firma=")[0] + "firma=%C3%B1")
+
+    assert respuesta.status_code == 403
+
+
+def test_liga_revocada_rechaza_la_subida(app_real, admin, liga, cuenta):
+    puerta = sesion(app_real, liga["correo_asistente"])
+    creada = puerta.post("/api/ligas", json={"paciente_id": str(liga["paciente"])}).json()
+    nueva = {**liga, "token": creada["token"]}
+    assert subir(app_real, nueva).status_code == 201
+
+    revocada = puerta.post(f"/api/ligas/{creada['id']}/revocar")
+
+    assert revocada.status_code == 200, revocada.text
+    assert subir(app_real, nueva).status_code == 410
+    assert cliente_de(app_real).get(f"/api/ligas/{creada['token']}").status_code == 410

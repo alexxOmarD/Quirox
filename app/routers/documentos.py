@@ -49,6 +49,10 @@ async def _leer(archivo: UploadFile) -> bytes:
     return b"".join(partes)
 
 
+class Recibido(Entrada):
+    estado: str = "recibido"
+
+
 # --- La liga, para la asistente --------------------------------------------------------------
 
 
@@ -56,7 +60,8 @@ class LigaCrear(Entrada):
     paciente_id: uuid.UUID
 
 
-class LigaCreada(Salida):
+class LigaCreada(Entrada):
+    id: uuid.UUID
     token: str
     expira_en: datetime
 
@@ -69,7 +74,19 @@ def crear_liga(
 ) -> LigaCreada:
     resultado = documentos.crear_liga(db, quien, datos.paciente_id)
     _fallar(resultado)
-    return LigaCreada.model_construct(token=resultado.token, expira_en=resultado.expira_en)
+    return LigaCreada(
+        id=resultado.extra["id"], token=resultado.token, expira_en=resultado.expira_en
+    )
+
+
+@router.post("/api/ligas/{liga_id}/revocar")
+def revocar_liga(
+    liga_id: uuid.UUID,
+    db: BaseDatos,
+    quien: Annotated[auth.UsuarioSesion, Depends(requiere("liga_documentos", "editar"))],
+) -> Recibido:
+    _fallar(documentos.revocar_liga(db, quien, liga_id))
+    return Recibido(estado="revocada")
 
 
 # --- La liga, para el paciente (sin sesión) --------------------------------------------------
@@ -96,10 +113,6 @@ def ver_liga(token: str, db: BaseDatos) -> LigaVista:
         finalidades=list(aviso.finalidades),
         tipos_permitidos=list(almacenamiento.TIPOS_PERMITIDOS),
     )
-
-
-class Recibido(Entrada):
-    estado: str = "recibido"
 
 
 @router.post("/api/ligas/{token}/documentos", status_code=201)
