@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798348187
+Updated: 1798348326
 AVAILABLE: (16; last 12) ... QRX-019 QRX-020 QRX-021 QRX-022 QRX-023 QRX-024 QRX-025 QRX-026 QRX-027 QRX-028 QRX-029 QRX-031 
 CLAIMED: QRX-014 
 BLOCKED: -
@@ -10,15 +10,15 @@ INTEGRATED: (20; last 12) ... QRX-009 QRX-010 QRX-011 QRX-012 QRX-013 QRX-030 QR
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-QRX-014 | CLAIMED | alexis-1 | until 1798362587
+QRX-014 | CLAIMED | alexis-1 | until 1798362726
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798316730 | deadline abandoned/QRX-030.lease/1798280626 | ABANDONED | QRX-030 abandoned: lease expired 601 min ago; Claim kept, nothing released.
 - 1798333985 | allow | crisMmolina | test change: QRX-037 | Why: La semilla ahora pide confirmar la base; se adapta semilla_usa_la_cuenta_duena
 - 1798340716 | QRX-032 | la feature exporta publica(hash) para que App.tsx muestre #/invitacion/<token> sin barra | Why: quien acepta aún no tiene cuenta
 - 1798345194 | deadline decision/QRX-032-1798341316/1798342216 | BLOCKED_OTHER_TASK | Option: Aceptar el riesgo residual de enumeración y ocupación de correos por un médico (inv
 - 1798345732 | QRX-013 | consultorio por slug en el cuerpo (auth_consultorio_por_slug); sin aviso vigente responde 503; wa.me sin número porque no hay columna ni ajuste | Why: no 
+- 1798348326 | QRX-014 | el empalme lo decide la base y se traduce SQLSTATE 23P01 a 409; sin migraciones | Why: dos asistentes a la vez no pueden pasar
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
