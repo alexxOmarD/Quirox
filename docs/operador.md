@@ -23,5 +23,8 @@ uv run python -m app.operador contrasena
 | Mensaje | Qué hacer |
 |---|---|
 | `No se cambió nada: …` | Corregir lo que dice y volver a correrlo |
+| `Interrumpido: pudo haberse guardado…` | Con `alta`: intentar entrar con ese correo; si ya se creó, repetirlo solo dirá que está en uso. Con `contrasena`: volver a correrlo, no hace daño |
+| `Argumentos no válidos…` | Correrlo solo con `alta` o `contrasena`. Si escribiste ahí una contraseña, ya quedó en el historial: usa otra |
+| `la URL de la base está mal escrita…` | Corregir la variable que nombra el error; los símbolos de la contraseña van codificados |
 | `Falló la base de datos (OperationalError)` | Revisar que la base esté arriba y la URL sea correcta |
 | `Falló la base de datos (ProgrammingError)` | Falta migrar, o la cuenta no es la que toca |
