@@ -597,9 +597,9 @@ Supuestos del plan:
 - **Priority:** P0
 - **Estimate:** 6 h
 - **Rubric / Spec:** `docs/specs/001-acceso/`
-- **Depends on:** QRX-001, QRX-002, QRX-007, QRX-009
+- **Depends on:** QRX-001, QRX-002, QRX-007, QRX-009, QRX-008
 - **Uses contract:** QRX-008
-- **Paths:** app/routers/usuarios.py, app/routers/invitaciones.py, app/services/usuarios.py, app/services/invitaciones.py, app/tests/test_usuarios.py, web/src/features/invitacion/
+- **Paths:** app/routers/usuarios.py, app/routers/invitaciones.py, app/services/usuarios.py, app/services/invitaciones.py, app/tests/test_usuarios.py, web/src/features/invitacion/, web/src/App.tsx
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - Invitaciones de un solo uso con vencimiento; solo el médico invita (criterios I1 a I8 de la spec 001)
