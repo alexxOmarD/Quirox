@@ -1,0 +1,62 @@
+"""Formulario público de solicitudes: sin sesión, sin cookie (plan 001: lista pública cerrada)."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import Field, StringConstraints
+
+from app.deps import BaseDatos, ip_cliente
+from app.schemas.base import Entrada
+from app.services import solicitudes
+
+router = APIRouter(prefix="/api/solicitudes", tags=["solicitudes"])
+
+Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class Consentimiento(Entrada):
+    atencion: bool
+    ia_terceros: bool = False
+
+
+class SolicitudCrear(Entrada):
+    consultorio: Annotated[str, Field(min_length=1, max_length=100)]
+    nombre: Annotated[Texto, Field(max_length=200)]
+    telefono: Annotated[Texto, Field(max_length=40)]
+    motivo: Annotated[Texto, Field(max_length=2000)]
+    aseguradora: Annotated[str | None, Field(max_length=120)] = None
+    consentimiento: Consentimiento
+    # Señuelo anti-bots: está oculto en la página, así que una persona nunca lo llena.
+    web: Annotated[str, Field(max_length=200)] = ""
+
+
+class SolicitudCreada(Entrada):
+    folio: str
+    liga_whatsapp: str
+
+
+@router.post("", status_code=201)
+def crear(datos: SolicitudCrear, request: Request, db: BaseDatos) -> SolicitudCreada:
+    if datos.web or not datos.consentimiento.atencion:
+        raise HTTPException(422, "revisa los datos y acepta el aviso de privacidad")
+    r = solicitudes.crear(
+        db,
+        ip_cliente(request),
+        datos.consultorio,
+        datos.nombre,
+        datos.telefono,
+        datos.motivo,
+        (datos.aseguradora or "").strip() or None,
+        datos.consentimiento.ia_terceros,
+    )
+    if r.error == 429:
+        raise HTTPException(
+            429,
+            "demasiados envíos; espera antes de volver a probar",
+            headers={"Retry-After": str(r.reintentar_en)},
+        )
+    if r.error == 404:
+        raise HTTPException(404, "consultorio no encontrado")
+    if r.error:
+        raise HTTPException(503, "este consultorio aún no puede recibir solicitudes")
+    return SolicitudCreada(folio=r.folio, liga_whatsapp=r.liga_whatsapp)
