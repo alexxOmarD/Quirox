@@ -16,7 +16,7 @@ type Fase =
   | { tipo: 'listo'; respaldo: string[] }
 
 const entrada =
-  'h-12 w-full rounded-lg bg-surface-2 px-4 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
+  'h-12 w-full rounded-lg border border-text-2 bg-surface-2 px-4 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
 
 /** El QR va como cuadros SVG: el CSP de la app bloquea las imágenes `data:`. */
 function Qr({ matriz }: { matriz: boolean[][] }) {
@@ -27,7 +27,7 @@ function Qr({ matriz }: { matriz: boolean[][] }) {
       viewBox={`0 0 ${lado} ${lado}`}
       role="img"
       aria-label="Código QR para tu app de autenticación"
-      className="mx-auto w-full max-w-64 rounded-lg"
+      className="mx-auto w-full max-w-80 rounded-lg"
       shapeRendering="crispEdges"
     >
       <rect width={lado} height={lado} className="fill-text" />
