@@ -1,12 +1,12 @@
 # worklog/WL-1798251617-alexis-2-QRX-008-hack.ZxQlOd.md · QRX-008
 
 ## Live summary
-- Done: npm run build, lint y tsc -b exit 0; fuentes propias cargan (document.fonts loaded, 0 peticiones a Google); design-critic SHIP d0a4da3
+- Done: human merge
 - Decision: Own branch and worktree
 - Why: Parallel work without touching the main checkout
 - Failing: No validation run yet
 - Commands: `test -s web/DESIGN.md && ls web/public/design-lock/screens/*-1280.png && bash .uak/bin/uak lint`
-- Next: Another agent reviews https://github.com/alexxOmarD/Quirox/pull/14; run .uak/bin/smoke
+- Next: Integrated in main: e612207e21f88e2d0f349b9382b42517b375ba23; claim next P0
 
 ## History
 - 1798251617 | CLAIMED | alexis-2 | claim; next: reunir referencias y correr /uak-design-lock; lessons shown #1 | Harness: unknown | Model: unknown
@@ -16,3 +16,4 @@
 - 1798259577 | REVIEW | alexis-2 | pending decision QRX-008-1798259577; option: Agregar @fontsource/karla y @fontsource/m-plus-rounded-1c en 5.x (OFL-1.1) para alojar las fuentes; Why: El CSP bloquea Google Fonts (rechazo de cris-rev). Autorizado en el chat por la persona responsable; se fija 5.x porque las 6.0.0 se publicaron el mismo día | Harness: unknown | Model: unknown
 - 1798264727 | REVIEW | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/14; evidence: npm run build, lint y tsc -b exit 0; fuentes propias cargan (document.fonts loaded, 0 peticiones a Google); design-critic SHIP d0a4da3; reviewer: - | Harness: unknown | Model: unknown
 - 1798338017 | REVIEW | alexis-4 | review; approve; SHA d0a4da3560a3c37335c2b8178a57466d81181fe8; reviewer alexis-4 (checks green) | Harness: unknown | Model: unknown
+- 1798340432 | INTEGRATED | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/14; evidence: human merge; reviewer: alexis-4 | Harness: unknown | Model: unknown

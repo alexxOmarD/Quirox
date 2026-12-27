@@ -1,5 +1,5 @@
 # Verifiable config
-Config-Source: 6b59eceaa18069c226d401677367ba126d23058e
+Config-Source: 173e16ddf37adae2ec8dffbe32ec9c9da336da19
 Backlog-Proposed-Epoch: 1797830805
 Backlog-Approved: yes
 Autonomy: yes
@@ -7,7 +7,7 @@ Auto-Merge: no
 Freeze-Epoch: 0
 Events-Per-Session: 150
 Checkpoint-Percent: 60
-Review-Mode: gh
+Review-Mode: claims
 Merge-Lease-Seconds: 1800
 Merge-Wait-Seconds: 180
 Presence-Seconds: 1800
