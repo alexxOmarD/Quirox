@@ -51,3 +51,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798316730 | deadline abandoned/QRX-032.lease/1798271393 | ABANDONED | QRX-032 abandoned: lease expired 755 min ago; Claim kept, nothing released.
 - 1798316730 | deadline abandoned/QRX-030.lease/1798280626 | ABANDONED | QRX-030 abandoned: lease expired 601 min ago; Claim kept, nothing released.
 - 1798333985 | allow | crisMmolina | test change: QRX-037 | Why: La semilla ahora pide confirmar la base; se adapta semilla_usa_la_cuenta_duena
+- 1798340716 | QRX-032 | la feature exporta publica(hash) para que App.tsx muestre #/invitacion/<token> sin barra | Why: quien acepta aún no tiene cuenta
