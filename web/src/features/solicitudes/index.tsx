@@ -48,6 +48,7 @@ export default function Solicitudes() {
   )
 
   const cargando = carga === null || carga.clave !== version
+  const nuevas = carga !== null && 'solicitudes' in carga ? carga.solicitudes.filter((x) => x.estado === 'nueva').length : 0
 
   return (
     <>
@@ -56,7 +57,11 @@ export default function Solicitudes() {
         recipe="list"
         main={
           <Surface>
-            <SectionHeader title="Bandeja" action={<Chip tone={vivo === 'en-vivo' ? 'ok' : 'neutral'}>{ESTADO[vivo]}</Chip>} />
+            <SectionHeader
+              title="Bandeja"
+              action={nuevas > 0 ? <Chip tone="accent">{nuevas === 1 ? '1 nueva' : `${nuevas} nuevas`}</Chip> : undefined}
+            />
+            <p className="mt-1 text-sm text-text-2">{ESTADO[vivo]}</p>
             {cargando && carga === null ? (
               <p className="mt-4 text-text-2">Cargando…</p>
             ) : carga !== null && 'error' in carga ? (
