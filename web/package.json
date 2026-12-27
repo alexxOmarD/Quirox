@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/karla": "5.3.1",
+    "@fontsource/m-plus-rounded-1c": "5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "@tailwindcss/vite": "^4.3.5",
     "motion": "^15.0.3",
