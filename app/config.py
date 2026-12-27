@@ -1,11 +1,18 @@
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import make_url
+from sqlalchemy.exc import ArgumentError
 
 
 class Settings(BaseSettings):
     """Configuración leída del entorno o de `.env`."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_ignore_empty=True,
+        extra="ignore",
+        hide_input_in_errors=True,  # un valor inválido puede ser una URL con su contraseña
+    )
 
     # Dueño de las tablas: solo migraciones y datos semilla. Coincide con docker-compose.yml.
     database_url: str = "postgresql+psycopg://quirox:quirox@localhost:5432/quirox"
@@ -29,7 +36,7 @@ class Settings(BaseSettings):
     sesion_vida_dias: int = Field(default=7, gt=0)
     contrasena_minima: int = Field(default=12, ge=12)
     # Contraseñas que cada proceso calcula a la vez; cada una ocupa unos 64 MB (Argon2id).
-    contrasenas_simultaneas: int = Field(default=4, gt=0)
+    contrasenas_simultaneas: int = Field(default=4, gt=0, le=16)
 
     # `/api/docs` solo en desarrollo: API_DOCS=true.
     api_docs: bool = False
@@ -38,9 +45,23 @@ class Settings(BaseSettings):
     @classmethod
     def use_psycopg(cls, url: str | None) -> str | None:
         """Render y otros entregan `postgresql://`; aquí el driver es psycopg 3."""
+        if not url:
+            return url
         for prefix in ("postgres://", "postgresql://"):
-            if url and url.startswith(prefix):
-                return "postgresql+psycopg://" + url.removeprefix(prefix)
+            if url.startswith(prefix):
+                url = "postgresql+psycopg://" + url.removeprefix(prefix)
+        # Con un `@` de más, parte de la contraseña se leería como servidor o base, y saldría en
+        # los errores de conexión.
+        try:
+            make_url(url)
+            valida = url.count("@") <= 1
+        except (ArgumentError, ValueError):
+            valida = False
+        if not valida:
+            raise ValueError(
+                "la URL de la base está mal escrita; los símbolos de la contraseña van"
+                " codificados (@ es %40, / es %2F, : es %3A)"
+            ) from None
         return url
 
 

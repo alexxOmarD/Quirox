@@ -202,6 +202,8 @@ def _tomar_usuario(db: Session, usuario: UsuarioSesion) -> Usuario:
 def _limpiar_intentos(db: Session) -> None:
     """La sesión ya se guardó: si esto falla, se anota y la persona entra igual."""
     try:
+        # Si otra transacción retiene una fila, no se hace esperar a quien entra.
+        db.execute(text("SET LOCAL lock_timeout = '300ms'"))
         db.execute(text("SELECT limpiar_intentos_login()"))
         db.commit()
     except SQLAlchemyError:
