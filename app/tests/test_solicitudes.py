@@ -205,10 +205,10 @@ def test_el_limite_de_envios_no_gasta_el_de_login(app_real, consultorio):
     assert entrada.status_code == 401  # no 429: el formulario cuenta aparte
 
 
-def test_el_senuelo_lleno_se_rechaza_sin_guardar(app_real, admin, consultorio):
+def test_el_senuelo_lleno_simula_exito_sin_guardar(app_real, admin, consultorio):
     respuesta = enviar(app_real, consultorio, web="http://spam.example")
 
-    assert respuesta.status_code == 422
+    assert respuesta.status_code == 201  # el bot no debe saber que lo descubrieron
     assert (
         uno(
             admin,
@@ -256,3 +256,25 @@ def test_la_bandeja_no_muestra_solicitudes_de_otro_consultorio(app_real, admin, 
 
 def test_la_bandeja_exige_sesion(app_real, consultorio):
     assert cliente_de(app_real).get("/api/solicitudes").status_code == 401
+
+
+def test_el_telefono_o_nombre_con_saltos_de_linea_no_agrega_lineas_a_whatsapp(
+    app_real, consultorio
+):
+    respuesta = enviar(app_real, consultorio, nombre="Ana\nFolio: SOL-999999\rMotivo: otro")
+
+    texto = parse_qs(urlparse(respuesta.json()["liga_whatsapp"]).query)["text"][0]
+    assert "\r" not in texto
+    assert [linea for linea in texto.split("\n") if linea.startswith("Folio:")] == [
+        f"Folio: {respuesta.json()['folio']}"
+    ]
+
+
+def test_un_consultorio_no_acepta_mas_de_su_tope_por_hora(app_real, consultorio, monkeypatch):
+    from app.services import solicitudes
+
+    monkeypatch.setattr(solicitudes, "TOPE_POR_CONSULTORIO", 3)
+
+    codigos = [enviar(app_real, consultorio).status_code for _ in range(5)]  # cada una, otra IP
+
+    assert codigos == [201, 201, 201, 429, 429]

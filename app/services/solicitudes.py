@@ -22,6 +22,9 @@ from app.services import auth, tiempo_real
 ENVIOS_TECHO = 5
 ENVIOS_VENTANA = timedelta(minutes=15)
 _MARCA = auth.hash_token("formulario-solicitudes")
+# Tope por consultorio y hora: varias IPs juntas no pueden llenar la bandeja de la asistente.
+TOPE_POR_CONSULTORIO = 60
+ESPERA_TOPE = 600
 # `tipo` no lo define IDEA.md: el formulario público solo pide cita. No verificado con el cliente.
 TIPO = "cita"
 
@@ -55,13 +58,17 @@ def _frenar(db: Session, ip: str) -> int:
     return auth._segundos_hasta(previos[-1] + ENVIOS_VENTANA) if lleno else 0
 
 
-def _siguiente_folio(db: Session, consultorio_id: uuid.UUID) -> str:
-    """`SOL-000123`, consecutivo por consultorio. El candado dura hasta el commit: dos envíos a la
-    vez no leen el mismo máximo."""
+def _turno_del_consultorio(db: Session, consultorio_id: uuid.UUID) -> None:
     db.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
         {"k": f"folio-solicitud:{consultorio_id}"},
     )
+
+
+def _siguiente_folio(db: Session, consultorio_id: uuid.UUID) -> str:
+    """`SOL-000123`, consecutivo por consultorio. El candado dura hasta el commit: dos envíos a la
+    vez no leen el mismo máximo."""
+    _turno_del_consultorio(db, consultorio_id)
     ultimo = db.scalar(
         text(
             "SELECT coalesce(max(substring(folio from 5)::int), 0) FROM solicitudes "
@@ -72,9 +79,16 @@ def _siguiente_folio(db: Session, consultorio_id: uuid.UUID) -> str:
     return f"SOL-{ultimo + 1:06d}"
 
 
+def _una_linea(valor: str) -> str:
+    """Un salto de línea en un campo no debe poder agregar renglones falsos al mensaje."""
+    return " ".join(valor.split())
+
+
 def mensaje_whatsapp(
     folio: str, nombre: str, telefono: str, motivo: str, aseguradora: str | None
 ) -> str:
+    nombre, telefono, motivo = _una_linea(nombre), _una_linea(telefono), _una_linea(motivo)
+    aseguradora = _una_linea(aseguradora) if aseguradora else None
     lineas = [
         "Hola, quiero agendar una cita.",
         f"Folio: {folio}",
@@ -110,6 +124,16 @@ def crear(
     if aviso is None:
         db.rollback()
         return Resultado(error=503)
+
+    _turno_del_consultorio(db, consultorio_id)
+    recientes = db.scalar(
+        select(func.count())
+        .select_from(Solicitud)
+        .where(Solicitud.creada_en > func.now() - timedelta(hours=1))
+    )
+    if recientes >= TOPE_POR_CONSULTORIO:
+        db.rollback()
+        return Resultado(error=429, reintentar_en=ESPERA_TOPE)
 
     folio = _siguiente_folio(db, consultorio_id)
     solicitud = Solicitud(

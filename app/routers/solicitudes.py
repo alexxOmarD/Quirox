@@ -40,8 +40,11 @@ class SolicitudCreada(Entrada):
 
 @router.post("", status_code=201)
 def crear(datos: SolicitudCrear, request: Request, db: BaseDatos) -> SolicitudCreada:
-    if datos.web or not datos.consentimiento.atencion:
+    if not datos.consentimiento.atencion:
         raise HTTPException(422, "revisa los datos y acepta el aviso de privacidad")
+    if datos.web:
+        # Señuelo lleno: es un bot. Se le responde como si hubiera funcionado y no se guarda nada.
+        return SolicitudCreada(folio="SOL-000000", liga_whatsapp="https://wa.me/")
     r = solicitudes.crear(
         db,
         ip_cliente(request),
