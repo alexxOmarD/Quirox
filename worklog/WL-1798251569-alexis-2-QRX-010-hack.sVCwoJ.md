@@ -1,12 +1,12 @@
 # worklog/WL-1798251569-alexis-2-QRX-010-hack.sVCwoJ.md · QRX-010
 
 ## Live summary
-- Done: pytest app/tests exit 0; lote grande falla con el break y pasa sin él · red at 59da47e: E   AssertionError: assert {'tipo': 'stub'} == {'evento_id':...3466c202f148'} · red at 59da47e: E   AssertionError: assert {'tipo': 'stub'} == {'evento_id':...3466c202f148'}
+- Done: human merge
 - Decision: un LISTEN por socket con tope 3 por persona y 100 por proceso; handshake sin refrescar usada_en
 - Why: plan 001: NOTIFY ignora RLS; la inactividad debe caducar
 - Failing: ninguno
 - Commands: uv run pytest -q app/tests/test_tiempo_real.py
-- Next: Humano: Auto-merge not explicitly authorized
+- Next: Integrated in main: fce6b5dbfee67a39040a2e47c60cb997a566600e; claim next P0
 
 ## History
 - 1798251569 | CLAIMED | alexis-2 | claim; next: leer Tests y escribirlos primero | Harness: unknown | Model: unknown
@@ -19,3 +19,4 @@
 - 1798259418 | REVIEW | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/16; evidence: pytest app/tests exit 0; lote grande falla con el break y pasa sin él · red at 59da47e: E   AssertionError: assert {'tipo': 'stub'} == {'evento_id':...3466c202f148'} · red at 59da47e: E   AssertionError: assert {'tipo': 'stub'} == {'evento_id':...3466c202f148'}; reviewer: - | Harness: unknown | Model: unknown
 - 1798335225 | REVIEW | cris-rev | review; approve; SHA 4ea9927e8804fa788d0d4f735564fc6be7782759; reviewer cris-rev (checks green) | Harness: claude-code | Model: claude-opus-5-6
 - 1798335241 | REVIEW | cris-rev | merge rechazado; Auto-merge not explicitly authorized | Harness: claude-code | Model: claude-opus-5-6
+- 1798336605 | INTEGRATED | alexis-2 | done; PR https://github.com/alexxOmarD/Quirox/pull/16; evidence: human merge; reviewer: crisMmolina | Harness: unknown | Model: unknown
