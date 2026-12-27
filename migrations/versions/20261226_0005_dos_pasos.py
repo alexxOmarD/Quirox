@@ -79,7 +79,7 @@ def upgrade() -> None:
         )
     # Un boleto agotado o consumido se borra: no queda nada que adivinar después.
     op.execute(f"GRANT SELECT, INSERT, UPDATE ON {', '.join(TABLAS)} TO quirox_app")
-    op.execute("GRANT DELETE ON boletos_2fa, segundos_factores, codigos_respaldo TO quirox_app")
+    op.execute("GRANT DELETE ON boletos_2fa, codigos_respaldo TO quirox_app")
 
 
 def downgrade() -> None:

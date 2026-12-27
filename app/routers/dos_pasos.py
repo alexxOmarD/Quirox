@@ -2,10 +2,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import StringConstraints
 
-from app.deps import BaseDatos, UsuarioActual, requiere
+from app.deps import BaseDatos, SesionActual, UsuarioActual, ip_cliente, requiere
+from app.routers.auth import rechazar
 from app.schemas.base import Entrada
 from app.services import dos_pasos
 
@@ -15,6 +16,7 @@ Codigo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 
 
 class Confirmacion(Entrada):
+    contrasena: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
     codigo: Codigo
 
 
@@ -40,11 +42,16 @@ def iniciar(usuario: UsuarioActual, db: BaseDatos) -> ActivacionSalida:
 
 
 @router.post("/api/2fa/activar", dependencies=[Depends(requiere("perfil_propio", "editar"))])
-def activar(datos: Confirmacion, usuario: UsuarioActual, db: BaseDatos) -> RespaldoSalida:
+def activar(
+    datos: Confirmacion, request: Request, sesion: SesionActual, db: BaseDatos
+) -> RespaldoSalida:
     try:
-        claros = dos_pasos.activar(db, usuario, datos.codigo)
+        resultado, claros = dos_pasos.activar(
+            db, sesion, datos.contrasena, datos.codigo, ip_cliente(request)
+        )
     except dos_pasos.LlaveIncorrecta as error:
         raise HTTPException(503, "el segundo paso no está disponible") from error
-    if claros is None:
+    if resultado.error == 401:
         raise HTTPException(401, "código incorrecto")
+    rechazar(resultado)
     return RespaldoSalida(respaldo=claros)

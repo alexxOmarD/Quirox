@@ -8,6 +8,7 @@ import pytest
 from app.config import settings
 from app.services import auth, dos_pasos
 from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
+    CLAVE,
     COOKIE,
     admin,
     app_real,
@@ -123,12 +124,14 @@ def activar_2fa(admin, datos, usuario="medico", respaldo=()):
     with admin.begin() as c:
         insertar(
             c, "segundos_factores", consultorio_id=datos["consultorio"], usuario_id=datos[usuario],
-            secreto_cifrado=dos_pasos.cifrar(secreto, LLAVE), activo_en=datetime.now(UTC),
+            secreto_cifrado=dos_pasos.cifrar(
+                secreto, LLAVE, f"{datos['consultorio']}:{datos[usuario]}"
+            ), activo_en=datetime.now(UTC),
         )  # fmt: skip
         for codigo in respaldo:
             insertar(
                 c, "codigos_respaldo", consultorio_id=datos["consultorio"],
-                usuario_id=datos[usuario], codigo_hash=dos_pasos.hash_codigo(codigo),
+                usuario_id=datos[usuario], codigo_hash=dos_pasos.hash_codigo(codigo, LLAVE),
             )  # fmt: skip
     return secreto
 
@@ -264,10 +267,14 @@ def test_medico_sin_2fa_solo_puede_activarlo(admin, app_real, datos, reloj, llav
     assert cuerpo["uri"].startswith("otpauth://totp/") and len(cuerpo["matriz"]) >= 21
     secreto = base64.b32decode(cuerpo["clave"])
     malo = cliente.post(
-        "/api/2fa/activar", json={"codigo": dos_pasos.codigo_totp(secreto, PASO + 9)}
+        "/api/2fa/activar",
+        json={"contrasena": CLAVE, "codigo": dos_pasos.codigo_totp(secreto, PASO + 9)},
     )
     assert malo.status_code == 401
-    ok = cliente.post("/api/2fa/activar", json={"codigo": dos_pasos.codigo_totp(secreto, PASO)})
+    ok = cliente.post(
+        "/api/2fa/activar",
+        json={"contrasena": CLAVE, "codigo": dos_pasos.codigo_totp(secreto, PASO)},
+    )
     assert ok.status_code == 200 and len(ok.json()["respaldo"]) == 10
 
     # Ya activo: la petición llega a su endpoint (que rechaza la contraseña actual, no el segundo paso).
@@ -284,3 +291,66 @@ def test_el_asistente_no_necesita_segundo_paso(admin, app_real, datos, reloj, ll
     cliente = cliente_de(app_real)
     assert entrar(cliente, datos["correo_asistente"]).status_code == 200
     assert cliente.get("/api/auth/yo").status_code == 200
+
+
+def test_el_secreto_cifrado_no_abre_en_otra_fila():
+    guardado = dos_pasos.cifrar(b"s" * 20, LLAVE, "consultorio-a:usuario-a")
+    assert dos_pasos.descifrar(guardado, LLAVE, "consultorio-a:usuario-a") == b"s" * 20
+    with pytest.raises(dos_pasos.LlaveIncorrecta):
+        dos_pasos.descifrar(guardado, LLAVE, "consultorio-a:usuario-b")
+
+
+def test_el_hash_del_codigo_de_respaldo_depende_de_la_llave():
+    assert dos_pasos.hash_codigo("abcde-23456", LLAVE) != dos_pasos.hash_codigo(
+        "abcde-23456", bytes(32)
+    )
+    assert dos_pasos.hash_codigo("abcde-23456", LLAVE) == dos_pasos.hash_codigo(
+        "ABCDE 23456", LLAVE
+    )
+
+
+def test_activar_pide_la_contrasena_y_cierra_las_otras_sesiones(
+    admin, app_real, datos, reloj, llave
+):
+    ladron = cliente_de(app_real)
+    assert entrar(ladron, datos["correo_medico"]).status_code == 200
+    medico = cliente_de(app_real)
+    assert entrar(medico, datos["correo_medico"]).status_code == 200
+    secreto = base64.b32decode(medico.post("/api/2fa/iniciar").json()["clave"])
+    codigo = dos_pasos.codigo_totp(secreto, PASO)
+
+    sin = medico.post(
+        "/api/2fa/activar", json={"contrasena": "otra-contrasena-1", "codigo": codigo}
+    )
+    assert sin.status_code == 403
+    assert (
+        uno(admin, "SELECT count(*) FROM codigos_respaldo WHERE usuario_id = :u", u=datos["medico"])
+        == 0
+    )
+
+    ok = medico.post("/api/2fa/activar", json={"contrasena": CLAVE, "codigo": codigo})
+    assert ok.status_code == 200
+    # La sesión que activó sigue; la otra (una cookie robada, por ejemplo) ya no.
+    assert medico.get("/api/auth/yo").status_code == 200
+    assert ladron.get("/api/auth/yo").status_code == 401
+
+
+def test_los_fallos_del_segundo_paso_suman_aunque_cambie_la_ip(
+    admin, app_real, datos, reloj, llave
+):
+    secreto = activar_2fa(admin, datos)
+    bueno = dos_pasos.codigo_totp(secreto, PASO)
+    malo = dos_pasos.codigo_totp(secreto, PASO + 10)
+
+    primera = cliente_de(app_real)
+    boleto = primer_paso(primera, datos).json()["boleto"]
+    for _ in range(3):
+        assert segundo_paso(primera, boleto, malo).status_code == 401
+
+    segunda = cliente_de(app_real)
+    boleto = primer_paso(segunda, datos).json()["boleto"]
+    for _ in range(2):
+        assert segundo_paso(segunda, boleto, malo).status_code == 401
+    # Cinco fallos en total desde dos IP: ni el código correcto pasa por ahora.
+    assert segundo_paso(segunda, boleto, bueno).status_code == 429
+    assert sesiones(admin, datos) == 0

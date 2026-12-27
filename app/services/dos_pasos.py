@@ -68,32 +68,36 @@ def _aes(llave: bytes | None) -> AESGCM:
     return AESGCM(llave)
 
 
-def cifrar(secreto: bytes, llave: bytes | None) -> bytes:
-    """AES-256-GCM con nonce aleatorio al frente. Sin llave válida falla: nunca guarda en claro."""
+def cifrar(secreto: bytes, llave: bytes | None, fila: str = "") -> bytes:
+    """AES-256-GCM con nonce aleatorio al frente. Sin llave válida falla: nunca guarda en claro.
+
+    `fila` (consultorio y usuario) va como dato asociado: un secreto copiado a otra fila no abre.
+    """
     nonce = secrets.token_bytes(12)
-    return nonce + _aes(llave).encrypt(nonce, secreto, b"quirox-totp")
+    return nonce + _aes(llave).encrypt(nonce, secreto, b"quirox-totp|" + fila.encode())
 
 
-def descifrar(guardado: bytes, llave: bytes | None) -> bytes:
+def descifrar(guardado: bytes, llave: bytes | None, fila: str = "") -> bytes:
     try:
-        return _aes(llave).decrypt(guardado[:12], guardado[12:], b"quirox-totp")
+        return _aes(llave).decrypt(guardado[:12], guardado[12:], b"quirox-totp|" + fila.encode())
     except InvalidTag as error:
         raise LlaveIncorrecta("la llave no abre el secreto guardado") from error
 
 
-def hash_codigo(codigo: str) -> str:
-    """Hash de un código de respaldo; tolera mayúsculas, espacios y guiones al escribirlo."""
+def hash_codigo(codigo: str, llave: bytes | None = None) -> str:
+    """HMAC de un código de respaldo con la llave del entorno: un volcado de la base no basta
+    para probar candidatos sin conexión. Tolera mayúsculas, espacios y guiones al escribirlo."""
     limpio = "".join(c for c in codigo.lower() if c.isalnum())
-    return sha256(limpio.encode()).hexdigest()
+    return hmac.new(llave or b"", limpio.encode(), sha256).hexdigest()
 
 
-def codigos_respaldo(cantidad: int = 10) -> tuple[list[str], list[str]]:
+def codigos_respaldo(cantidad: int = 10, llave: bytes | None = None) -> tuple[list[str], list[str]]:
     """Códigos de un solo uso (50 bits cada uno) y sus hashes; solo los hashes se guardan."""
     claros = []
     for _ in range(cantidad):
         crudo = base64.b32encode(secrets.token_bytes(10)).decode().lower()[:10]
         claros.append(f"{crudo[:5]}-{crudo[5:]}")
-    return claros, [hash_codigo(c) for c in claros]
+    return claros, [hash_codigo(c, llave) for c in claros]
 
 
 def uri_otpauth(secreto: bytes, cuenta: str, emisor: str) -> str:
@@ -126,6 +130,10 @@ def _llave() -> bytes | None:
         return None
 
 
+def _fila(consultorio_id: uuid.UUID, usuario_id: uuid.UUID) -> str:
+    return f"{consultorio_id}:{usuario_id}"
+
+
 @dataclass(frozen=True)
 class Activacion:
     clave: str
@@ -136,12 +144,16 @@ class Activacion:
 def iniciar_activacion(db: Session, usuario: auth.UsuarioSesion) -> Activacion | None:
     """Secreto nuevo, pendiente hasta que se confirme un primer código. None: ya está activo."""
     auth._tomar_usuario(db, usuario)
-    actual = db.scalars(select(SegundoFactor).where(SegundoFactor.usuario_id == usuario.id)).first()
+    actual = db.scalars(
+        select(SegundoFactor).where(SegundoFactor.usuario_id == usuario.id).with_for_update()
+    ).first()
     if actual and actual.activo_en:
         db.rollback()
         return None
     secreto = nuevo_secreto()
-    cifrado = cifrar(secreto, _llave())  # sin llave válida falla cerrado, antes de guardar nada
+    cifrado = cifrar(
+        secreto, _llave(), _fila(usuario.consultorio_id, usuario.id)
+    )  # sin llave válida falla cerrado, antes de guardar nada
     if actual:
         actual.secreto_cifrado = cifrado
     else:
@@ -162,23 +174,45 @@ def iniciar_activacion(db: Session, usuario: auth.UsuarioSesion) -> Activacion |
     return Activacion(base64.b32encode(secreto).decode().rstrip("="), uri, matriz_qr(uri))
 
 
-def activar(db: Session, usuario: auth.UsuarioSesion, codigo: str) -> list[str] | None:
-    """Confirma el primer código y entrega los códigos de respaldo, una sola vez."""
+def activar(
+    db: Session, sesion: auth.SesionVigente, contrasena: str, codigo: str, ip: str
+) -> tuple[auth.Resultado, list[str]]:
+    """Confirma la contraseña y el primer código; entrega los códigos de respaldo, una sola vez.
+
+    Pide la contraseña porque una cookie robada no debe poder inscribir el TOTP del atacante, y al
+    terminar cierra las demás sesiones. El límite es por sesión, desde cualquier IP.
+    """
+    usuario = sesion.usuario
+    if falta := auth.frenar_ip(db, ip):
+        return auth.Resultado(error=429, reintentar_en=falta), []
+    clave = auth.hash_token(f"2fa-activar:{sesion.id}")
+    auth._turno(db, clave)
+    if falta := auth._bloqueo(db, clave, None):
+        db.rollback()
+        return auth.Resultado(error=429, reintentar_en=falta), []
+    propio = auth._tomar_usuario(db, usuario)
     factor = db.scalars(
         select(SegundoFactor)
         .where(SegundoFactor.usuario_id == usuario.id, SegundoFactor.activo_en.is_(None))
         .with_for_update()
     ).first()
-    if factor is None or not codigo.isascii():
-        db.rollback()
-        return None
-    paso = paso_valido(descifrar(factor.secreto_cifrado, _llave()), codigo, paso_en(reloj()))
-    if paso is None:
-        db.rollback()
-        return None
+    paso = None
+    if auth.verificar_hash(propio.contrasena_hash, contrasena):
+        if factor is not None and codigo.isascii():
+            secreto = descifrar(
+                factor.secreto_cifrado, _llave(), _fila(usuario.consultorio_id, usuario.id)
+            )
+            paso = paso_valido(secreto, codigo, paso_en(reloj()))
+        error = 401 if paso is None else None
+    else:
+        error = 403
+    if error is not None:
+        db.add(IntentoLogin(correo_hash=clave, ip=ip))
+        db.commit()
+        return auth.Resultado(error=error), []
     factor.activo_en = datetime.now(UTC)
     factor.ultimo_paso = paso
-    claros, hashes = codigos_respaldo()
+    claros, hashes = codigos_respaldo(llave=_llave())
     db.execute(delete(CodigoRespaldo).where(CodigoRespaldo.usuario_id == usuario.id))
     db.add_all(
         CodigoRespaldo(
@@ -186,9 +220,10 @@ def activar(db: Session, usuario: auth.UsuarioSesion, codigo: str) -> list[str] 
         )
         for hash_ in hashes
     )
+    auth.revocar_sesiones(db, usuario, menos=sesion.id)
     db.commit()
     auth.evento("2fa_activado", usuario_id=usuario.id)
-    return claros
+    return auth.Resultado(), claros
 
 
 def tiene_segundo_paso(db: Session, usuario_id: uuid.UUID) -> bool:
@@ -215,7 +250,9 @@ def _acepta(db: Session, usuario_id: uuid.UUID, codigo: str) -> bool:
     limpio = codigo.replace(" ", "")
     if limpio.isdigit() and len(limpio) == 6:
         try:
-            secreto = descifrar(factor.secreto_cifrado, _llave())
+            secreto = descifrar(
+                factor.secreto_cifrado, _llave(), _fila(factor.consultorio_id, usuario_id)
+            )
         except LlaveIncorrecta:
             logger.error("el segundo paso no puede verificar: falta la llave o no abre el secreto")
             return False
@@ -235,7 +272,7 @@ def _acepta(db: Session, usuario_id: uuid.UUID, codigo: str) -> bool:
         update(CodigoRespaldo)
         .where(
             CodigoRespaldo.usuario_id == usuario_id,
-            CodigoRespaldo.codigo_hash == hash_codigo(codigo),
+            CodigoRespaldo.codigo_hash == hash_codigo(codigo, _llave()),
             CodigoRespaldo.usado_en.is_(None),
         )
         .values(usado_en=func.now())
@@ -254,21 +291,28 @@ def completar_login(db: Session, boleto: str, codigo: str, ip: str) -> auth.Resu
         return auth.Resultado(error=401)
     # El boleto empieza con el consultorio: se fija y el resto se busca con RLS, sin sesión.
     fijar_consultorio(db, consultorio)
-    pendiente = db.scalars(
-        select(Boleto2FA)
-        .where(Boleto2FA.token_hash == auth.hash_token(boleto), Boleto2FA.expira_en > func.now())
-        .with_for_update()
+    hallado = db.scalars(
+        select(Boleto2FA).where(
+            Boleto2FA.token_hash == auth.hash_token(boleto), Boleto2FA.expira_en > func.now()
+        )
     ).first()
-    if pendiente is None:
+    if hallado is None:
         db.rollback()
         return auth.Resultado(error=401)
-    usuario = auth._tomar_usuario(db, auth.UsuarioSesion(pendiente.usuario_id, "", "", consultorio))
+    # Primero la persona y después el boleto: el mismo orden que el login y el cambio de contraseña.
+    usuario = auth._tomar_usuario(db, auth.UsuarioSesion(hallado.usuario_id, "", "", consultorio))
+    pendiente = db.scalars(
+        select(Boleto2FA).where(Boleto2FA.id == hallado.id).with_for_update()
+    ).first()
     # S4 otra vez: entre los dos pasos pudo desactivarse la cuenta o cambiar la contraseña.
-    clave = auth.hash_correo(usuario.correo)
-    if not usuario.activo:
+    if pendiente is None or not usuario.activo:
         db.rollback()
         return auth.Resultado(error=401)
-    if falta := auth._bloqueo(db, clave, ip):
+    clave = auth.hash_correo(usuario.correo)
+    # Tope por persona desde cualquier IP: quien ya sabe la contraseña no adivina el código
+    # rotando de IP.
+    por_persona = auth.hash_token(f"2fa:{usuario.id}")
+    if falta := max(auth._bloqueo(db, clave, ip), auth._bloqueo(db, por_persona, None)):
         db.rollback()
         return auth.Resultado(error=429, reintentar_en=falta)
     if pendiente.intentos >= settings.boleto_intentos:
@@ -278,6 +322,7 @@ def completar_login(db: Session, boleto: str, codigo: str, ip: str) -> auth.Resu
     pendiente.intentos += 1
     if not _acepta(db, usuario.id, codigo):
         db.add(IntentoLogin(correo_hash=clave, ip=ip))
+        db.add(IntentoLogin(correo_hash=por_persona, ip=ip))
         if pendiente.intentos >= settings.boleto_intentos:
             db.delete(pendiente)
         db.commit()
