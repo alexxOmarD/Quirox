@@ -50,6 +50,10 @@ function AceptarInvitacion({ token }: { token: string }) {
 
   return (
     <>
+      <p className="mb-6 flex items-center gap-2 font-display text-xl">
+        <span className="size-2.5 rounded-full bg-accent" aria-hidden="true" />
+        Quirox
+      </p>
       <PageHeader title="Te invitaron a Quirox" subtitle="Crea tu cuenta para entrar al consultorio" />
       <PageLayout
         recipe="flow"
@@ -175,10 +179,10 @@ function Equipo() {
                       <p className="font-semibold break-words">{u.nombre}</p>
                       <p className="text-text-2 break-all">{u.correo}</p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Chip tone={u.activo ? 'neutral' : 'warn'}>{u.activo ? ROLES[u.rol] : 'Desactivado'}</Chip>
+                    <div className="grid gap-2 md:flex md:items-center">
+                      <div><Chip tone={u.activo ? 'neutral' : 'warn'}>{u.activo ? ROLES[u.rol] : 'Desactivado'}</Chip></div>
                       {u.activo && (
-                        <>
+                        <div className="grid grid-cols-2 gap-2 md:flex">
                           <Button variant="secondary" size="sm"
                             onClick={() => void accion(() => cambiarRol(u.id, u.rol === 'medico' ? 'asistente' : 'medico'))}>
                             Hacer {u.rol === 'medico' ? 'asistente' : 'médico'}
@@ -191,7 +195,7 @@ function Equipo() {
                             }}>
                             Desactivar
                           </Button>
-                        </>
+                        </div>
                       )}
                     </div>
                   </li>
@@ -223,7 +227,7 @@ function Equipo() {
                 </Button>
               </div>
               {liga && (
-                <div className="grid gap-2 rounded-lg bg-surface-2 p-4">
+                <div className="grid gap-2 border-t border-line pt-4">
                   <p className="font-semibold">Comparte esta liga</p>
                   <p className="text-text-2">Sirve una sola vez y vence pronto. No se vuelve a mostrar.</p>
                   <p className="text-sm break-all">{liga}</p>
