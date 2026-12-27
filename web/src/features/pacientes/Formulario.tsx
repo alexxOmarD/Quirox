@@ -5,7 +5,7 @@ import { camposDe, crear, editar, ErrorApi, type Campos, type Duplicado, type Pa
 type Props = { paciente?: Paciente; alGuardar: () => void; alCancelar: () => void }
 
 const entrada =
-  'h-12 w-full rounded-lg bg-surface-2 px-4 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
+  'h-12 w-full rounded-lg border border-text-2 bg-surface-2 px-4 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
 
 export function Formulario({ paciente, alGuardar, alCancelar }: Props) {
   const [campos, setCampos] = useState<Campos>(camposDe(paciente))
@@ -66,7 +66,7 @@ export function Formulario({ paciente, alGuardar, alCancelar }: Props) {
         </label>
         <label className="grid gap-1">
           <span className="font-semibold">Antecedentes</span>
-          <textarea rows={4} className="w-full rounded-lg bg-surface-2 px-4 py-3 text-text focus-visible:outline-2 focus-visible:outline-accent" value={campos.antecedentes}
+          <textarea rows={4} className="w-full rounded-lg border border-text-2 bg-surface-2 px-4 py-3 text-text focus-visible:outline-2 focus-visible:outline-accent" value={campos.antecedentes}
             onChange={(e) => cambiar('antecedentes', e.target.value)} />
         </label>
 

@@ -88,7 +88,7 @@ export default function Pacientes() {
                 onChange={(e) => setTexto(e.target.value)}
                 placeholder="Nombre o teléfono"
                 maxLength={80}
-                className="h-14 w-full rounded-full bg-surface pr-6 pl-14 text-xl text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent"
+                className="h-14 w-full rounded-full border border-text-2 bg-surface pr-6 pl-14 text-xl text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent"
               />
             </label>
             <Resultado carga={carga} desplazar={desplazar} alElegir={(paciente) => setEdicion({ paciente })} alPaginar={setDesplazar} hayBusqueda={consulta.trim() !== ''} />
