@@ -28,7 +28,7 @@ _CONSUMIR = text(
       AND EXISTS (
         SELECT 1 FROM usuarios u
         WHERE u.id = invitaciones.creada_por AND u.consultorio_id = invitaciones.consultorio_id
-          AND u.activo
+          AND u.activo AND u.rol = 'medico'
       )
     RETURNING id
     """

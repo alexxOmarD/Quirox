@@ -54,7 +54,12 @@ export const aceptar = (token: string, nombre: string, contrasena: string) =>
 /** Token de `#/invitacion/<token>`, o null si la liga no es de invitación. */
 export function tokenDeLaLiga(hash: string): string | null {
   const coincide = /^#\/invitacion\/([^/?#]+)/.exec(hash)
-  return coincide ? decodeURIComponent(coincide[1]) : null
+  if (!coincide) return null
+  try {
+    return decodeURIComponent(coincide[1])
+  } catch {
+    return null // una liga con `%` mal escrito no debe romper la app: se trata como si no fuera de invitación
+  }
 }
 
 export function mensajeDe(falla: unknown, contexto: 'invitar' | 'aceptar' | 'usuarios'): string {

@@ -285,6 +285,15 @@ def test_medico_degradado_pierde_sus_invitaciones_pendientes(app_real, admin, da
     assert aceptar(app_real, token).status_code == 410
 
 
+def test_liga_de_quien_ya_no_es_medico_no_sirve_aunque_siga_viva(app_real, admin, datos):
+    # Carrera: el creador baja a asistente justo después de crear la liga, sin que se revoque.
+    segundo = segundo_medico(admin, datos)
+    token = token_de(invitar(como(app_real, segundo["correo"]), correo_nuevo(), "medico"))
+    cambiar(admin, "UPDATE usuarios SET rol = 'asistente' WHERE id = :u", u=segundo["id"])
+
+    assert aceptar(app_real, token).status_code == 410
+
+
 def test_liga_de_un_correo_ya_registrado_no_se_puede_repetir(app_real, admin, datos, otro):
     ajeno = como(app_real, otro["correo_medico"])
     token = token_de(invitar(ajeno, datos["correo_asistente"]))
