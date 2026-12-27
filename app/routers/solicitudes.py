@@ -1,12 +1,15 @@
 """Formulario público de solicitudes: sin sesión, sin cookie (plan 001: lista pública cerrada)."""
 
+from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field, StringConstraints
+from sqlalchemy import select
 
-from app.deps import BaseDatos, ip_cliente
-from app.schemas.base import Entrada
+from app.deps import BaseDatos, ConsultorioActual, ip_cliente, requiere
+from app.models.agenda import Solicitud
+from app.schemas.base import Entrada, Salida
 from app.services import solicitudes
 
 router = APIRouter(prefix="/api/solicitudes", tags=["solicitudes"])
@@ -60,3 +63,25 @@ def crear(datos: SolicitudCrear, request: Request, db: BaseDatos) -> SolicitudCr
     if r.error:
         raise HTTPException(503, "este consultorio aún no puede recibir solicitudes")
     return SolicitudCreada(folio=r.folio, liga_whatsapp=r.liga_whatsapp)
+
+
+class SolicitudLeer(Salida):
+    folio: str
+    nombre: str
+    telefono: str
+    motivo: str
+    aseguradora: str | None
+    estado: str
+    creada_en: datetime
+
+
+@router.get("", dependencies=[Depends(requiere("solicitud", "leer"))])
+def listar(db: BaseDatos, consultorio: ConsultorioActual) -> list[SolicitudLeer]:
+    """La bandeja de la asistente: lo más nuevo primero. Con la sesión, solo ve su consultorio."""
+    filas = db.scalars(
+        select(Solicitud)
+        .where(Solicitud.consultorio_id == consultorio)
+        .order_by(Solicitud.creada_en.desc(), Solicitud.folio.desc())
+        .limit(200)
+    ).all()
+    return [SolicitudLeer.model_validate(f) for f in filas]

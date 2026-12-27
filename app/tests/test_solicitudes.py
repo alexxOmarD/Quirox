@@ -13,6 +13,7 @@ from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
     cliente_de,
     crear_consultorio,
     datos,
+    entrar,
     insertar,
     motor_app,
     uno,
@@ -224,3 +225,34 @@ def test_el_senuelo_lleno_se_rechaza_sin_guardar(app_real, admin, consultorio):
 )
 def test_campos_fuera_de_tamano_se_rechazan(app_real, consultorio, campo, valor):
     assert enviar(app_real, consultorio, **{campo: valor}).status_code == 422
+
+
+def como(app_real, correo: str):
+    puerta = cliente_de(app_real)
+    assert entrar(puerta, correo).status_code == 200
+    return puerta
+
+
+def test_la_bandeja_lista_las_solicitudes_del_consultorio_mas_nuevas_primero(app_real, consultorio):
+    primera = enviar(app_real, consultorio, nombre="Primera Ficticia").json()["folio"]
+    segunda = enviar(app_real, consultorio, nombre="Segunda Ficticia").json()["folio"]
+
+    respuesta = como(app_real, consultorio["correo_asistente"]).get("/api/solicitudes")
+
+    assert respuesta.status_code == 200
+    assert [s["folio"] for s in respuesta.json()] == [segunda, primera]
+    assert respuesta.json()[0]["nombre"] == "Segunda Ficticia"
+    assert respuesta.json()[0]["estado"] == "nueva"
+
+
+def test_la_bandeja_no_muestra_solicitudes_de_otro_consultorio(app_real, admin, consultorio):
+    enviar(app_real, consultorio)
+    otro = crear_consultorio(admin)
+
+    respuesta = como(app_real, otro["correo_asistente"]).get("/api/solicitudes")
+
+    assert respuesta.status_code == 200 and respuesta.json() == []
+
+
+def test_la_bandeja_exige_sesion(app_real, consultorio):
+    assert cliente_de(app_real).get("/api/solicitudes").status_code == 401
