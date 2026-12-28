@@ -2,6 +2,7 @@ import { CaretLeft } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Chip, PageHeader, PageLayout, SectionHeader, Stat, Surface } from '../../lib/ui'
 import { Dictado } from '../dictado/Dictado'
+import { Recetas } from '../recetas/Recetas'
 import {
   abrir, camposDe, cuando, descartar, ErrorApi, firmar, guardar, mensajeDe, SECCIONES, SIGNOS,
   type Campos, type Nota,
@@ -202,6 +203,7 @@ export function Editor({ nota, alFirmar, alSalir, alActualizar }: Props) {
                 )}
               </div>
             )}
+            {paso === 'escribir' && <Recetas consultaId={nota.id} />}
             {paso === 'escribir' ? (
               <div className="flex flex-wrap gap-3">
                 <Button variant="secondary" onClick={() => setPaso('firmar')}>Firmar nota</Button>
