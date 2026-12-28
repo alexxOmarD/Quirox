@@ -512,17 +512,24 @@ Supuestos del plan:
 - **Estimate:** 6 h
 - **Rubric / Spec:** IDEA.md §0 · §7 (correo y push)
 - **Depends on:** QRX-001, QRX-008, QRX-010
-- **Paths:** web/public/manifest.webmanifest, web/public/icons/, web/src/sw.ts, web/src/features/avisos/, app/routers/push.py, app/services/push.py, app/tests/test_push.py
+- **Paths:** web/public/manifest.webmanifest, web/public/icons/, web/src/sw.ts, web/src/features/avisos/, app/routers/push.py, app/services/push.py, app/tests/test_push.py, app/models/avisos.py, app/models/__init__.py, migrations/versions/, web/vite.config.ts, web/index.html, app/config.py, app/main.py, .env.example, docs/runbook.md, docs/contracts/eventos.md, app/services/permisos.py, docs/specs/001-acceso/permisos.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - La app se instala en iPhone y Android y abre en el calendario
   - El médico recibe un push cuando la asistente necesita algo, y la asistente cuando el médico registra una cirugía
   - Si push no está disponible, el aviso queda dentro de la app
+  - Dispara un aviso: `cirugia.registrada` (a la asistente) y todo pendiente asignado a una persona (a esa persona); nadie recibe push de lo que hizo él mismo
+  - El aviso no lleva nombre del paciente, diagnóstico ni monto: solo qué pasó y la liga a la pantalla, porque se ve con el teléfono bloqueado
+  - Las suscripciones se guardan por usuario y consultorio, con RLS; se borran al cerrar sesión, al desactivar al usuario y cuando el proveedor responde 404 o 410
+  - El servidor solo envía a los proveedores de push conocidos (lista cerrada): la dirección la manda el navegador y no puede apuntar a la red interna
+  - Una falla o demora del push no detiene ni deshace lo que se estaba guardando
+  - Las llaves VAPID viven en el entorno; sin ellas la app funciona y el aviso queda dentro de la app. El runbook dice cómo crearlas
+  - Revisión de `security-reviewer` sin hallazgos HIGH
   - Es una sola tarea porque manifest, service worker y suscripción push solo funcionan juntos
   - Recipe: flow · Hero: aviso de instalación
-- **Tests:** suscripcion_push_se_guarda_por_usuario, aviso_se_envia_al_usuario_correcto, sin_push_el_aviso_queda_en_la_app
+- **Tests:** suscripcion_push_se_guarda_por_usuario, aviso_se_envia_al_usuario_correcto, sin_push_el_aviso_queda_en_la_app, el_aviso_no_lleva_datos_del_paciente, direccion_desconocida_se_rechaza, suscripcion_vencida_se_borra
 - **Verify:** `uv run pytest -q app/tests/test_push.py && npm --prefix web run build && bash .uak/bin/design-lint`
-- **Next step:** configurar `vite-plugin-pwa` con el manifest
+- **Next step:** escribir la tabla `suscripciones_push` con RLS y su migración
 
 ## QRX-028 · Página pública de Quirox
 
@@ -530,7 +537,7 @@ Supuestos del plan:
 - **Priority:** P1
 - **Estimate:** 4 h
 - **Rubric / Spec:** IDEA.md §0 · §1
-- **Depends on:** QRX-008
+- **Depends on:** QRX-008, QRX-043
 - **Paths:** web/src/features/landing/
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -836,3 +843,28 @@ Supuestos del plan:
   - Fuera de alcance: cambios en el servidor
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** reproducir en el navegador el pago con respuesta perdida seguido del cierre
+
+## QRX-043 · Pantalla para iniciar y cerrar sesión
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` · IDEA.md §2 (el servidor ya autentica desde QRX-009; la web nunca tuvo dónde entrar)
+- **Depends on:** QRX-009, QRX-030, QRX-032, QRX-039
+- **Paths:** web/src/features/login/, web/src/features/dos-pasos/, web/src/App.tsx, web/src/lib/sesion.ts, web/src/lib/ui/AppShell.tsx, web/src/lib/ui/NavBar.tsx, web/DESIGN.md
+- **Freeze-Allowed:** no
+- **Test-First:** no (las reglas viven en el servidor y ya tienen pruebas; `web/` no tiene corredor de pruebas y esto se comprueba en navegador real)
+- **Acceptance:**
+  - Sin sesión, la app muestra solo la pantalla de entrada; las ligas públicas (invitación, documentos del paciente y formulario web) siguen abriendo sin ella
+  - Se entra con correo y contraseña y, si la cuenta tiene segundo paso, con el código de la app o uno de respaldo; al terminar se abre la pantalla que se quería ver
+  - El médico que todavía no activa el segundo paso, cuando es obligatorio, llega directo a activarlo y no a una app llena de errores
+  - Los mensajes no revelan si un correo existe; con demasiados intentos dicen cuánto esperar; sin red lo dicen en español
+  - Si la sesión termina a media captura, se pide entrar encima de lo que se estaba escribiendo y no se pierde el texto; si entra otra persona, no ve nada de la anterior
+  - Se puede cerrar sesión desde el menú en celular y computadora, y las demás pestañas quedan fuera
+  - Funciona con el gestor de contraseñas del aparato; la contraseña y los códigos no quedan en la liga, en el almacenamiento del navegador ni en la consola
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - Recipe: flow · Hero: formulario de entrada
+  - Se comprueba en navegador real a 390 y 1280
+  - Fuera de alcance: recuperar la contraseña por correo (hoy la cambia el operador, runbook) y cambiarla desde la app
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** crear `web/src/lib/sesion.ts` con el estado de la sesión y reproducir en el navegador la app sin sesión

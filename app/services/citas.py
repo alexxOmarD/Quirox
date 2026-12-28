@@ -70,7 +70,7 @@ def _ligar_consentimiento(
 
 def crear(
     db: Session,
-    consultorio_id: uuid.UUID,
+    quien,
     *,
     medico_id: uuid.UUID,
     sede_id: uuid.UUID,
@@ -81,6 +81,10 @@ def crear(
     solicitud_id: uuid.UUID | None,
     confirmar_duplicado: bool,
 ) -> Resultado:
+    """`quien` es la `UsuarioSesion` que la captura: queda en la bitácora (QRX-026)."""
+    from app.services import bitacora
+
+    consultorio_id = quien.consultorio_id
     medico = db.scalar(
         select(Usuario).where(
             Usuario.id == medico_id,
@@ -146,6 +150,7 @@ def crear(
             _ligar_consentimiento(db, consultorio_id, solicitud, paciente)
         datos["solicitud_id"] = str(solicitud.id)
     tiempo_real.publicar(db, "cita.creada", datos)
+    bitacora.registrar(db, quien, "cita.creada", "cita", cita.id)
     db.commit()
     return Resultado(cita=cita)
 

@@ -1,6 +1,8 @@
-import { CalendarBlank, FileText, Square, UserCircle, type Icon } from '@phosphor-icons/react'
+import { CalendarBlank, FileText, SignOut, Square, UserCircle, type Icon } from '@phosphor-icons/react'
 import { useEffect, useState, type ComponentType } from 'react'
-import { AppShell, type Lugar, type Vista } from './lib/ui'
+import { ConSesion } from './features/login/ConSesion'
+import { salir } from './lib/sesion'
+import { AppShell, Button, type Lugar, type Vista } from './lib/ui'
 import { Calendario, FichaPaciente, NotaConsulta } from './lib/ui/locked'
 
 // Cada función es web/src/features/<nombre>/index.tsx con `export default`, `order`, `title` e `icon`.
@@ -54,7 +56,9 @@ const vistas: (Vista & { Pantalla: ComponentType; publica?: (hash: string) => bo
     }))
   : bloqueadas.map((v) => ({ ...v, lugar: 'siempre' as const, publica: undefined as undefined | ((hash: string) => boolean) }))
 
-const menu = vistas.filter((v) => !DEL_PACIENTE.includes(v.id))
+// No es una vista: cierra la sesión. Sin `lugar`, queda al final de «Más».
+const SALIR: Vista = { id: 'salir', label: 'Cerrar sesión', icon: SignOut }
+const menu: Vista[] = [...vistas.filter((v) => !DEL_PACIENTE.includes(v.id)), SALIR]
 
 // Solo el primer segmento nombra la vista: `#/invitacion/<token>` sigue siendo la vista `invitacion`.
 function vistaDeLaLiga(): string {
@@ -65,6 +69,7 @@ function vistaDeLaLiga(): string {
 export default function App() {
   const [actual, setActual] = useState(vistaDeLaLiga)
   const [hash, setHash] = useState(() => window.location.hash)
+  const [falloSalir, setFalloSalir] = useState(false)
   // Atrás, adelante y la marca cambian solo el hash: la pantalla lo sigue.
   useEffect(() => {
     const alCambiar = () => {
@@ -77,6 +82,10 @@ export default function App() {
   const vista = vistas.find((v) => v.id === actual) ?? vistas[0]
   const Pantalla = vista.Pantalla
 
+  async function cerrar() {
+    setFalloSalir(!(await salir()))
+  }
+
   // Quien acepta una invitación no tiene cuenta: ve su pantalla sola, sin la barra de la app.
   if (vista.publica?.(hash)) {
     return (
@@ -87,14 +96,24 @@ export default function App() {
   }
 
   return (
-    <AppShell
-      views={menu}
-      current={actual}
-      onSelect={(id) => {
-        window.location.hash = `#/${id}`
-      }}
-    >
-      <Pantalla />
-    </AppShell>
+    <ConSesion>
+      <AppShell
+        views={menu}
+        current={actual}
+        onSelect={(id) => {
+          setFalloSalir(false)
+          if (id !== SALIR.id) window.location.hash = `#/${id}`
+          else void cerrar()
+        }}
+      >
+        {falloSalir && (
+          <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
+            <p className="font-semibold">No se pudo cerrar la sesión: sigue abierta en este aparato. Revisa tu conexión.</p>
+            <Button size="sm" variant="secondary" onClick={() => void cerrar()}>Reintentar</Button>
+          </div>
+        )}
+        <Pantalla />
+      </AppShell>
+    </ConSesion>
   )
 }
