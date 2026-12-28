@@ -51,7 +51,8 @@ _DIRECCION = re.compile(
     r"/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+"
 )
 APARATOS_POR_PERSONA = 10
-EN_ESPERA = 200  # con el proveedor caído, la cola no crece sin fin
+# Por consultorio: con el proveedor caído la cola no crece sin fin, y uno lleno no frena a otros.
+EN_ESPERA = 50
 VIVE_S = 24 * 3600  # si el teléfono está apagado, el proveedor lo guarda un día
 ESPERA_S = 5.0
 # Apple rechaza firmas de más de un día y pide no renovarlas más de una vez por hora.
@@ -208,6 +209,16 @@ def guardar(db: Session, sesion: SesionVigente, endpoint: str, p256dh: str, auth
         .offset(APARATOS_POR_PERSONA - 1)
     )
     db.execute(delete(SuscripcionPush).where(SuscripcionPush.id.in_(recientes)))
+    # A una sesión que terminó su vida ya no se le envía, así que el proveedor nunca avisaría (410).
+    terminadas = select(Sesion.id).where(
+        Sesion.consultorio_id == quien.consultorio_id, Sesion.expira_en <= func.now()
+    )
+    db.execute(
+        delete(SuscripcionPush).where(
+            SuscripcionPush.consultorio_id == quien.consultorio_id,
+            SuscripcionPush.sesion_id.in_(terminadas),
+        )
+    )
     db.commit()
 
 
@@ -324,11 +335,11 @@ def avisar(
 
 
 _hilos = ThreadPoolExecutor(max_workers=2, thread_name_prefix="avisos")
-_en_curso: set[Future] = set()
+_en_curso: dict[Future, uuid.UUID] = {}  # y de qué consultorio es
 
 
 def _al_terminar(futuro: Future) -> None:
-    _en_curso.discard(futuro)
+    _en_curso.pop(futuro, None)
     if error := futuro.exception():
         # Solo el tipo: el texto de un error de la base puede traer direcciones o llaves.
         logger.warning("no se pudieron preparar los avisos: %s", type(error).__name__)
@@ -356,7 +367,7 @@ def _al_confirmar(db: Session) -> None:
     consultorio_id = db.info.get("consultorio_id")
     if not eventos or consultorio_id is None or _privada() is None:
         return
-    if len(_en_curso) >= EN_ESPERA:
+    if list(_en_curso.values()).count(consultorio_id) >= EN_ESPERA:
         logger.warning("no se enviaron avisos: hay demasiados en espera")
         return
     try:
@@ -364,7 +375,7 @@ def _al_confirmar(db: Session) -> None:
     except RuntimeError:  # el servidor se está apagando; lo guardado ya quedó
         logger.warning("no se enviaron avisos: el servidor se está apagando")
         return
-    _en_curso.add(futuro)
+    _en_curso[futuro] = consultorio_id
     futuro.add_done_callback(_al_terminar)
 
 

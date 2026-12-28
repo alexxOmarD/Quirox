@@ -506,3 +506,36 @@ def test_con_demasiados_envios_en_espera_lo_guardado_queda(
     monkeypatch.setattr(push, "EN_ESPERA", 0)
     assert registrar(medico, datos).status_code == 201
     assert proveedor.a(navegador) == []
+
+
+def test_suscripcion_de_sesion_terminada_se_borra(admin, datos, app_real, proveedor, asistente):
+    terminada, inactiva = (
+        suscribir(asistente),
+        suscribir(con_sesion(app_real, datos["correo_medico"])),
+    )
+    cambiar(
+        admin, "UPDATE sesiones SET expira_en = now() - interval '1 minute' WHERE usuario_id = :u",
+        u=datos["asistente"],
+    )  # fmt: skip
+    cambiar(
+        admin, "UPDATE sesiones SET usada_en = now() - interval '3 days' WHERE usuario_id = :u",
+        u=datos["medico"],
+    )  # fmt: skip
+    suscribir(con_sesion(app_real, datos["correo_asistente"]))
+    assert duenos(admin, terminada) == 0
+    assert duenos(admin, inactiva) == 1  # el teléfono guardado sigue recibiendo
+
+
+def test_un_consultorio_lleno_no_quita_avisos_a_otro(
+    datos, proveedor, monkeypatch, medico, asistente
+):
+    from concurrent.futures import Future
+
+    navegador = suscribir(asistente)
+    monkeypatch.setattr(push, "EN_ESPERA", 2)
+    lleno, espera = uuid.uuid4(), [Future(), Future()]
+    monkeypatch.setattr(push, "_en_curso", {f: lleno for f in espera})
+    assert registrar(medico, datos).status_code == 201
+    for f in espera:
+        f.set_result(0)
+    assert len(proveedor.a(navegador)) == 1

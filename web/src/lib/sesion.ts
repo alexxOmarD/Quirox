@@ -2,7 +2,7 @@
 // guarda, en memoria, lo que respondió el servidor. Nada de esto va al almacenamiento del navegador.
 import { useSyncExternalStore } from 'react'
 
-export type Usuario = { id: string; nombre: string; rol: 'medico' | 'asistente' }
+export type Usuario = { id: string; nombre: string; rol: 'medico' | 'asistente'; falta_segundo_paso: boolean }
 
 export type Sesion =
   | { tipo: 'comprobando' }
@@ -54,15 +54,6 @@ const suscribir = (avisar: () => void) => {
 }
 export const useSesion = () => useSyncExternalStore(suscribir, () => actual)
 
-/** `/yo` responde aunque falte el segundo paso; cualquier otra ruta del médico lo dice con un 403. */
-async function faltaSegundoPaso(usuario: Usuario): Promise<boolean> {
-  if (usuario.rol !== 'medico') return false
-  const respuesta = await pedir('/api/pendientes', { credentials: 'same-origin' })
-  if (respuesta.status !== 403) return false
-  const { detail } = (await respuesta.json().catch(() => ({}))) as { detail?: unknown }
-  return typeof detail === 'string' && detail.includes('dos pasos')
-}
-
 /** Pregunta al servidor quién está dentro. La última pregunta manda sobre las anteriores. */
 export async function comprobar(): Promise<void> {
   const mio = ++turno
@@ -73,7 +64,7 @@ export async function comprobar(): Promise<void> {
       nueva = 'usuario' in actual && actual.tipo !== 'activar' ? { tipo: 'vencida', usuario: actual.usuario } : { tipo: 'fuera' }
     } else if (respuesta.ok) {
       const usuario = (await respuesta.json()) as Usuario
-      nueva = { tipo: (await faltaSegundoPaso(usuario)) ? 'activar' : 'dentro', usuario }
+      nueva = { tipo: usuario.falta_segundo_paso ? 'activar' : 'dentro', usuario }
     } else throw new ErrorEntrada(respuesta.status)
   } catch {
     // Sin respuesta no se saca a nadie: solo importa si todavía no se sabía quién era.
