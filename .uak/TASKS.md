@@ -764,3 +764,27 @@ Supuestos del plan:
   - Fuera de alcance: el cambio a tema claro
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** medir el desborde actual a las cinco anchuras y dejar la lista de vistas principales en `App.tsx`
+
+## QRX-040 · Tema claro en toda la app
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 5 h
+- **Rubric / Spec:** IDEA.md §0 («tema claro», requisito fijo del cliente) · quita la excepción oscura de `web/DESIGN.md`
+- **Depends on:** QRX-008, QRX-039
+- **Paths:** web/src/index.css, web/DESIGN.md, web/src/lib/ui/, web/public/design-lock/screens/
+- **Freeze-Allowed:** no
+- **Test-First:** no (son tokens de color; se comprueba con el contraste medido y capturas en navegador real)
+- **Acceptance:**
+  - Se conserva la dirección «Ficha» (formas, tipografía, espacios y recetas); solo cambian los colores
+  - Antes de aplicarlo se muestran dos paletas claras con capturas de Agenda, Consulta y Pacientes a 390 y 1280, y una persona elige; la elección se registra con `uak decision`
+  - Toda la app es clara, también controles nativos (listas, fechas, barras de desplazamiento) y las páginas que abre el paciente; no hay selector de tema
+  - Contraste medido en el navegador: 4.5:1 o más en texto, incluidos el secundario, los mensajes de error y las etiquetas de estado; 3:1 o más en bordes de campos y foco
+  - Los estados (bien, aviso, mal) se distinguen entre sí y del color de acento sin depender solo del color
+  - Ningún color suelto en las pantallas: todo sale de los tokens de `index.css`
+  - `web/DESIGN.md` lleva la paleta nueva y sin la excepción; se renuevan las seis capturas bloqueadas
+  - Recipe: sistema de diseño (no es una pantalla) · Hero: los tokens de color
+  - Son una sola tarea porque tokens, guía y capturas deben cambiar juntos
+  - Fuera de alcance: modo oscuro opcional, cambios de composición y los colores del ícono de la PWA (QRX-027)
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** armar las dos paletas claras y sus capturas para que una persona elija
