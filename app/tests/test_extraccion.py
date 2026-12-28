@@ -66,6 +66,7 @@ def test_extrae_rfc_y_cp_de_la_constancia():
 
 # --- Propuesta: aceptación por la asistente y bitácora (E5, E6, E10, E11) -------------------------
 
+
 @pytest.fixture
 def ia_extraccion(app_real, admin, datos):
     """Consultorio con IA y consentimiento; el lector y el almacén son de mentira."""
@@ -109,7 +110,9 @@ def test_propuesta_requiere_aceptacion_de_la_asistente(asistente, admin, datos, 
     assert cuerpo["propuesta"]["rfc"] == "GODE561231GR8"
     assert cuerpo["propuesta"]["cp"] == "06600"
     # E5: nada se escribe en el perfil fiscal hasta que la asistente acepta.
-    antes = uno(admin, "SELECT count(*) FROM perfiles_fiscales WHERE paciente_id = :p", p=doc["paciente"])
+    antes = uno(
+        admin, "SELECT count(*) FROM perfiles_fiscales WHERE paciente_id = :p", p=doc["paciente"]
+    )
     assert antes == 0
     resuelta = asistente.post(
         f"/api/extracciones/{cuerpo['solicitud_ia_id']}/resolver",
@@ -119,7 +122,9 @@ def test_propuesta_requiere_aceptacion_de_la_asistente(asistente, admin, datos, 
         },
     )
     assert resuelta.status_code == 200, resuelta.text
-    despues = uno(admin, "SELECT count(*) FROM perfiles_fiscales WHERE paciente_id = :p", p=doc["paciente"])
+    despues = uno(
+        admin, "SELECT count(*) FROM perfiles_fiscales WHERE paciente_id = :p", p=doc["paciente"]
+    )
     assert despues == 1
 
 
@@ -142,5 +147,8 @@ def test_propuesta_se_registra_en_bitacora(asistente, admin, datos, ia_extraccio
     assert len(fila["entrada_sha256"]) == 64
     # E11: otra extracción del mismo documento deja la anterior descartada.
     segunda = asistente.post(f"/api/documentos/{doc['id']}/extraer").json()["solicitud_ia_id"]
-    assert uno(admin, "SELECT resultado FROM solicitudes_ia WHERE id = :i", i=solicitud) == "descartada"
+    assert (
+        uno(admin, "SELECT resultado FROM solicitudes_ia WHERE id = :i", i=solicitud)
+        == "descartada"
+    )
     assert uno(admin, "SELECT resultado FROM solicitudes_ia WHERE id = :i", i=segunda) is None
