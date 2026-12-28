@@ -50,7 +50,13 @@ def render(plantilla: str, **valores: object) -> str:
 
 # Un PDF de datos de salud no va a buscar archivos ni direcciones: ni red, ni disco (`base_dir=None`
 # niega toda lectura local). El `link_callback` solo no basta: devolver `None` deja el URI como está.
-_POLITICA = ResourceAccessPolicy(allow_remote=False, base_dir=None, max_resource_bytes=0)
+_POLITICA = ResourceAccessPolicy(
+    allow_remote=False,
+    base_dir=None,
+    max_resource_bytes=0,
+    max_render_seconds=10,
+    max_document_bytes=1_000_000,
+)
 
 
 def _sin_recursos(uri: str, rel: str) -> str:

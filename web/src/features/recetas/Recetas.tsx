@@ -209,6 +209,7 @@ export function Recetas({ consultaId, alAbrir }: Props) {
             <p className="text-text-2">{previa.emisor.domicilio}</p>
           </div>
           <p>Paciente: <span className="font-semibold">{previa.paciente.nombre}</span> · {previa.fecha}</p>
+          <p className="text-text-2">El folio se asigna al emitir.</p>
           <ul className="grid divide-y divide-line">
             {previa.medicamentos.map((m, i) => (
               <li key={i} className="grid gap-1 py-3">

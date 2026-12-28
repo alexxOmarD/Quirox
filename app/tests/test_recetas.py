@@ -320,6 +320,7 @@ def test_el_servicio_de_pdf_no_incrusta_archivos_locales():
 def test_la_politica_de_recursos_niega_disco_y_red():
     assert pdf._POLITICA.allow_remote is False
     assert pdf._POLITICA.base_dir is None
+    assert pdf._POLITICA.max_render_seconds == 10
     assert pdf._sin_recursos("file:///etc/hosts", "") == "data:,"
 
 
