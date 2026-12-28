@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Button, Chip, SectionHeader, Stat, Surface } from '../../lib/ui'
+import { Recetas } from '../recetas/Recetas'
 import { abrir, agregarAdenda, cuando, SECCIONES, SIGNOS, type Nota } from './datos'
 
 type Props = { nota: Nota; esMedico: boolean; alCambiar: (nota: Nota) => void }
@@ -64,6 +65,7 @@ export function Lectura({ nota, esMedico, alCambiar }: Props) {
           {esMedico && <NuevaAdenda nota={nota} alCambiar={alCambiar} />}
         </Surface>
       )}
+      {esMedico && <Recetas consultaId={nota.id} />}
     </div>
   )
 }
