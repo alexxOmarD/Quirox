@@ -5,6 +5,8 @@ y el informe médico prellenado. La persistencia (tramites, tramite_historial) v
 Lo que no sale de IDEA.md o de la spec va marcado «no verificado».
 """
 
+from datetime import UTC, datetime, timedelta
+
 from sqlalchemy import func, select, update
 
 from app.services import pdf
@@ -384,3 +386,44 @@ def informe_pdf(db, quien, tramite_id) -> bytes:
     )
     bitacora.registrar(db, quien, "tramite.informe_descargado", "tramite", t.id)
     return contenido
+
+
+# --- Alertas por plazo (E8): un pendiente por cada entrada a un estado que pasó su plazo -------
+
+PLAZOS_DIAS = {"documentos_pendientes": 3, "enviado": 2, "en_revision": 5, "autorizado": 30}
+
+
+def revisar_plazos(db, quien, ahora: datetime | None = None) -> int:
+    """Crea un pendiente para la asistente por cada trámite que lleva más de su plazo en un estado.
+
+    La clave del pendiente es `tramite:<id>:<entrada al estado>`, así que una misma entrada
+    no genera dos. El texto solo lleva ids, estado y días (nada del paciente).
+    """
+    from app.models.agenda import Pendiente
+    from app.models.cobros import Tramite
+
+    ahora = ahora or datetime.now(UTC)
+    creados = 0
+    tramites = db.scalars(select(Tramite).where(
+        Tramite.consultorio_id == quien.consultorio_id, Tramite.estado.in_(PLAZOS_DIAS)
+    ))  # fmt: skip
+    for t in tramites:
+        dias = PLAZOS_DIAS[t.estado]
+        if ahora < t.estado_desde + timedelta(days=dias):
+            continue
+        origen = f"tramite:{t.id}:{int(t.estado_desde.timestamp())}"
+        existe = db.scalar(select(Pendiente.id).where(
+            Pendiente.consultorio_id == quien.consultorio_id, Pendiente.origen == origen
+        ).limit(1))  # fmt: skip
+        if existe is not None:
+            continue
+        db.add(
+            Pendiente(
+                consultorio_id=quien.consultorio_id, paciente_id=t.paciente_id, caso_id=t.caso_id,
+                texto=f"Trámite de aseguradora en {t.estado} más de {dias} días",
+                origen=origen,
+            )
+        )  # fmt: skip
+        creados += 1
+    db.flush()
+    return creados

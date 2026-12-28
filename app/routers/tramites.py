@@ -86,6 +86,14 @@ def crear(datos: TramiteCrear, db: BaseDatos, usuario: UsuarioActual):
     return JSONResponse(respuesta, 201)
 
 
+@router.post("/tramites/plazos/revisar", dependencies=[Depends(requiere("tramite", "editar"))])
+def revisar_plazos(db: BaseDatos, usuario: UsuarioActual):
+    """E8: lo llama el temporizador (o la asistente al abrir la lista); repetirlo no duplica."""
+    creados = tramites.revisar_plazos(db, usuario)
+    db.commit()
+    return JSONResponse({"pendientes_creados": creados})
+
+
 @router.get("/tramites/{tramite_id}", dependencies=[Depends(requiere("tramite", "leer"))])
 def leer(tramite_id: uuid.UUID, db: BaseDatos, usuario: UsuarioActual):
     try:

@@ -1,6 +1,7 @@
 """Trámites de aseguradora (QRX-021, spec 003: E2, E7, F1–F4, checklist de pago directo, informe)."""
 
 import pytest
+from sqlalchemy import text
 
 from app.services import tramites
 
@@ -211,3 +212,33 @@ def test_informe_pdf_sale_con_cabeceras_de_descarga(asistente, datos, caso):
     assert respuesta.headers["cache-control"] == "no-store"
     assert respuesta.headers["content-security-policy"] == "sandbox"
     assert respuesta.content.startswith(b"%PDF")
+
+
+def test_tramite_detenido_crea_un_pendiente(admin, asistente, datos, caso):
+    with admin.begin() as c:
+        insertar(
+            c, "polizas", consultorio_id=datos["consultorio"], paciente_id=datos["paciente"],
+            aseguradora="AXA", numero="POL-FICTICIA-1",
+        )  # fmt: skip
+    tramite = _crear(asistente, datos, caso).json()
+    assert (
+        _transicionar(asistente, tramite["id"], {"a": "documentos_pendientes"}).status_code == 200
+    )
+    # Lleva 4 días en documentos_pendientes (plazo: 3).
+    with admin.begin() as c:
+        c.execute(
+            text("UPDATE tramites SET estado_desde = now() - interval '4 days' WHERE id = :id"),
+            {"id": tramite["id"]},
+        )  # fmt: skip
+    primera = asistente.post("/api/tramites/plazos/revisar")
+    assert primera.status_code == 200
+    assert primera.json() == {"pendientes_creados": 1}
+    # Misma entrada al estado: no se repite el pendiente.
+    segunda = asistente.post("/api/tramites/plazos/revisar")
+    assert segunda.json() == {"pendientes_creados": 0}
+    with admin.connect() as c:
+        n = c.execute(
+            text("SELECT count(*) FROM pendientes WHERE origen LIKE :o"),
+            {"o": f"tramite:{tramite['id']}%"},
+        ).scalar_one()
+    assert n == 1
