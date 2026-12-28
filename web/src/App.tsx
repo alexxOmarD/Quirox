@@ -83,10 +83,7 @@ export default function App() {
   const Pantalla = vista.Pantalla
 
   async function cerrar() {
-    const listo = await salir()
-    setFalloSalir(!listo)
-    // Quien entre después empieza en la agenda, no en el paciente que otra persona tenía abierto.
-    if (listo) window.location.hash = '#/'
+    setFalloSalir(!(await salir()))
   }
 
   // Quien acepta una invitación no tiene cuenta: ve su pantalla sola, sin la barra de la app.

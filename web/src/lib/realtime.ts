@@ -41,7 +41,7 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
     try {
       const respuesta = await fetch(`/api/eventos${consulta}`, { credentials: 'same-origin' })
       if (respuesta.status === 401) {
-        pausada = !cerrado
+        if (!cerrado) pausada = true // dos consultas a la vez pueden traer dos 401
         detener()
         estado('sin-sesion')
         return

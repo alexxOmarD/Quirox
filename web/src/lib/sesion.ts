@@ -36,13 +36,16 @@ const pedir = window.fetch.bind(window)
 
 function poner(nueva: Sesion) {
   const antes = 'usuario' in actual ? actual.usuario.id : null
-  const otra = antes !== null && 'usuario' in nueva && nueva.usuario.id !== antes
+  const seFue = antes !== null && (nueva.tipo === 'fuera' || ('usuario' in nueva && nueva.usuario.id !== antes))
   const volvio = actual.tipo === 'vencida' && nueva.tipo === 'dentro'
   actual = nueva
-  // Entró otra persona: empieza en su agenda, no en el paciente que la anterior tenía abierto.
-  if (otra) window.location.hash = '#/'
+  // Quien entre después empieza en su agenda, no en el paciente que la persona anterior tenía abierto.
+  if (seFue) window.location.hash = '#/'
   oyentes.forEach((avisar) => avisar())
-  if (volvio) window.dispatchEvent(new Event(SESION_RECUPERADA))
+  if (!volvio) return
+  window.dispatchEvent(new Event(SESION_RECUPERADA))
+  // Lo que reintenta guardar cuando vuelve la señal (la nota de consulta) también quedó pendiente aquí.
+  window.dispatchEvent(new Event('online'))
 }
 
 const suscribir = (avisar: () => void) => {
@@ -132,10 +135,39 @@ if (canal) {
   }
 }
 
+/** Se cumple cuando la sesión vencida se resuelve; `true` si volvió a entrar la misma persona. */
+function alResolver(): Promise<boolean> {
+  if (actual.tipo !== 'vencida') return Promise.resolve(actual.tipo === 'dentro')
+  const { id } = actual.usuario
+  return new Promise((listo) => {
+    const dejar = suscribir(() => {
+      if (actual.tipo === 'vencida') return
+      dejar()
+      listo(actual.tipo === 'dentro' && actual.usuario.id === id)
+    })
+  })
+}
+
+let confirmando: Promise<void> | null = null
+const confirmar = () => (confirmando ??= comprobar().finally(() => (confirmando = null)))
+
+/** Activando el segundo paso no se usa `comprobar`: podría quitar de la vista los códigos de respaldo. */
+async function confirmarActivacion() {
+  const yo = await pedir('/api/auth/yo', { credentials: 'same-origin' }).catch(() => null)
+  if (yo?.status === 401 && actual.tipo === 'activar') poner({ tipo: 'fuera' })
+}
+
 // Cada pantalla llama a `fetch` por su cuenta: este es el único punto por donde pasan todas. Un 401
 // puede ser otra cosa (un código equivocado) o llegar tarde, así que primero se confirma con `/yo`.
-window.fetch = async (...pedido) => {
-  const respuesta = await pedir(...pedido)
-  if (respuesta.status === 401 && actual.tipo === 'dentro') void comprobar()
-  return respuesta
+// Una lectura espera a que la persona vuelva a entrar y se repite; una escritura nunca se repite sola.
+window.fetch = async (entrada, opciones) => {
+  const respuesta = await pedir(entrada, opciones)
+  if (respuesta.status !== 401 || !('usuario' in actual)) return respuesta
+  if (actual.tipo === 'activar') {
+    await confirmarActivacion()
+    return respuesta
+  }
+  if (actual.tipo === 'dentro') await confirmar()
+  const lectura = typeof entrada === 'string' && (opciones?.method ?? 'GET') === 'GET' && !entrada.startsWith('/api/eventos')
+  return lectura && (await alResolver()) ? pedir(entrada, opciones) : respuesta
 }

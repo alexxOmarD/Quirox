@@ -130,6 +130,8 @@ function Codigo({ boleto, error, alFallar, alVolver }: PropsCodigo) {
         alVolver('Fueron demasiados códigos equivocados. Escribe tu contraseña otra vez.')
         return
       }
+      // El bloqueo dura más que este paso: al terminar habrá que empezar por la contraseña.
+      if (falla instanceof ErrorEntrada && falla.estado === 429) return alVolver(mensajeDe(falla, 'codigo'))
       alFallar(mensajeDe(falla, 'codigo'))
       setCodigo('')
       campo.current?.focus()
