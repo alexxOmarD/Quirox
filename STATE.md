@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798488108
+Updated: 1798488719
 AVAILABLE: QRX-025 QRX-029 QRX-031 QRX-044 QRX-045 QRX-028 
 CLAIMED: QRX-024 
 BLOCKED: -
@@ -16,11 +16,11 @@ QRX-038 | REVIEW | cris-11 | until 1798516829
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798485367 | deadline decision/QRX-020-1798484369/1798485269 | BLOCKED_OTHER_TASK | Option: Lector de PDF pendiente de decisión humana: sin lector, la extracción cae en captura
-- 1798486378 | QRX-020 | none | Why: merge humano
 - 1798486953 | QRX-021 | persistencia sobre libro existente (aplicar reparto = QRX-022); marcas de checklist informe/solicitud van en historial datos | Why: informe y solicitud no 
 - 1798487359 | QRX-024 | componente sin montar: pendiente decisión humana (scope, Historia.tsx de QRX-026) | Why: Historia.tsx fuera de Paths
 - 1798487685 | QRX-021 | pantalla sin capturas: no hay entorno sembrado | Why: design-critic necesita capturas; done lo exige
+- 1798488719 | deadline abandoned/QRX-038.rejected/1798487236 | ABANDONED | QRX-038 abandoned: owner cris-11 not seen for 971 min; Claim kept, nothing released.
+- 1798488719 | deadline decision/QRX-024-1798487352/1798488252 | BLOCKED_OTHER_TASK | Option: Montar DescargaHistorial (web/src/features/historial/) en web/src/features/ficha/Histo
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
