@@ -14,3 +14,4 @@
 - 1798441715 | CLAIMED | alexis-4 | checkpoint; next: frontend web/src/features/extraccion y cableado | Harness: unknown | Model: unknown
 - 1798441778 | CLAIMED | alexis-4 | Paths extended: +web/src/features/documentos/index.tsx · why: la propuesta vive junto al documento: el panel se monta en el detalle de documentos (QRX-019) | Harness: unknown | Model: unknown
 - 1798441907 | CLAIMED | alexis-4 | checkpoint; next: capturas 1280/390, design-critic, uak done con evidencia | Harness: unknown | Model: unknown
+- 1798484369 | CLAIMED | alexis-4 | pending decision QRX-020-1798484369; option: Lector de PDF pendiente de decisión humana: sin lector, la extracción cae en captura manual (SinLector); sin dependencia nueva; Why: pyproject no tiene lector PDF; añadir una librería requiere aprobación (SECURITY.md) | Harness: unknown | Model: unknown
