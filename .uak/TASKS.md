@@ -740,3 +740,27 @@ Supuestos del plan:
 - **Tests:** cirugias_se_filtran_por_medico, medico_de_otro_consultorio_no_devuelve_cirugias
 - **Verify:** `uv run pytest -q app/tests/test_cirugias_agenda.py app/tests/test_cirugias.py && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** escribir `cirugias_se_filtran_por_medico` con dos médicos del mismo consultorio
+
+## QRX-039 · El menú cabe en celular y escritorio, con «Más»
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** `web/DESIGN.md` §Shell («6 entradas como máximo y el resto en un menú») · IDEA.md §5 (celular primero)
+- **Depends on:** QRX-008, QRX-032
+- **Paths:** web/src/App.tsx, web/src/lib/ui/, web/DESIGN.md
+- **Freeze-Allowed:** no
+- **Test-First:** no (es navegación visual y `web/` no tiene corredor de pruebas; se comprueba en navegador real con las medidas de abajo)
+- **Acceptance:**
+  - Escritorio: Agenda, Solicitudes, Pendientes, Pacientes, Consulta y Cirugías; el resto (hoy Documentos, Equipo y Seguridad) en «Más»
+  - Celular: Agenda, Pacientes, Consulta, Cirugías y «Más», que abre las demás
+  - «Formulario» y «Liga» no salen en el menú: son páginas del paciente; sus ligas siguen abriendo igual, sin la barra
+  - Una función nueva cae sola en «Más», así que agregar pantallas no vuelve a romper el menú
+  - Si la vista abierta está en «Más», el botón se marca como activo
+  - «Más» se abre y se cierra con teclado (Enter, Escape, foco visible) y al tocar fuera; controles de 44 px o más
+  - A 360, 390, 768, 1024 y 1280 px la página no se desborda a lo ancho y ninguna etiqueta se encima ni se corta
+  - `web/DESIGN.md` §Shell describe qué va en la barra y qué en «Más»
+  - Recipe: shell (no es una pantalla) · Hero: la barra de navegación
+  - Fuera de alcance: el cambio a tema claro
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** medir el desborde actual a las cinco anchuras y dejar la lista de vistas principales en `App.tsx`
