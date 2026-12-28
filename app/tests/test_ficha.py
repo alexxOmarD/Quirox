@@ -1,7 +1,7 @@
 """Ficha única del paciente (QRX-026, IDEA.md §1): un renglón por hecho, con quién lo capturó."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -109,9 +109,10 @@ def factura(admin, datos) -> uuid.UUID:
 
 def cita_por_api(admin, cliente, datos, **cambios) -> dict:
     sede = fila(admin, datos, "sedes", nombre="Sede Ficticia")
+    inicio = datetime.now(UTC) + timedelta(days=2)  # siempre por venir, sin fecha que caduque
     cuerpo = {
         "paciente_id": str(datos["paciente"]), "medico_id": str(datos["medico"]),
-        "sede_id": str(sede), "inicio": "2027-03-01T09:00:00Z", "fin": "2027-03-01T09:30:00Z",
+        "sede_id": str(sede), "inicio": inicio.isoformat(), "fin": (inicio + timedelta(minutes=30)).isoformat(),
         "tipo": "consulta",
     }  # fmt: skip
     respuesta = cliente.post("/api/citas", json=cuerpo | cambios)
@@ -172,7 +173,7 @@ def test_ficha_reune_eventos_de_todos_los_modulos(admin, personas, medico, asist
         "seguro",
         "factura",
     ]
-    assert cuerpo["eventos"][-1]["tipo"] == "cita"  # la que viene, en 2027
+    assert cuerpo["eventos"][-1]["tipo"] == "cita"  # la que viene
     assert el(cuerpo, "consulta")["detalle"] == "Colecistitis ficticia"
     assert el(cuerpo, "receta")["detalle"] == "Paracetamol, Ketorolaco"
     assert el(cuerpo, "cirugia")["titulo"] == "Colecistectomía ficticia"

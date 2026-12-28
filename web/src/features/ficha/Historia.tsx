@@ -71,8 +71,11 @@ export function Historia({ id, alCambiar }: { id: string; alCambiar: () => void 
 
   const { ficha, leida } = carga
   const { paciente, eventos } = ficha
-  const pasados = eventos.filter((e) => Date.parse(e.fecha) <= leida)
-  const proximos = eventos.slice(pasados.length)
+  // Solo una cita o una cirugía pueden estar por venir: con el reloj del aparato atrasado, un pago
+  // recién hecho parecería futuro.
+  const porVenir = (e: Evento) => (e.tipo === 'cita' || e.tipo === 'cirugia') && Date.parse(e.fecha) > leida
+  const pasados = eventos.filter((e) => !porVenir(e))
+  const proximos = eventos.filter(porVenir)
   return (
     <>
       <PageHeader title={paciente.nombre} subtitle={paciente.telefono ?? 'Sin teléfono'} actions={otro} />
