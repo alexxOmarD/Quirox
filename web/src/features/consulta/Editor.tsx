@@ -1,12 +1,19 @@
 import { CaretLeft } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Chip, PageHeader, PageLayout, SectionHeader, Stat, Surface } from '../../lib/ui'
+import { Dictado } from '../dictado/Dictado'
 import {
-  camposDe, cuando, descartar, ErrorApi, firmar, guardar, mensajeDe, SECCIONES, SIGNOS,
+  abrir, camposDe, cuando, descartar, ErrorApi, firmar, guardar, mensajeDe, SECCIONES, SIGNOS,
   type Campos, type Nota,
 } from './datos'
 
-type Props = { nota: Nota; alFirmar: (nota: Nota) => void; alSalir: () => void }
+type Props = {
+  nota: Nota
+  alFirmar: (nota: Nota) => void
+  alSalir: () => void
+  /** La nota cambió en el servidor (se aplicó un dictado): se vuelve a mostrar completa. */
+  alActualizar: (nota: Nota) => void
+}
 type Paso = 'escribir' | 'firmar' | 'descartar'
 
 const base =
@@ -14,7 +21,7 @@ const base =
 const ESPERA_MS = 1200
 
 /** Borrador: se guarda solo al dejar de escribir y al salir de la pantalla. */
-export function Editor({ nota, alFirmar, alSalir }: Props) {
+export function Editor({ nota, alFirmar, alSalir, alActualizar }: Props) {
   const [campos, setCampos] = useState<Campos>(() => camposDe(nota))
   const [guardada, setGuardada] = useState(() => ({ nota, campos }))
   const [error, setError] = useState<{ texto: string; sinGuardar: boolean } | null>(null)
@@ -134,6 +141,13 @@ export function Editor({ nota, alFirmar, alSalir }: Props) {
         recipe="flow"
         main={
           <div className="grid gap-4">
+            {paso === 'escribir' && (
+              <Dictado
+                consultaId={nota.id}
+                guardarAntes={guardarYa}
+                alAplicar={async () => alActualizar(await abrir(nota.id))}
+              />
+            )}
             <Surface size="sm">
               <SectionHeader
                 title="Signos vitales"
@@ -190,7 +204,7 @@ export function Editor({ nota, alFirmar, alSalir }: Props) {
             )}
             {paso === 'escribir' ? (
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => setPaso('firmar')}>Firmar nota</Button>
+                <Button variant="secondary" onClick={() => setPaso('firmar')}>Firmar nota</Button>
                 <Button variant="ghost" onClick={() => setPaso('descartar')}>Descartar</Button>
               </div>
             ) : (
