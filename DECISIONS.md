@@ -62,3 +62,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798417018 | extend QRX-016 | alexis-1 | +web/src/features/consulta/index.tsx | Why: el editor se reinicia con la nota que devuelve aceptar la propuesta (key por versión)
 - 1798417391 | QRX-016 | Fakes only; sin proveedor real (SinProveedor falla -> captura manual); D6 literal, negaciones sin cubrir; reintento manual, sin reintento automático | Why: ADR 0005 proposed, sin proveedor elegido ni llaves
 - 1798422217 | QRX-017 | emitir sobre borrador o firmada de consulta propia; vista previa JSON (X-Frame-Options DENY); inserta con Core por los GRANT; folio REC-NNNNNN | Why: grants de recetas excluyen estado y cancelación al insertar
+- 1798422264 | extend QRX-017 | alexis-1 | +web/src/features/consulta/Editor.tsx | Why: el botón de receta vive en la nota (QRX-015, ya integrada)

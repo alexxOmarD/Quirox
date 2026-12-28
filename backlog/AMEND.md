@@ -63,3 +63,18 @@ Append-only; the last section of an ID replaces its section in the backlog. Why:
 - **Verify:** `uv run pytest -q app/tests/test_dictado.py && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** definir las interfaces `Transcriptor` y `Estructurador` en `app/services/proveedores_ia.py` con sus Fakes
 
+
+## QRX-017 · Recetas en PDF con receta frecuente (paso 3)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §4 paso 3 · §6 Receta · RIS arts. 29–30
+- **Depends on:** QRX-001, QRX-015
+- **Paths:** app/routers/recetas.py, app/services/recetas.py, app/services/pdf.py, app/templates/pdf/, app/tests/test_recetas.py, web/src/features/recetas/, web/src/features/consulta/Editor.tsx
+- **Freeze-Allowed:** no
+- **Acceptance:** Receta con folio, medicamentos (genérico, presentación, dosis, vía, frecuencia, duración) y "recetas frecuentes" del médico, PDF con nombre, domicilio, cédula, institución, fecha y espacio para firma autógrafa, `app/services/pdf.py` es el render HTML→PDF compartido que usan QRX-021 y QRX-024, Es una sola tarea porque la receta es el primer PDF y define el servicio y la plantilla base, Recipe: flow · Hero: vista previa de la receta
+- **Tests:** receta_sin_dosis_es_rechazada, pdf_incluye_cedula_y_datos_del_medico, receta_frecuente_precarga_medicamentos
+- **Verify:** `uv run pytest -q app/tests/test_recetas.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir `app/services/pdf.py` con una plantilla base
+

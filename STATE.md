@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798422217
+Updated: 1798422264
 AVAILABLE: QRX-020 QRX-021 QRX-022 QRX-023 QRX-024 QRX-025 QRX-026 QRX-027 QRX-028 QRX-029 QRX-031 
 CLAIMED: QRX-017 
 BLOCKED: -
@@ -14,11 +14,11 @@ QRX-017 | CLAIMED | alexis-1 | until 1798436617
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798417011 | extend QRX-016 | alexis-1 | +app/services/almacenamiento.py | Why: LimiteDeCuerpo solo cubre las rutas de documentos; el audio de dictado necesita el mismo tope de c
 - 1798417015 | extend QRX-016 | alexis-1 | +web/src/features/consulta/Editor.tsx | Why: el botón de dictado vive en la nota (QRX-015, ya integrada): un botón en el encabezado del
 - 1798417018 | extend QRX-016 | alexis-1 | +web/src/features/consulta/index.tsx | Why: el editor se reinicia con la nota que devuelve aceptar la propuesta (key por versión)
 - 1798417391 | QRX-016 | Fakes only; sin proveedor real (SinProveedor falla -> captura manual); D6 literal, negaciones sin cubrir; reintento manual, sin reintento automático | Why
 - 1798422217 | QRX-017 | emitir sobre borrador o firmada de consulta propia; vista previa JSON (X-Frame-Options DENY); inserta con Core por los GRANT; folio REC-NNNNNN | Why: grant
+- 1798422264 | extend QRX-017 | alexis-1 | +web/src/features/consulta/Editor.tsx | Why: el botón de receta vive en la nota (QRX-015, ya integrada)
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
