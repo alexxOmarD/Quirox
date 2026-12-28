@@ -4,9 +4,9 @@
 
 ## Direction
 - Name: `Ficha` · Intent: `Un paciente, una sola ficha: pantallas sólidas, redondeadas y tranquilas, que se leen de un vistazo en el celular del doctor y en la computadora de la asistente`
-- The one memorable element: `La ficha numerada: filas con folio y número verde (01, 02…) como lámina de catálogo; todo lo demás es calma`
+- The one memorable element: `La ficha numerada: filas con folio y número azul (01, 02…) como lámina de catálogo; todo lo demás es calma`
 - References: `web/public/design-lock/direction/` (captura de la landing elegida, 1280 y 390). La persona no dio productos de referencia; `web/public/design-lock/refs/` queda vacío hasta que los dé.
-- Excepción registrada: IDEA.md §0 fija tema claro como requisito del cliente. La persona eligió esta dirección oscura (`uak decision` de QRX-008). Si el cliente exige tema claro, hay que redefinir los tokens de color, con otra decisión humana.
+- Tema claro, requisito del cliente (IDEA.md §0). La persona eligió la paleta «Azul quirófano» al ver dos opciones en capturas (`uak decision` de QRX-040). No hay modo oscuro.
 
 ## Type
 - Families: display `M PLUS Rounded 1c` 700 · body `Karla` 400 y 600
@@ -22,15 +22,15 @@
 ## Color (tokens in `web/src/index.css`)
 | Token | Value | Job |
 |---|---|---|
-| `--bg` | `#10151a` | page |
-| `--surface` | `#1a222a` | the one container level |
-| `--text` / `--text-2` | `#eef2f4` / `#9aa8b3` | body / secondary |
-| `--accent` | `#6fd3b0` | the primary action and the brand moment, nothing else |
-| `--accent-ink` | `#0b1a14` | text on the accent (contrast ≥ 4.5:1, `design-lint` checks it) |
-| `--ok` / `--warn` / `--bad` | `#6fd3b0` / `#f0b35a` / `#f08a7e` | data states only |
-| `--ok-ink` / `--warn-ink` / `--bad-ink` | `#08241a` / `#2a1a00` / `#2e0b07` | text on each state color (≥ 4.5:1) |
+| `--bg` | `#eaf1f7` | page |
+| `--surface` | `#ffffff` | the one container level |
+| `--text` / `--text-2` | `#0f1f33` / `#465a70` | body / secondary |
+| `--accent` | `#1a56a6` | the primary action and the brand moment, nothing else |
+| `--accent-ink` | `#ffffff` | text on the accent (contrast ≥ 4.5:1, `design-lint` checks it) |
+| `--ok` / `--warn` / `--bad` | `#1f7a4d` / `#f3b84b` / `#b3261e` | data states only |
+| `--ok-ink` / `--warn-ink` / `--bad-ink` | `#ffffff` / `#2a1a00` / `#ffffff` | text on each state color (≥ 4.5:1) |
 Disabled: `relleno --surface-2 con texto --text-2`; nunca el acento con opacidad baja.
-Además: `--surface-2` (`#222d37`) para controles y bloques secundarios y `--line` (`#2c3a46`) para filetes. `--ok` coincide con el acento; el significado lo da el texto de la insignia, no solo el color.
+Además: `--surface-2` (`#dfe9f2`) para controles y bloques secundarios y `--line` (`#c6d5e2`) para filetes. El acento (azul) no se usa para estados; el significado lo da el texto de la insignia, no solo el color. `--warn` es solo relleno: como texto sobre claro no se lee.
 
 ## Shell (owned by the design lock task)
 - `AppShell` · `NavBar` (marca, `píldora segmentada` para las vistas, 6 entradas como máximo y el resto en «Más») · `PageHeader` · `PageLayout`
