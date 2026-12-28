@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798441758
+Updated: 1798441778
 AVAILABLE: QRX-021 QRX-024 QRX-025 QRX-026 QRX-027 QRX-028 QRX-029 QRX-031 
 CLAIMED: QRX-020 
 BLOCKED: -
@@ -16,11 +16,11 @@ QRX-038 | REVIEW | cris-11 | until 1798516829
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798437242 | deadline decision/QRX-022-1798435217/1798436117 | REVERSIBLE_AND_LOG | Option: recibido_por y fecha_caja enviados por el cliente se rechazan (422), y cargos, lineas 
 - 1798438778 | deadline abandoned/QRX-017.rejected/1798434167 | ABANDONED | QRX-017 abandoned: owner alexis-1 not seen for 92 min; Claim kept, nothing released.
 - 1798438778 | deadline decision/QRX-023-1798437777/1798438677 | REVERSIBLE_AND_LOG | Option: la pantalla de caja usa la receta detail (corte y movimientos al lado), y el cierre ac
 - 1798441392 | QRX-020 | parser sin lector PDF: texto ya extraído; sin librería nueva | Why: SECURITY.md: dependencia requiere decisión
 - 1798441715 | QRX-020 | lector PDF pendiente (SinLector); permiso constancia = factura editar (matriz no tiene PerfilFiscal) | Why: pyproject sin lector PDF; permisos.md lista Per
+- 1798441778 | extend QRX-020 | alexis-4 | +web/src/features/documentos/index.tsx | Why: la propuesta vive junto al documento: el panel se monta en el detalle de documentos (QRX-01
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

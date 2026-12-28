@@ -12,3 +12,4 @@
 - 1798441221 | CLAIMED | alexis-4 | claim; next: escribir el validador de RFC y su test; lessons shown #5 | Harness: unknown | Model: unknown
 - 1798441392 | CLAIMED | alexis-4 | checkpoint; next: tests de propuesta: aceptación y bitácora (rojos antes de implementar) | Harness: unknown | Model: unknown
 - 1798441715 | CLAIMED | alexis-4 | checkpoint; next: frontend web/src/features/extraccion y cableado | Harness: unknown | Model: unknown
+- 1798441778 | CLAIMED | alexis-4 | Paths extended: +web/src/features/documentos/index.tsx · why: la propuesta vive junto al documento: el panel se monta en el detalle de documentos (QRX-019) | Harness: unknown | Model: unknown

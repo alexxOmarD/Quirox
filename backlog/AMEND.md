@@ -93,3 +93,18 @@ Append-only; the last section of an ID replaces its section in the backlog. Why:
 - **Verify:** `uv run pytest -q app/tests/test_recetas.py && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** escribir `app/services/pdf.py` con una plantilla base
 
+
+## QRX-020 · Extracción con IA de póliza y constancia fiscal (paso 5)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 5 · `docs/spikes/documentos.md`
+- **Depends on:** QRX-001, QRX-006, QRX-011, QRX-016, QRX-019
+- **Paths:** app/routers/extraccion.py, app/services/extraccion.py, app/tests/test_extraccion.py, web/src/features/extraccion/, web/src/features/documentos/index.tsx
+- **Freeze-Allowed:** no
+- **Acceptance:** Propone póliza, RFC, razón social, régimen y CP; la asistente acepta o corrige campo por campo, Primero parser de texto/QR de la constancia; LLM con visión solo como respaldo, con salida validada por schema, El texto del documento se trata como no confiable (no puede cambiar instrucciones), Cada propuesta queda en la bitácora de IA, Recipe: detail · Hero: campos propuestos junto al documento
+- **Tests:** extrae_rfc_y_cp_de_la_constancia, rfc_con_formato_invalido_se_descarta, propuesta_requiere_aceptacion_de_la_asistente, propuesta_se_registra_en_bitacora
+- **Verify:** `uv run pytest -q app/tests/test_extraccion.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir el validador de RFC y su test
+
