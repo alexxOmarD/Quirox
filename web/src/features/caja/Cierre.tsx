@@ -134,7 +134,7 @@ export function Cierre({ corte, opera, ...avisos }: PropsCierre) {
         )}
         {cerrado && corte.nota && <p className="break-words"><b>Nota:</b> {corte.nota}</p>}
         {cerrado && error ? (
-          <p role="status" className="font-semibold">El corte ya quedó cerrado. Esto es lo que se guardó.</p>
+          <p role="status" className="font-semibold">Este corte lo cerró {corte.cerrado_por_nombre}. Estos son los montos registrados.</p>
         ) : (
           <Aviso texto={error} />
         )}

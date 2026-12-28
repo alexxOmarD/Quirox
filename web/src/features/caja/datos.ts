@@ -83,7 +83,7 @@ export function mensaje(falla: unknown): string {
 }
 
 const larga = new Intl.DateTimeFormat('es-MX', {
-  timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long',
+  timeZone: 'America/Mexico_City', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
 })
 /** Una fecha sin hora se lee a mediodía: a medianoche UTC en México sería el día anterior. */
 export const diaLargo = (fecha: string) => larga.format(new Date(`${fecha}T18:00:00Z`))

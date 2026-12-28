@@ -28,8 +28,10 @@ export default function Caja() {
 
   useEffect(() => {
     const control = new AbortController()
-    leer(fecha, control.signal)
-      .then((corte) => {
+    // El rol va junto con el corte: si falla, Reintentar vuelve a pedir los dos.
+    Promise.all([leer(fecha, control.signal), yo(control.signal)])
+      .then(([corte, usuario]) => {
+        setOpera(usuario.rol === 'asistente')
         setCarga({ pedida: fecha, corte })
         setHoy(corte.hoy)
         setAtrasada(false)
@@ -37,7 +39,10 @@ export default function Caja() {
       .catch((falla: unknown) => {
         if (control.signal.aborted) return
         const sinPermiso = falla instanceof ErrorApi && falla.estado === 403
-        const error = sinPermiso ? 'Tu rol no permite ver la caja.' : 'No se pudo cargar la caja. Revisa tu conexión.'
+        const futura = falla instanceof ErrorApi && falla.codigo === 'fecha_futura'
+        const error = sinPermiso
+          ? 'Tu rol no permite ver la caja.'
+          : futura ? 'Ese día todavía no llega. Elige hoy o un día anterior.' : 'No se pudo cargar la caja. Revisa tu conexión.'
         setAtrasada(true)
         // Lo que ya se estaba contando no se borra por una falla de red.
         setCarga((previa) =>
@@ -46,12 +51,6 @@ export default function Caja() {
       })
     return () => control.abort()
   }, [fecha, version])
-
-  useEffect(() => {
-    const control = new AbortController()
-    yo(control.signal).then((u) => setOpera(u.rol === 'asistente')).catch(() => {})
-    return () => control.abort()
-  }, [])
 
   useEffect(
     () =>
