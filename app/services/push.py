@@ -26,7 +26,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from pydantic import BaseModel
-from sqlalchemy import Engine, delete, event, select, update
+from sqlalchemy import Engine, delete, event, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -51,6 +51,7 @@ _DIRECCION = re.compile(
     r"/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+"
 )
 APARATOS_POR_PERSONA = 10
+EN_ESPERA = 200  # con el proveedor caído, la cola no crece sin fin
 VIVE_S = 24 * 3600  # si el teléfono está apagado, el proveedor lo guarda un día
 ESPERA_S = 5.0
 # Apple rechaza firmas de más de un día y pide no renovarlas más de una vez por hora.
@@ -171,7 +172,9 @@ def guardar(db: Session, sesion: SesionVigente, endpoint: str, p256dh: str, auth
     except ValueError:
         raise DireccionDesconocida from None
     quien = sesion.usuario
+    # `creada_en` se renueva: el tope de aparatos quita los que llevan más tiempo sin abrirse.
     valores = {
+        "creada_en": func.now(),
         "usuario_id": quien.id,
         "sesion_id": sesion.id,
         "p256dh": p256dh,
@@ -224,10 +227,12 @@ def borrar(db: Session, sesion: SesionVigente, endpoint: str) -> None:
 
 def transporte(endpoint: str, cuerpo: bytes, cabeceras: dict[str, str]) -> int:
     """Manda la petición al proveedor y devuelve su código. Las pruebas la reemplazan."""
-    respuesta = httpx.post(
-        endpoint, content=cuerpo, headers=cabeceras, timeout=ESPERA_S, follow_redirects=False
-    )
-    return respuesta.status_code
+    # `trust_env`: sin él, un proxy del entorno decidiría a dónde va. El cuerpo no se lee.
+    with httpx.stream(
+        "POST", endpoint, content=cuerpo, headers=cabeceras,
+        timeout=ESPERA_S, follow_redirects=False, trust_env=False,
+    ) as respuesta:  # fmt: skip
+        return respuesta.status_code
 
 
 def _enviar(suscripcion: SuscripcionPush, mensaje: Mensaje) -> int:
@@ -280,7 +285,8 @@ def avisar(
     with sesion_corta(engine, consultorio_id) as db:
         destinos = _destinos(db, consultorio_id, eventos)
         destinos.pop(actor, None)
-        # Una sesión vencida por tiempo sigue recibiendo: el teléfono guardado es el caso normal.
+        # Vencida por inactividad sigue recibiendo: el teléfono guardado es el caso normal. Al
+        # terminar su vida máxima ya no: hay que volver a entrar.
         # El trigger ya borró las revocadas; esto cubre la que se guardó mientras se revocaba.
         suscripciones = db.scalars(
             select(SuscripcionPush)
@@ -291,6 +297,7 @@ def avisar(
                 SuscripcionPush.usuario_id.in_(destinos),
                 Usuario.activo,
                 Sesion.revocada_en.is_(None),
+                Sesion.expira_en > func.now(),
             )
         ).all()
         db.expunge_all()
@@ -348,6 +355,9 @@ def _al_confirmar(db: Session) -> None:
     eventos, actor = db.info.pop("avisos", None), db.info.pop("avisos_actor", None)
     consultorio_id = db.info.get("consultorio_id")
     if not eventos or consultorio_id is None or _privada() is None:
+        return
+    if len(_en_curso) >= EN_ESPERA:
+        logger.warning("no se enviaron avisos: hay demasiados en espera")
         return
     try:
         futuro = _hilos.submit(avisar, db.get_bind().engine, consultorio_id, eventos, actor)

@@ -475,3 +475,34 @@ def test_si_el_servidor_se_apaga_lo_guardado_queda(
     monkeypatch.setattr(push, "_hilos", Apagado())
     assert registrar(medico, datos).status_code == 201
     assert len(asistente.get("/api/pendientes").json()) == 2
+
+
+def test_al_terminar_la_vida_de_la_sesion_ya_no_llegan_avisos(
+    admin, datos, proveedor, medico, asistente
+):
+    """Para entonces el navegador ya tiró la cookie: salir no podría apagarlos."""
+    navegador = suscribir(asistente)
+    cambiar(
+        admin, "UPDATE sesiones SET expira_en = now() - interval '1 minute' WHERE usuario_id = :u",
+        u=datos["asistente"],
+    )  # fmt: skip
+    registrar(medico, datos)
+    assert proveedor.a(navegador) == []
+
+
+def test_volver_a_abrir_en_un_aparato_lo_mantiene_entre_los_diez(admin, proveedor, asistente):
+    en_uso = suscribir(asistente)
+    for _ in range(9):
+        suscribir(asistente)
+    suscribir(asistente, en_uso)
+    suscribir(asistente)
+    assert duenos(admin, en_uso) == 1
+
+
+def test_con_demasiados_envios_en_espera_lo_guardado_queda(
+    datos, proveedor, monkeypatch, medico, asistente
+):
+    navegador = suscribir(asistente)
+    monkeypatch.setattr(push, "EN_ESPERA", 0)
+    assert registrar(medico, datos).status_code == 201
+    assert proveedor.a(navegador) == []

@@ -45,7 +45,7 @@ CREATE ROLE quirox_web LOGIN IN ROLE quirox_app;
 - El servidor debe poder salir a `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` y `*.notify.windows.com`. Es una lista cerrada en `app/services/push.py`: un navegador con otro servicio recibe 422.
 - **iPhone y iPad:** desde iOS 16.4 y solo con la app agregada a la pantalla de inicio.
 - **No llegan:** buscar en el log «el proveedor de avisos respondió». 404 y 410 borran la suscripción solos; 401 o 403 apuntan a la llave o a `ORIGEN_APP`.
-- Salir, desactivar a la persona o cambiar su contraseña borra las suscripciones de esas sesiones. Una sesión vencida por tiempo sigue recibiendo avisos: no llevan datos del paciente.
+- Salir, desactivar a la persona o cambiar su contraseña borra las suscripciones de esas sesiones. Una sesión vencida por inactividad sigue recibiendo avisos, que no llevan datos del paciente, hasta que termina su vida máxima (`SESION_VIDA_DIAS`). «Cerrar sesión» los apaga en el navegador aunque la sesión ya estuviera vencida.
 
 ## Despliegue (Render, `render.yaml`)
 Todavía no hay nada desplegado. Lo hace una persona, porque el plan `starter` y la base **cuestan dinero**.

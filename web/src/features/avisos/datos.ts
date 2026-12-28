@@ -16,15 +16,17 @@ export type Avisos =
 
 export const esIphone =
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1)
+export const esAndroid = /Android/.test(navigator.userAgent)
 const estaInstalada = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 // El navegador ofrece instalar una sola vez, casi siempre antes de que se abra esta pantalla.
 let oferta: EventoInstalar | null = null
 const oyentes = new Set<() => void>()
+const notificar = () => oyentes.forEach((f) => f())
 function ponerOferta(nueva: EventoInstalar | null) {
   oferta = nueva
-  oyentes.forEach((f) => f())
+  notificar()
 }
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault()
@@ -86,23 +88,47 @@ async function ligar(registro: ServiceWorkerRegistration, llave: string): Promis
   return (await guardar(await pedir())).ok
 }
 
+// Al salir se da de baja el navegador, no solo el servidor: con la sesión ya vencida el servidor no
+// sabe quién sale. Esta marca (sin datos de nadie) permite reactivarlos cuando alguien vuelve a entrar.
+const AL_VOLVER = 'quirox-avisos-al-volver'
+const suscripcion = async () => (await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription()
+
+let falta = false
 /** Quien entra en este aparato es quien recibe sus avisos: se vuelve a ligar al abrir y al entrar. */
 async function volverALigar() {
-  if (!('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return
-  try {
-    const registro = await navigator.serviceWorker.getRegistration()
-    if (!registro?.pushManager || !(await registro.pushManager.getSubscription())) return
-    const llave = await llaveDelServidor()
-    if (llave) await ligar(registro, llave)
-  } catch {
-    // Sin red o sin sesión: se intenta otra vez al abrir o al entrar.
-  }
+  if (Notification.permission !== 'granted') return
+  if (!(await suscripcion()) && !localStorage.getItem(AL_VOLVER)) return
+  falta = true
+  const llave = await llaveDelServidor()
+  if (llave && !(await ligar(await navigator.serviceWorker.ready, llave))) return
+  falta = false
+  localStorage.removeItem(AL_VOLVER)
 }
-void volverALigar()
-if ('BroadcastChannel' in window) {
-  // Lo anuncia lib/sesion.ts; también llega a esta misma pestaña.
-  new BroadcastChannel('quirox-sesion').onmessage = ({ data }: MessageEvent<string>) => {
-    if (data === 'entro') void volverALigar()
+
+async function apagarAlSalir() {
+  const actual = await suscripcion()
+  if (!actual) return
+  localStorage.setItem(AL_VOLVER, '1')
+  await actual.unsubscribe()
+}
+
+if ('serviceWorker' in navigator && 'Notification' in window) {
+  // En orden: salir y entrar enseguida no debe terminar con los avisos apagados. Si algo falla (sin
+  // red o sin sesión) se intenta otra vez al volver la señal, al regresar a la app o al entrar.
+  let cola = Promise.resolve()
+  const enOrden = (accion: () => Promise<void>) => (cola = cola.then(accion).catch(() => undefined).finally(notificar))
+  const siFalta = () => {
+    if (falta && !document.hidden) void enOrden(volverALigar)
+  }
+  void enOrden(volverALigar)
+  window.addEventListener('online', siFalta)
+  document.addEventListener('visibilitychange', siFalta)
+  if ('BroadcastChannel' in window) {
+    // Lo anuncia lib/sesion.ts; también llega a esta misma pestaña.
+    new BroadcastChannel('quirox-sesion').onmessage = ({ data }: MessageEvent<string>) => {
+      if (data === 'salio') void enOrden(apagarAlSalir)
+      if (data === 'entro') void enOrden(volverALigar)
+    }
   }
 }
 
@@ -134,7 +160,11 @@ export function useAvisos() {
       if (!document.hidden) void revisar()
     }
     document.addEventListener('visibilitychange', alVolver)
-    return () => document.removeEventListener('visibilitychange', alVolver)
+    oyentes.add(alVolver) // al reactivarse solos después de entrar
+    return () => {
+      document.removeEventListener('visibilitychange', alVolver)
+      oyentes.delete(alVolver)
+    }
   }, [revisar])
 
   async function hacer(accion: () => Promise<boolean>, mensaje: string) {

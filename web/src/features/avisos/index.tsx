@@ -1,6 +1,6 @@
 import { Bell } from '@phosphor-icons/react'
 import { Button, Chip, PageHeader, PageLayout, SectionHeader, Surface } from '../../lib/ui'
-import { esIphone, useAvisos, useInstalar, type Avisos as Estado } from './datos'
+import { esAndroid, esIphone, useAvisos, useInstalar, type Avisos as Estado } from './datos'
 
 // App.tsx pide estas exportaciones junto al componente (web/DESIGN.md §Shell).
 /* eslint-disable react-refresh/only-export-components */
@@ -11,10 +11,10 @@ export const order = 85
 
 const EXPLICACION: Record<Exclude<Estado, 'comprobando' | 'error'>, string> = {
   'falta-instalar':
-    'En iPhone y iPad los avisos llegan solo a la app instalada. Instálala, ábrela desde tu pantalla de inicio y regresa aquí.',
+    'En iPhone y iPad los avisos llegan solo a la app instalada. Instálala, ábrela desde tu pantalla de inicio y entra a Más, Avisos.',
   'sin-soporte': 'Este navegador no puede recibir avisos. Lo nuevo sigue apareciendo en Pendientes cuando abres Quirox.',
   'sin-servidor': 'Los avisos al teléfono todavía no están encendidos en Quirox. Lo nuevo sigue apareciendo en Pendientes.',
-  bloqueados: 'Bloqueaste los avisos de Quirox. Permítelos en los ajustes de tu teléfono o navegador y regresa aquí.',
+  bloqueados: 'Bloqueaste los avisos de Quirox. Permítelos en los ajustes de tu teléfono o navegador y regresa aquí. Mientras tanto, lo nuevo aparece en Pendientes.',
   apagados: 'Te avisamos de cirugías nuevas y de los pendientes que te asignen, aunque Quirox esté cerrado.',
   activos: 'Este aparato te avisa de cirugías nuevas y de los pendientes que te asignen.',
 }
@@ -22,7 +22,7 @@ const EXPLICACION: Record<Exclude<Estado, 'comprobando' | 'error'>, string> = {
 export default function Avisos() {
   const { instalada, instalar } = useInstalar()
   const { estado, fallo, ocupado, activar, apagar, revisar } = useAvisos()
-  const pasoInstalar = !instalada && (esIphone || instalar !== null)
+  const pasoInstalar = !instalada && (esIphone || esAndroid || instalar !== null)
   return (
     <>
       <PageHeader title="Avisos" subtitle="Entérate en tu teléfono sin tener Quirox abierto" />
@@ -39,10 +39,16 @@ export default function Avisos() {
                     <li>Elige «Agregar a inicio».</li>
                     <li>Abre Quirox desde el icono nuevo.</li>
                   </ol>
+                ) : instalar === null ? (
+                  <ol className="grid list-decimal gap-2 pl-6">
+                    <li>Abre el menú de tu navegador.</li>
+                    <li>Elige «Instalar app» o «Agregar a pantalla principal».</li>
+                    <li>Abre Quirox desde el icono nuevo.</li>
+                  </ol>
                 ) : (
                   <>
                     <p className="mb-4 text-text-2">Se abre desde su propio icono, directo en tu agenda.</p>
-                    <Button onClick={() => void instalar?.()}>Instalar</Button>
+                    <Button onClick={() => void instalar()}>Instalar</Button>
                   </>
                 )}
               </Surface>
