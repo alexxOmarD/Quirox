@@ -9,6 +9,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798411271	done	QRX-014	0	-	6000	alexis-1	claude-code
 1798411306	next	-	0	-	5000	alexis-1	claude-code
 1798411357	status	QRX-019	0	-	2000	alexis-1	claude-code
@@ -113,3 +114,6 @@
 1798485772	inbox	-	0	-	2000	alexis-3	claude-code
 1798485776	status	QRX-017	0	-	2000	alexis-3	claude-code
 1798485935	review	QRX-017	0	-	7000	alexis-3	claude-code
+1798486311	done	QRX-017	0	-	6000	alexis-1	claude-code
+1798486328	checkpoint	QRX-017	0	-	3000	alexis-1	claude-code
+1798486331	handoff	QRX-017	0	-	4000	alexis-1	claude-code
