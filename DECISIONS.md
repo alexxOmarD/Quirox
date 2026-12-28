@@ -64,3 +64,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798422217 | QRX-017 | emitir sobre borrador o firmada de consulta propia; vista previa JSON (X-Frame-Options DENY); inserta con Core por los GRANT; folio REC-NNNNNN | Why: grants de recetas excluyen estado y cancelación al insertar
 - 1798422264 | extend QRX-017 | alexis-1 | +web/src/features/consulta/Editor.tsx | Why: el botón de receta vive en la nota (QRX-015, ya integrada)
 - 1798422268 | extend QRX-017 | alexis-1 | +web/src/features/consulta/Lectura.tsx | Why: la receta también se emite desde la nota firmada
+- 1798433170 | QRX-039 | recorded INTEGRATED without a review by crisMmolina | Why: Mezclado por una persona en el PR 37 con el CI en verde
