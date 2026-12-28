@@ -33,9 +33,10 @@ export function ConSesion({ children }: { children: ReactNode }) {
   return (
     <>
       {/* `key`: si entra otra persona, todo se monta de nuevo y no queda nada de la anterior. */}
-      <div key={sesion.usuario.id} inert={vencida}>{children}</div>
+      <div key={sesion.usuario.id} inert={vencida} className={vencida ? 'invisible' : undefined}>{children}</div>
       {vencida && (
-        // Opaco: el expediente no se queda a la vista en un aparato que nadie está usando.
+        // Opaco: el expediente no se queda a la vista en un aparato que nadie está usando. Taparlo no
+        // basta al imprimir o guardar como PDF, donde el texto de abajo se conserva; por eso `invisible`.
         <div role="dialog" aria-modal="true" aria-label="Tu sesión terminó" className="fixed inset-0 z-50 overflow-y-auto bg-bg">
           <Entrada vencida />
         </div>
