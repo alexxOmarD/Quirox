@@ -41,6 +41,8 @@ Aseguradora: Aseguradora Ficticia S.A.
 Número de póliza: PRUEBA-0001
 """
 
+# ruff: noqa: F811  (las fixtures se importan y se usan como parámetro, como en test_dictado)
+
 CONSTANCIA = """\
 Constancia de Situación Fiscal
 RFC: GODE561231GR8
