@@ -73,3 +73,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798441392 | QRX-020 | parser sin lector PDF: texto ya extraído; sin librería nueva | Why: SECURITY.md: dependencia requiere decisión
 - 1798441715 | QRX-020 | lector PDF pendiente (SinLector); permiso constancia = factura editar (matriz no tiene PerfilFiscal) | Why: pyproject sin lector PDF; permisos.md lista PerfilFiscal/Factura
 - 1798441778 | extend QRX-020 | alexis-4 | +web/src/features/documentos/index.tsx | Why: la propuesta vive junto al documento: el panel se monta en el detalle de documentos (QRX-019)
+- 1798441907 | QRX-020 | PR abierto antes de done: falta capturas UI y design-critic | Why: done exige .uak-shots y critic SHIP en web/
