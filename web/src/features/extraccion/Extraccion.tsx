@@ -13,11 +13,12 @@ type Props = {
 }
 
 const base =
-  'w-full border border-text-2 bg-surface-2 px-3 py-2 text-text focus-visible:outline-2 focus-visible:outline-accent'
+  'w-full rounded-lg border border-text-2 bg-surface-2 px-3 py-2 text-text focus-visible:outline-2 focus-visible:outline-accent'
 
-/** Campos propuestos junto al documento. Cada uno es «propuesto por IA» hasta que una persona lo resuelve (E9). */
+/** Campos propuestos junto al documento. Solo los campos con dato dicen «propuesto por IA» (E9). */
 export function Extraccion({ documentoId, tipo, alAceptar }: Props) {
   const campos = tipo === 'constancia_fiscal' ? CAMPOS_FISCAL : CAMPOS_POLIZA
+  const titulo = tipo === 'constancia_fiscal' ? 'Datos de la constancia' : 'Datos de la póliza'
   const [propuesta, setPropuesta] = useState<Extraido | null>(null)
   const [valores, setValores] = useState<Propuesta>({})
   const [ocupado, setOcupado] = useState(false)
@@ -55,6 +56,7 @@ export function Extraccion({ documentoId, tipo, alAceptar }: Props) {
   const descartar = async () => {
     if (!propuesta) return
     setOcupado(true)
+    setError(null)
     try {
       await resolver(propuesta.solicitud_ia_id, 'descartar', {})
       setPropuesta(null)
@@ -68,29 +70,41 @@ export function Extraccion({ documentoId, tipo, alAceptar }: Props) {
   return (
     <div className="grid gap-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-lg font-semibold">Datos del documento</h3>
-        <Button className="whitespace-nowrap" onClick={pedir} disabled={ocupado}>Extraer con IA</Button>
+        <h3 className="text-lg font-semibold">{titulo}</h3>
+        {!propuesta && (
+          <Button variant="secondary" className="whitespace-nowrap" onClick={pedir} disabled={ocupado}>
+            {ocupado ? 'Extrayendo…' : 'Extraer con IA'}
+          </Button>
+        )}
       </div>
-      {error && <p role="alert" className="mt-2 text-sm text-text">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-lg border border-bad px-3 py-2 text-sm text-bad">
+          {error}
+        </p>
+      )}
       {propuesta && (
-        <div className="mt-4 flex flex-col gap-4">
-          <Chip tone="accent" className="justify-self-start">Propuesta de IA · sin guardar</Chip>
-          {campos.map(({ campo, etiqueta }) => (
-            <label key={campo} className="flex flex-col gap-1 text-sm">
-              <span className="flex items-center gap-2 font-semibold">
-                {etiqueta} <Chip>propuesto por IA</Chip>
-              </span>
-              <input
-                className={base}
-                value={(valores[campo as Campo] ?? '') as string}
-                placeholder="Vacío: captúralo a mano"
-                onChange={(e) => setValores({ ...valores, [campo]: e.target.value || null })}
-              />
-            </label>
-          ))}
-          <div className="flex gap-3">
+        <div className="grid gap-4">
+          <p className="text-sm text-text-2">Revisa cada dato antes de guardar. Nada se guarda sin tu confirmación.</p>
+          {campos.map(({ campo, etiqueta }) => {
+            const valor = (valores[campo as Campo] ?? '') as string
+            return (
+              <label key={campo} className="grid gap-1 text-sm">
+                <span className="flex flex-wrap items-center gap-2 font-semibold">
+                  {etiqueta}
+                  {valor ? <Chip>propuesto por IA</Chip> : <Chip tone="warn">sin dato · captúralo</Chip>}
+                </span>
+                <input
+                  className={base}
+                  value={valor}
+                  placeholder="Captúralo a mano"
+                  onChange={(e) => setValores({ ...valores, [campo]: e.target.value || null })}
+                />
+              </label>
+            )
+          })}
+          <div className="flex flex-wrap gap-3">
             <Button className="whitespace-nowrap" onClick={aceptar} disabled={ocupado}>Aceptar y guardar</Button>
-            <Button className="whitespace-nowrap" onClick={descartar} disabled={ocupado}>Descartar</Button>
+            <Button variant="ghost" className="whitespace-nowrap" onClick={descartar} disabled={ocupado}>Descartar</Button>
           </div>
         </div>
       )}
