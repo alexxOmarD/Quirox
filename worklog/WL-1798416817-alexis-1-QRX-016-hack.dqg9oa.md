@@ -10,3 +10,4 @@
 
 ## History
 - 1798416817 | CLAIMED | alexis-1 | claim; next: definir Transcriptor y Estructurador en app/services/proveedores_ia.py con Fakes; lessons shown #5 | Harness: unknown | Model: unknown
+- 1798417011 | CLAIMED | alexis-1 | Paths extended: +app/services/almacenamiento.py · why: LimiteDeCuerpo solo cubre las rutas de documentos; el audio de dictado necesita el mismo tope de cuerpo (hallazgo MEDIUM de QRX-019): una línea en el regex | Harness: unknown | Model: unknown

@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798416817
+Updated: 1798417011
 AVAILABLE: QRX-017 QRX-020 QRX-021 QRX-022 QRX-023 QRX-024 QRX-025 QRX-026 QRX-027 QRX-028 QRX-029 QRX-031 
 CLAIMED: QRX-016 
 BLOCKED: -
@@ -14,11 +14,11 @@ QRX-016 | CLAIMED | alexis-1 | until 1798431217
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798345194 | deadline decision/QRX-032-1798341316/1798342216 | BLOCKED_OTHER_TASK | Option: Aceptar el riesgo residual de enumeración y ocupación de correos por un médico (inv
 - 1798345732 | QRX-013 | consultorio por slug en el cuerpo (auth_consultorio_por_slug); sin aviso vigente responde 503; wa.me sin número porque no hay columna ni ajuste | Why: no 
 - 1798348326 | QRX-014 | el empalme lo decide la base y se traduce SQLSTATE 23P01 a 409; sin migraciones | Why: dos asistentes a la vez no pueden pasar
 - 1798411662 | extend QRX-019 | alexis-1 | +app/main.py | Why: U12 exige Content-Security-Policy: sandbox en la descarga y security_headers lo pisa en toda respuesta; un cambio de 
 - 1798411705 | QRX-019 | núcleo sin imágenes: sin Pillow no hay recodificado ni límite de píxeles (U9, U18); escáner = interfaz con Fake y EscanerPendiente por omisión, nada 
+- 1798417011 | extend QRX-016 | alexis-1 | +app/services/almacenamiento.py | Why: LimiteDeCuerpo solo cubre las rutas de documentos; el audio de dictado necesita el mismo tope de c
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
