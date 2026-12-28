@@ -1,12 +1,12 @@
 # worklog/WL-1798421796-alexis-1-QRX-017-hack.zJ7VWB.md · QRX-017
 
 ## Live summary
-- Done: human merge
-- Decision: emitir sobre borrador o firmada de consulta propia; vista previa JSON (X-Frame-Options DENY); inserta con Core por los GRANT; folio REC-NNNNNN
-- Why: grants de recetas excluyen estado y cancelación al insertar
-- Failing: ninguna
-- Commands: uv run pytest app/tests
-- Next: Integrated in main: 98aa243b315cd15be87657c175975c95224b479e; claim next P0
+- Done: integrada: PR 39 mergeado 98aa243, revisor alexis-3
+- Decision: -
+- Why: -
+- Failing: -
+- Commands: uv run pytest -q app/tests/test_recetas.py && npm --prefix web run build && bash .uak/bin/design-lint
+- Next: ninguno; seguimientos: tarea de perfil (cédula, institución, domicilio), límite de frecuencia en recetas
 
 ## History
 - 1798421796 | CLAIMED | alexis-1 | claim; next: escribir app/services/pdf.py con una plantilla base; lessons shown #5 | Harness: unknown | Model: unknown
@@ -21,3 +21,4 @@
 - 1798442125 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/39; evidence: pytest app/tests exit 0 (52 test_recetas), build, design-lint, smoke exit 0; probado en navegador: misma llave al reintentar · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}; reviewer: - | Harness: unknown | Model: unknown
 - 1798485935 | REVIEW | alexis-3 | review; approve; SHA dddf9910447e3bdcead80454b39d9b448e6132e7; reviewer alexis-3 (checks green) | Harness: unknown | Model: unknown
 - 1798486311 | INTEGRATED | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/39; evidence: human merge; reviewer: alexis-3 | Harness: unknown | Model: unknown
+- 1798486328 | INTEGRATED | alexis-1 | checkpoint; next: ninguno; seguimientos: tarea de perfil (cédula, institución, domicilio), límite de frecuencia en recetas | Harness: unknown | Model: unknown
