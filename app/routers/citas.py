@@ -89,10 +89,12 @@ def _responder(resultado: citas.Resultado) -> CitaLeer:
     return CitaLeer.model_validate(resultado.cita)
 
 
-@router.post("", status_code=201, dependencies=[Depends(requiere("cita", "crear"))])
-def crear(datos: CitaCrear, db: BaseDatos, consultorio: ConsultorioActual):
+@router.post("", status_code=201)
+def crear(
+    datos: CitaCrear, db: BaseDatos, usuario: Annotated[object, Depends(requiere("cita", "crear"))]
+):
     resultado = citas.crear(
-        db, consultorio, medico_id=datos.medico_id, sede_id=datos.sede_id, inicio=datos.inicio, fin=datos.fin,
+        db, usuario, medico_id=datos.medico_id, sede_id=datos.sede_id, inicio=datos.inicio, fin=datos.fin,
         tipo=datos.tipo, paciente_id=datos.paciente_id, solicitud_id=datos.solicitud_id,
         confirmar_duplicado=datos.confirmar_duplicado,
     )  # fmt: skip

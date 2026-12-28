@@ -379,6 +379,7 @@ def subir_del_consultorio(
         documento = _registrar_documento(
             db, quien.consultorio_id, almacen, archivo, paciente_id, tipo, "consultorio", None
         )
+        bitacora.registrar(db, quien, "documento.subido", "documento", documento.id)
         db.commit()
     except Exception:
         db.rollback()
