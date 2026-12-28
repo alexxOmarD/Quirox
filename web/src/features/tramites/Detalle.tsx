@@ -1,4 +1,3 @@
-import { Check, Circle } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Button, Surface } from '../../lib/ui'
 import { DataBadgeTramite, type EstadoTramite } from './Badge'
@@ -69,9 +68,9 @@ export function Detalle({ resumen }: { resumen: Resumen }) {
 
   const faltan = new Set(lista.faltan)
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid gap-6 pb-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:pb-0">
       <aside className="order-first min-w-0 lg:order-none">
-        <Surface raised>
+        <Surface>
           <h2 className="mb-1 text-xl">Checklist de pago directo</h2>
           <p className="mb-4 text-text-2">{faltan.size === 0 ? 'Completo' : `Faltan ${faltan.size}`}</p>
           <ul className="grid gap-3">
@@ -79,17 +78,12 @@ export function Detalle({ resumen }: { resumen: Resumen }) {
               const falta = faltan.has(clave)
               return (
                 <li key={clave} className="flex items-start gap-3">
-                  {marcable && editable ? (
-                    <input
-                      type="checkbox" className="mt-1 size-5 accent-accent" aria-label={texto}
-                      checked={marcas[clave as Marca]}
-                      onChange={(e) => setMarcas((m) => ({ ...m, [clave]: e.target.checked }))}
-                    />
-                  ) : falta ? (
-                    <Circle size={22} className="mt-0.5 text-warn-ink" aria-hidden />
-                  ) : (
-                    <Check size={22} className="mt-0.5 text-ok" aria-hidden />
-                  )}
+                  <input
+                    type="checkbox" className="mt-1 size-5 accent-accent" aria-label={texto}
+                    checked={marcable ? marcas[clave as Marca] || !falta : !falta}
+                    disabled={!(marcable && editable)}
+                    onChange={(e) => setMarcas((m) => ({ ...m, [clave]: e.target.checked }))}
+                  />
                   <span>
                     <span className="block">{texto}</span>
                     <span className="text-text-2">{falta ? 'Falta' : 'Listo'}</span>
@@ -131,7 +125,7 @@ export function Detalle({ resumen }: { resumen: Resumen }) {
           ) : (
             <p className="text-text-2">Este trámite no tiene un paso directo desde aquí.</p>
           )}
-          {error && <p role="alert" className="mt-4 rounded-md bg-bad px-4 py-3 text-bad-ink">{error}</p>}
+          {error && <p role="alert" className="mt-4 rounded-md border border-bad bg-surface px-4 py-3 text-bad">{error}</p>}
         </Surface>
 
         <Surface>
