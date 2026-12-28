@@ -254,6 +254,12 @@ def _abrir_libro(db: Session, quien: UsuarioSesion, paciente_id: uuid.UUID) -> L
     return cargar(db, quien, paciente_id)
 
 
+def consultar(db: Session, quien: UsuarioSesion, paciente_id: uuid.UUID) -> Libro:
+    """Solo lectura. Espera a quien esté escribiendo: el libro se lee completo, nunca a la mitad."""
+    _tomar(db, candado_del_libro(paciente_id), compartido=True)
+    return cargar(db, quien, paciente_id)
+
+
 # --- Lo que existe en este consultorio ----------------------------------------------------------
 
 
@@ -274,7 +280,7 @@ def cargo_y_libro(
     db: Session, quien: UsuarioSesion, cargo_id: uuid.UUID, *, escribir: bool = False
 ) -> tuple[Cargo, Libro]:
     cargo = _propio(db, quien, Cargo, cargo_id)
-    abrir = _abrir_libro if escribir else cargar
+    abrir = _abrir_libro if escribir else consultar
     return cargo, abrir(db, quien, cargo.paciente_id)
 
 
@@ -605,7 +611,8 @@ def revertir_pago(
 
 def _componentes(tramite: Tramite | None, total: int) -> list[tuple[str, int]]:
     """Lo que autorizó la aseguradora, solo si suma exactamente el total del cargo."""
-    if tramite is not None and tramite.estado == "autorizado":
+    # En `reembolso` la aseguradora le paga al paciente: el reparto es solo informativo (spec 003).
+    if tramite is not None and tramite.estado == "autorizado" and tramite.modalidad != "reembolso":
         montos = (
             tramite.autorizado_centavos, tramite.deducible_centavos, tramite.coaseguro_centavos,
             tramite.aseguradora_paga_centavos, tramite.paciente_paga_centavos,
@@ -627,7 +634,9 @@ def _componentes(tramite: Tramite | None, total: int) -> list[tuple[str, int]]:
                     ("no_cubierto", no_cubierto),
                 ]
     raise Rechazo(
-        409, "condicion_no_cumplida", "el trámite no está autorizado o no suma el total del cargo"
+        409,
+        "condicion_no_cumplida",
+        "el trámite no está autorizado, es por reembolso o no suma el total",
     )
 
 

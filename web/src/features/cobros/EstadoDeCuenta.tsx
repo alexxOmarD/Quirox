@@ -96,11 +96,11 @@ export function EstadoDeCuenta({ paciente, alVolver }: { paciente: { id: string;
             <Resumen cuenta={cuenta} ocupado={panel !== null} alAbrir={abrir} />
             {atrasada && (
               <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
-                <p className="font-semibold">No se pudo actualizar la cuenta. Puede faltar un movimiento reciente.</p>
+                <p className="font-semibold"><Chip tone="warn">Sin actualizar</Chip> No se pudo actualizar la cuenta. Puede faltar un movimiento reciente.</p>
                 <Button size="sm" variant="secondary" onClick={recargar}>Reintentar</Button>
               </div>
             )}
-            {aviso && <p role="status" className="rounded-lg bg-surface p-4 font-semibold">{aviso}</p>}
+            {aviso && <p role="status" className="rounded-lg bg-surface p-4 font-semibold"><Chip tone="ok">Listo</Chip> {aviso}</p>}
             {panel === 'pago' && <FormularioPago {...formulario} alTerminar={terminar('Pago registrado.')} />}
             {panel === 'cargo' && <FormularioCargo {...formulario} alTerminar={terminar('Cargo guardado.')} />}
             <Cargos cargos={cuenta.cargos} corrige={corrige} alTerminar={terminar('Concepto revertido.')} alDudar={recargar} />
@@ -113,13 +113,15 @@ export function EstadoDeCuenta({ paciente, alVolver }: { paciente: { id: string;
 }
 
 function Resumen({ cuenta, ocupado, alAbrir }: { cuenta: Cuenta; ocupado: boolean; alAbrir: (cual: 'pago' | 'cargo') => void }) {
+  // En celular, un saldo de millones no cabe al tamaño de protagonista.
+  const saldo = dinero(cuenta.saldo_centavos)
   const seguro = cuenta.por_responsable.find((s) => s.responsable === 'aseguradora')?.saldo_centavos ?? 0
   const favor = cuenta.a_favor.filter((f) => f.saldo_centavos > 0)
   const sinOrigen = cuenta.origenes.length === 0
   return (
     <Surface raised>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Stat value={dinero(cuenta.saldo_centavos)} label="por cobrar" />
+        <Stat value={saldo} label="por cobrar" className={`min-w-0 flex-wrap gap-y-0 ${saldo.length > 10 ? '[&>b]:text-3xl md:[&>b]:text-hero' : '[&>b]:text-hero'}`} />
         {cuenta.cargos.length > 0 && <DataBadge estado={cuenta.saldo_centavos > 0 ? 'saldo_pendiente' : 'pagado'} />}
       </div>
       {seguro > 0 && (
@@ -163,11 +165,12 @@ function Cargos({ cargos, corrige, ...avisos }: { cargos: Cargo[]; corrige: bool
         {dia(cargo.origen_fecha)} · Total {dinero(cargo.total_centavos)} · Faltan {dinero(cargo.saldo_centavos)}
       </p>
       <ul className="mt-2 divide-y divide-line">
-        {cargo.lineas.filter((x) => !x.revierte_id).map((x) => {
+        {cargo.lineas.filter((x) => !x.revierte_id).map((x, i) => {
           const reverso = cargo.lineas.find((r) => r.revierte_id === x.id)
           return (
             <li key={x.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
-              <div className="min-w-0 flex-1">
+              <span className="w-6 pt-1 font-display text-xs text-accent">{String(i + 1).padStart(2, '0')}</span>
+              <div className="min-w-0 grow basis-[calc(100%-3rem)] md:basis-0">
                 <p className={reverso ? 'text-text-2 line-through' : 'font-semibold'}>{x.concepto}</p>
                 <p className="text-text-2">
                   {x.cantidad > 1 && `${x.cantidad} × ${dinero(x.precio_centavos)} · `}
@@ -175,7 +178,7 @@ function Cargos({ cargos, corrige, ...avisos }: { cargos: Cargo[]; corrige: bool
                 </p>
                 {reverso && <p>Revertido por {reverso.registrada_por}: {reverso.motivo}</p>}
               </div>
-              <div className="text-right">
+              <div className="ml-9 md:ml-0 md:text-right">
                 <p className={reverso ? 'text-text-2 line-through' : 'font-semibold'}>{dinero(x.cantidad * x.precio_centavos)}</p>
                 {!reverso && <p className="text-text-2">{x.saldo_centavos > 0 ? `Faltan ${dinero(x.saldo_centavos)}` : 'Pagado'}</p>}
               </div>
@@ -243,7 +246,7 @@ function Aplicar({ pago, cargos, ...avisos }: { pago: Pago; cargos: Cargo[] } & 
       <Button size="sm" variant="secondary" disabled={enviando} onClick={() => void enviar((llave) => aplicar(pago.id, destinos, llave))}>
         Aplicar a lo pendiente
       </Button>
-      {error && <p role="alert" className="font-semibold">{error}</p>}
+      {error && <p role="alert" className="font-semibold"><Chip tone="bad">Error</Chip> {error}</p>}
     </>
   )
 }

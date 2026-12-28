@@ -7,7 +7,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, StrictInt, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    StrictInt,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import select
 
 from app.deps import BaseDatos, UsuarioActual, requiere
@@ -38,7 +45,18 @@ Motivo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 # --- Entradas: las del contrato con los topes de la spec 003 ------------------------------------
 
 
-class LineaNueva(LineaCrear):
+class SinNul(BaseModel):
+    """PostgreSQL no guarda el byte NUL: se rechaza aquí y no como una falla del servidor."""
+
+    @field_validator("*")
+    @classmethod
+    def _sin_nul(cls, valor: object) -> object:
+        if isinstance(valor, str) and "\x00" in valor:
+            raise ValueError("el texto tiene un carácter no permitido")
+        return valor
+
+
+class LineaNueva(SinNul, LineaCrear):
     concepto: Corto
     cantidad: Annotated[StrictInt, Field(gt=0, le=1000)]
 
@@ -53,7 +71,7 @@ class CargoNuevo(CargoCrear):
     lineas: list[LineaNueva] = Field(min_length=1, max_length=RENGLONES)
 
 
-class PagoNuevo(PagoCrear):
+class PagoNuevo(SinNul, PagoCrear):
     monto_centavos: Annotated[StrictInt, Field(gt=0, le=libro.MONTO_MAXIMO)]
     aplicaciones: list[AplicacionCrear] | None = Field(default=None, max_length=RENGLONES)
 
@@ -62,7 +80,7 @@ class AplicacionesNuevas(Entrada):
     aplicaciones: list[AplicacionCrear] = Field(min_length=1, max_length=RENGLONES)
 
 
-class Reverso(Entrada):
+class Reverso(SinNul, Entrada):
     motivo: Motivo
 
 
@@ -391,7 +409,7 @@ def aplicar_pago(
 @_atender
 def estado_de_cuenta(paciente_id: uuid.UUID, db: BaseDatos, usuario: UsuarioActual):
     paciente = libro.paciente(db, usuario, paciente_id)
-    cuenta = libro.cargar(db, usuario, paciente_id)
+    cuenta = libro.consultar(db, usuario, paciente_id)
     por_responsable, libre = cuenta.por_responsable(cuenta.lineas), cuenta.sin_aplicar()
     vigentes = {p.id for p in cuenta.vigentes(cuenta.pagos)}
     cobrados = {c.origen_id for c in cuenta.cargos}

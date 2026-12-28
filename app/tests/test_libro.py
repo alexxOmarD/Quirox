@@ -776,15 +776,14 @@ def test_referencia_de_pago_revertido_se_puede_reusar(asistente, datos):
 def tramite(admin, datos, caso, cargo, **cambios):
     """El trámite autorizado del caso de referencia (R1); lo crea QRX-021."""
     valores = {
-        "estado": "autorizado", "autorizado_centavos": 4500000, "deducible_centavos": 1500000,
+        "modalidad": "pago_directo", "estado": "autorizado", "autorizado_centavos": 4500000, "deducible_centavos": 1500000,
         "coaseguro_centavos": 300000, "aseguradora_paga_centavos": 2700000,
         "paciente_paga_centavos": 1800000,
     } | cambios  # fmt: skip
     with admin.begin() as c:
         return insertar(
             c, "tramites", consultorio_id=datos["consultorio"], paciente_id=datos["paciente"],
-            caso_id=caso, aseguradora="AXA Ficticia", modalidad="pago_directo",
-            cargo_id=uuid.UUID(cargo["id"]), **valores,
+            caso_id=caso, aseguradora="AXA Ficticia", cargo_id=uuid.UUID(cargo["id"]), **valores,
         )  # fmt: skip
 
 
@@ -1136,3 +1135,52 @@ def test_reintento_de_pago_que_espera_el_candado_no_duplica(asistente, admin, da
     assert respuestas[0].json()["id"] == respuestas[1].json()["id"]
     assert cuantos(admin, datos, "pagos") == 1
     assert saldos(asistente, cargo) == [30000]
+
+
+def test_reparto_de_reembolso_no_mueve_el_libro(asistente, admin, datos, caso):
+    # La aseguradora le paga al paciente: la deuda con el consultorio sigue siendo del paciente.
+    cargo = cargo_ok(asistente, datos, caso, linea(4500000))
+    tramite(admin, datos, caso, cargo, modalidad="reembolso")
+    antes = foto(admin, datos)
+    rechazo(repartir(asistente, cargo), 409, "condicion_no_cumplida")
+    assert foto(admin, datos) == antes
+    por = {s["responsable"]: s["saldo_centavos"] for s in leer(asistente, cargo)["por_responsable"]}
+    assert por == {"paciente": 4500000, "aseguradora": 0}
+
+
+def test_texto_con_nul_se_rechaza(asistente, admin, datos, caso):
+    cargo = cargo_ok(asistente, datos, caso, linea(100))
+    pago = pago_ok(asistente, datos, 100)
+    antes = foto(admin, datos)
+    respuestas = [
+        pagar(asistente, datos, 100, referencia="TRF\x001"),
+        cobrar(asistente, datos, caso, linea(100, concepto="Con\x00cepto")),
+        cobrar(asistente, datos, caso, linea(100, descripcion_interna="No\x00ta")),
+        revertir_pago(asistente, pago["id"], motivo="Mo\x00tivo"),
+        revertir_linea(asistente, cargo["lineas"][0]["id"], motivo="Mo\x00tivo"),
+    ]
+    assert [r.status_code for r in respuestas] == [422] * len(respuestas)
+    assert foto(admin, datos) == antes
+
+
+def test_reversas_simultaneas_del_mismo_pago_registran_una(asistente, admin, datos, caso):
+    cargo = cargo_ok(asistente, datos, caso, linea(80000))
+    pago = pago_ok(asistente, datos, 80000)
+    with ThreadPoolExecutor(4) as hilos:
+        vez = list(hilos.map(lambda _: revertir_pago(asistente, pago["id"]), range(4)))
+    assert sorted(r.status_code for r in vez) == [201, 409, 409, 409]
+    assert cuantos(admin, datos, "pagos") == 2
+    assert saldos(asistente, cargo) == [80000]
+
+
+def test_la_cuenta_espera_a_que_termine_un_movimiento(asistente, admin, datos, monkeypatch):
+    """Leer a la mitad de un reverso mostraría un saldo a favor que no existe."""
+    monkeypatch.setattr(libro, "ESPERA_CANDADO", "100ms")
+    ruta = f"/api/pacientes/{datos['paciente']}/estado-cuenta"
+    with admin.begin() as c:
+        c.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+            {"k": libro.candado_del_libro(datos["paciente"])},
+        )
+        rechazo(asistente.get(ruta), 503, "ocupado")
+    assert asistente.get(ruta).status_code == 200

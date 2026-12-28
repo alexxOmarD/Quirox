@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { Button, SectionHeader, Surface } from '../../lib/ui'
+import { Button, Chip, SectionHeader, Surface } from '../../lib/ui'
 import { useEnvio } from './envio'
 
 export const entrada =
@@ -34,7 +34,7 @@ export function Panel({ titulo, boton, enviando, error, alEnviar, alCancelar, ch
       <SectionHeader title={titulo} />
       <form onSubmit={enviar} className="grid gap-4">
         {children}
-        {error && <p role="alert" className="rounded-lg bg-surface-2 p-4 font-semibold">{error}</p>}
+        {error && <p role="alert" className="rounded-lg bg-surface-2 p-4 font-semibold"><Chip tone="bad">Error</Chip> {error}</p>}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" disabled={enviando}>{enviando ? 'Guardando…' : boton}</Button>
           <Button variant="ghost" onClick={alCancelar} disabled={enviando}>Cancelar</Button>
@@ -63,7 +63,7 @@ export function Revertir({ que, accion, alTerminar, alDudar }: PropsRevertir) {
 
   if (!abierto) {
     return (
-      <Button variant="ghost" size="sm" className="-mx-4" aria-label={`Revertir ${que}`} onClick={() => setAbierto(true)}>
+      <Button variant="ghost" size="sm" className="first:-ml-4 last:-mr-4" aria-label={`Revertir ${que}`} onClick={() => setAbierto(true)}>
         Revertir
       </Button>
     )
@@ -81,7 +81,7 @@ export function Revertir({ que, accion, alTerminar, alDudar }: PropsRevertir) {
           className={entrada} value={motivo} onChange={(e) => setMotivo(e.target.value)} required pattern=".*\S.*" maxLength={500} autoFocus
         />
       </Campo>
-      {error && <p role="alert" className="font-semibold">{error}</p>}
+      {error && <p role="alert" className="font-semibold"><Chip tone="bad">Error</Chip> {error}</p>}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" size="sm" variant="secondary" disabled={enviando}>
           {enviando ? 'Revirtiendo…' : 'Confirmar'}
