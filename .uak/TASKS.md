@@ -718,3 +718,25 @@ Supuestos del plan:
 - **Tests:** semilla_no_escribe_sin_confirmar_la_base, login_no_espera_a_una_limpieza_bloqueada, contrasena_por_argumento_no_se_repite_en_el_error, interrumpir_al_guardar_no_afirma_que_nada_cambio, url_mal_escrita_no_muestra_la_contrasena
 - **Verify:** `uv run pytest -q app/tests/test_hallazgos_despliegue.py app/tests/test_operador.py app/tests/test_auth.py`
 - **Next step:** escribir `login_no_espera_a_una_limpieza_bloqueada` con otra conexión que retenga una fila vieja
+
+## QRX-038 · Las cirugías registradas aparecen en la agenda
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** IDEA.md §4 paso 4 («aparece en el calendario») · criterio que QRX-018 dejó pendiente
+- **Depends on:** QRX-014, QRX-018
+- **Paths:** web/src/features/calendario/, app/routers/cirugias.py, app/services/cirugias.py, app/tests/test_cirugias_agenda.py
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - La agenda muestra las cirugías del médico elegido en la semana que se está viendo, con hora, paciente, procedimiento y hospital, y distingue las urgencias
+  - Una cirugía de madrugada, de noche, en sábado o en domingo también se ve, aunque la cuadrícula solo dibuje de lunes a viernes de 8:00 a 17:00
+  - Se ven con cualquier sede elegida: una cirugía tiene hospital, no sede
+  - No se arrastran ni bloquean huecos: no guardan duración, así que la asistente las ve y decide
+  - Una cirugía registrada en otro dispositivo aparece sin recargar (`cirugia.registrada`)
+  - Si fallan las cirugías, las citas se siguen viendo y se avisa
+  - `GET /api/cirugias` acepta `medico_id` opcional
+  - Recipe: calendar · Hero: calendario
+- **Tests:** cirugias_se_filtran_por_medico, medico_de_otro_consultorio_no_devuelve_cirugias
+- **Verify:** `uv run pytest -q app/tests/test_cirugias_agenda.py app/tests/test_cirugias.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir `cirugias_se_filtran_por_medico` con dos médicos del mismo consultorio
