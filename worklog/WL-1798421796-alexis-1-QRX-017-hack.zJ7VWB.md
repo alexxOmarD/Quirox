@@ -14,3 +14,4 @@
 - 1798422264 | CLAIMED | alexis-1 | Paths extended: +web/src/features/consulta/Editor.tsx · why: el botón de receta vive en la nota (QRX-015, ya integrada) | Harness: unknown | Model: unknown
 - 1798422268 | CLAIMED | alexis-1 | Paths extended: +web/src/features/consulta/Lectura.tsx · why: la receta también se emite desde la nota firmada | Harness: unknown | Model: unknown
 - 1798433237 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/39; evidence: pytest test_recetas 41 ok, build, design-lint, smoke exit 0; critic SHIP; security sin HIGH · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}; reviewer: - | Harness: unknown | Model: unknown
+- 1798434167 | REVIEW | cris-rev | review; reject; SHA 74eaa166a8584eb87a627c2eb860e5f6fb6c400c; reviewer cris-rev; cause failure-path-not-handled (checks green) | Harness: claude-code | Model: claude-opus-5-6
