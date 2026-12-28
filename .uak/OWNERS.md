@@ -21,7 +21,7 @@ An owner is not a prerequisite for everyone: consumers work on published contrac
 | web/src/lib/types.ts | QRX-007 |
 | web/DESIGN.md | QRX-039 |
 | web/src/App.tsx | QRX-039 |
-| web/src/index.css | QRX-008 |
+| web/src/index.css | QRX-040 |
 | web/src/lib/ui/ | QRX-039 |
 | app/deps.py | QRX-009 |
 | app/services/tiempo_real.py | QRX-010 |
