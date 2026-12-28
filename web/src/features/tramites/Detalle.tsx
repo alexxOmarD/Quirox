@@ -1,7 +1,7 @@
 import { Check, Circle } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { Button, Surface } from '../../lib/ui'
-import { DataBadgeTramite, type EstadoTramite } from '../../lib/ui/DataBadge'
+import { DataBadgeTramite, type EstadoTramite } from './Badge'
 import {
   ESTADO_TEXTO, ETIQUETA_FALTA, ErrorApi, SIGUIENTE, checklist as pedirChecklist, fechaCorta, leer,
   transicionar, urlDelInforme, type Checklist, type Detalle as DetalleTramite, type Resumen,

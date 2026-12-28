@@ -1,7 +1,7 @@
 import { ClipboardText, MagnifyingGlass } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
 import { PageHeader, PageLayout, Surface } from '../../lib/ui'
-import { DataBadgeTramite, type EstadoTramite } from '../../lib/ui/DataBadge'
+import { DataBadgeTramite, type EstadoTramite } from './Badge'
 import { Detalle } from './Detalle'
 import { deUnPaciente, pacientes, type Paciente, type Resumen } from './datos'
 
