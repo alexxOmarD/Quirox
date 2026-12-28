@@ -69,3 +69,17 @@ export const transicionar = (id: string, cuerpo: object) =>
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo),
   })
 export const urlDelInforme = (id: string) => `/api/tramites/${id}/informe.pdf`
+
+export const ESTADO_TEXTO: Record<Estado, string> = {
+  borrador: 'Borrador',
+  documentos_pendientes: 'Documentos pendientes',
+  enviado: 'Enviado',
+  en_revision: 'En revisión',
+  autorizado: 'Autorizado',
+  rechazado: 'Rechazado',
+  pagado: 'Pagado por aseguradora',
+  cerrado: 'Cerrado',
+}
+
+export const fechaCorta = (iso: string) =>
+  new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })

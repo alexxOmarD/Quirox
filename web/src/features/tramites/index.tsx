@@ -77,18 +77,22 @@ export default function Tramites() {
             )}
             {paciente && (
               <Surface>
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-xl">{paciente.nombre}</h2>
                   <button type="button" className="text-accent underline" onClick={() => { setPaciente(null); setElegido(null); setTramites([]) }}>Cambiar paciente</button>
                 </div>
-                {tramites.length === 0 && <p className="text-text-2">Este paciente no tiene trámites.</p>}
+                {tramites.length === 0 && (
+                  <p className="text-text-2">
+                    Este paciente no tiene trámites todavía. Crear uno desde esta pantalla aún no está disponible.
+                  </p>
+                )}
                 <ul className="grid gap-2">
                   {tramites.map((t) => (
                     <li key={t.id}>
                       <button type="button" onClick={() => setElegido(t)}
                         className="flex w-full items-center justify-between rounded-md bg-surface-2 p-4 text-left">
                         <span>{t.aseguradora} · {t.folio ?? 'sin folio'}</span>
-                        <DataBadgeTramite estado={t.estado as EstadoTramite} />
+                        <DataBadgeTramite estado={t.estado as EstadoTramite} size="md" />
                       </button>
                     </li>
                   ))}
