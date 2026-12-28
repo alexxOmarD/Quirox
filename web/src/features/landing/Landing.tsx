@@ -41,7 +41,7 @@ export default function Landing() {
         </a>
       </header>
 
-      <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 pb-12 pt-6 md:grid-cols-2 md:items-center md:gap-12 md:px-8 md:pb-16 md:pt-8">
+      <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 pb-12 pt-6 md:grid-cols-[5fr_7fr] md:items-center md:gap-12 md:px-8 md:pb-16 md:pt-8">
         <div>
           <h1 className="font-display text-hero leading-tight">Consultorio y quirófano, unidos en un solo lugar.</h1>
           <p className="mt-4 max-w-prose text-text-2 md:text-xl">
@@ -79,7 +79,7 @@ export default function Landing() {
                 </p>
                 <p className="mt-2 text-text-2">{paso.texto}</p>
               </div>
-              <img src={paso.imagen} alt={paso.alt} width={1280} height={800} loading="lazy" className="aspect-[16/10] w-full rounded-lg border border-line object-cover object-top" />
+              <img src={paso.imagen} alt={paso.alt} width={1280} height={800} loading="lazy" className="w-full rounded-lg border border-line bg-surface-2 object-contain" />
             </li>
           ))}
         </ol>
