@@ -61,6 +61,11 @@ class UsuarioSesionLeer(Salida):
     consultorio_id: Identificador
 
 
+class YoLeer(UsuarioSesionLeer):
+    # El médico que aún no lo activa solo puede hacer eso (spec 001, T1); la web lo lleva directo.
+    falta_segundo_paso: bool
+
+
 class LoginSalida(Entrada):
     """Con segundo paso activo no hay `usuario` ni cookie: solo el `boleto` para completarlo."""
 
@@ -122,8 +127,16 @@ def logout(sesion: SesionActual, response: Response, db: BaseDatos) -> None:
 
 
 @router.get("/yo", dependencies=[Depends(requiere("perfil_propio", "leer"))])
-def yo(usuario: UsuarioActual) -> UsuarioSesionLeer:
-    return UsuarioSesionLeer.model_validate(usuario)
+def yo(usuario: UsuarioActual, db: BaseDatos) -> YoLeer:
+    falta = (
+        settings.exigir_dos_pasos
+        and usuario.rol == "medico"
+        and not dos_pasos.tiene_segundo_paso(db, usuario.id)
+    )
+    return YoLeer(
+        id=usuario.id, nombre=usuario.nombre, rol=usuario.rol,
+        consultorio_id=usuario.consultorio_id, falta_segundo_paso=falta,
+    )  # fmt: skip
 
 
 @router.post(

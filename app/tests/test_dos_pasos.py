@@ -354,3 +354,31 @@ def test_los_fallos_del_segundo_paso_suman_aunque_cambie_la_ip(
     # Cinco fallos en total desde dos IP: ni el código correcto pasa por ahora.
     assert segundo_paso(segunda, boleto, bueno).status_code == 429
     assert sesiones(admin, datos) == 0
+
+
+def test_yo_dice_si_falta_el_segundo_paso(admin, app_real, datos, reloj, llave, monkeypatch):
+    monkeypatch.setattr(settings, "exigir_dos_pasos", True)
+    cliente = cliente_de(app_real)
+    assert entrar(cliente, datos["correo_medico"]).status_code == 200
+    assert cliente.get("/api/auth/yo").json().get("falta_segundo_paso") is True
+    secreto = base64.b32decode(cliente.post("/api/2fa/iniciar").json()["clave"])
+    # Empezar no basta: falta hasta que se activa.
+    assert cliente.get("/api/auth/yo").json()["falta_segundo_paso"] is True
+    codigo = dos_pasos.codigo_totp(secreto, PASO)
+    activado = cliente.post("/api/2fa/activar", json={"contrasena": CLAVE, "codigo": codigo})
+    assert activado.status_code == 200
+    assert cliente.get("/api/auth/yo").json()["falta_segundo_paso"] is False
+
+
+def test_yo_no_pide_segundo_paso_a_la_asistente(app_real, datos, monkeypatch):
+    monkeypatch.setattr(settings, "exigir_dos_pasos", True)
+    cliente = cliente_de(app_real)
+    assert entrar(cliente, datos["correo_asistente"]).status_code == 200
+    assert cliente.get("/api/auth/yo").json().get("falta_segundo_paso") is False
+
+
+def test_yo_no_pide_segundo_paso_si_no_es_obligatorio(app_real, datos, monkeypatch):
+    monkeypatch.setattr(settings, "exigir_dos_pasos", False)
+    cliente = cliente_de(app_real)
+    assert entrar(cliente, datos["correo_medico"]).status_code == 200
+    assert cliente.get("/api/auth/yo").json().get("falta_segundo_paso") is False

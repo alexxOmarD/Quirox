@@ -73,7 +73,7 @@ export default function Avisos() {
               )}
               {fallo && <p role="alert" className="mt-4 font-semibold text-bad">{fallo}</p>}
               {estado === 'apagados' && (
-                <Button className="mt-6" variant={pasoInstalar ? 'secondary' : 'primary'} disabled={ocupado} onClick={() => void activar()}>
+                <Button className="mt-6" variant={instalar ? 'secondary' : 'primary'} disabled={ocupado} onClick={() => void activar()}>
                   {ocupado ? 'Activando…' : 'Activar avisos'}
                 </Button>
               )}

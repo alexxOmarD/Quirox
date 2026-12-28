@@ -32,7 +32,11 @@ window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault()
   ponerOferta(e as EventoInstalar)
 })
-window.addEventListener('appinstalled', () => ponerOferta(null))
+let recienInstalada = false // esta pestaña sigue abierta fuera de la app
+window.addEventListener('appinstalled', () => {
+  recienInstalada = true
+  ponerOferta(null)
+})
 
 export function useInstalar() {
   const [, repintar] = useState(0)
@@ -45,7 +49,7 @@ export function useInstalar() {
     await oferta?.prompt()
     ponerOferta(null) // el navegador no deja usarla dos veces
   }
-  return { instalada: estaInstalada(), instalar: oferta ? instalar : null }
+  return { instalada: estaInstalada() || recienInstalada, instalar: oferta ? instalar : null }
 }
 
 const enviar = (ruta: string, cuerpo: object) =>
@@ -94,6 +98,20 @@ const AL_VOLVER = 'quirox-avisos-al-volver'
 const suscripcion = async () => (await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription()
 
 let falta = false
+/** Lo que la persona decide en la pantalla manda sobre cualquier reintento pendiente. */
+function olvidarReintento() {
+  falta = false
+  localStorage.removeItem(AL_VOLVER)
+}
+
+// En orden: salir y entrar enseguida, o apagar durante un reintento, termina en lo último que se pidió.
+let cola: Promise<unknown> = Promise.resolve()
+function enOrden<T>(accion: () => Promise<T>): Promise<T> {
+  const turno = cola.then(accion)
+  cola = turno.catch(() => undefined).finally(notificar)
+  return turno
+}
+
 /** Quien entra en este aparato es quien recibe sus avisos: se vuelve a ligar al abrir y al entrar. */
 async function volverALigar() {
   if (Notification.permission !== 'granted') return
@@ -101,8 +119,7 @@ async function volverALigar() {
   falta = true
   const llave = await llaveDelServidor()
   if (llave && !(await ligar(await navigator.serviceWorker.ready, llave))) return
-  falta = false
-  localStorage.removeItem(AL_VOLVER)
+  olvidarReintento()
 }
 
 async function apagarAlSalir() {
@@ -113,21 +130,20 @@ async function apagarAlSalir() {
 }
 
 if ('serviceWorker' in navigator && 'Notification' in window) {
-  // En orden: salir y entrar enseguida no debe terminar con los avisos apagados. Si algo falla (sin
-  // red o sin sesión) se intenta otra vez al volver la señal, al regresar a la app o al entrar.
-  let cola = Promise.resolve()
-  const enOrden = (accion: () => Promise<void>) => (cola = cola.then(accion).catch(() => undefined).finally(notificar))
+  // Si algo falla (sin red o sin sesión) se intenta otra vez al volver la señal, al regresar a la app
+  // o al entrar.
+  const intentar = (accion: () => Promise<void>) => void enOrden(accion).catch(() => undefined)
   const siFalta = () => {
-    if (falta && !document.hidden) void enOrden(volverALigar)
+    if (falta && !document.hidden) intentar(volverALigar)
   }
-  void enOrden(volverALigar)
+  intentar(volverALigar)
   window.addEventListener('online', siFalta)
   document.addEventListener('visibilitychange', siFalta)
   if ('BroadcastChannel' in window) {
     // Lo anuncia lib/sesion.ts; también llega a esta misma pestaña.
     new BroadcastChannel('quirox-sesion').onmessage = ({ data }: MessageEvent<string>) => {
-      if (data === 'salio') void enOrden(apagarAlSalir)
-      if (data === 'entro') void enOrden(volverALigar)
+      if (data === 'salio') intentar(apagarAlSalir)
+      if (data === 'entro') intentar(volverALigar)
     }
   }
 }
@@ -180,23 +196,26 @@ export function useAvisos() {
     hacer(async () => {
       // Primero el permiso, sin esperar nada antes: Safari lo exige dentro del toque.
       if ((await Notification.requestPermission()) !== 'granted') return true
-      const [registro, llave] = await Promise.all([navigator.serviceWorker.ready, llaveDelServidor()])
-      if (llave && (await ligar(registro, llave))) return true
-      // Si el servidor no la guardó, no se puede decir «Activos».
-      await (await registro.pushManager.getSubscription())?.unsubscribe()
-      return false
+      return enOrden(async () => {
+        olvidarReintento()
+        const [registro, llave] = await Promise.all([navigator.serviceWorker.ready, llaveDelServidor()])
+        if (llave && (await ligar(registro, llave))) return true
+        // Si el servidor no la guardó, no se puede decir «Activos».
+        await (await registro.pushManager.getSubscription())?.unsubscribe()
+        return false
+      })
     }, 'No se pudieron activar los avisos. Revisa tu conexión e inténtalo de nuevo.')
 
   const apagar = () =>
-    hacer(async () => {
-      const registro = await navigator.serviceWorker.getRegistration()
-      const actual = await registro?.pushManager.getSubscription()
+    hacer(() => enOrden(async () => {
+      olvidarReintento()
+      const actual = await suscripcion()
       if (!actual) return true
       // Con darse de baja en el navegador ya no llega nada; que el servidor la olvide es limpieza.
       if (!(await actual.unsubscribe())) return false
       await enviar('baja', { endpoint: actual.endpoint }).catch(() => undefined)
       return true
-    }, 'No se pudieron apagar los avisos. Inténtalo de nuevo.')
+    }), 'No se pudieron apagar los avisos. Inténtalo de nuevo.')
 
   return { estado, fallo, ocupado, activar, apagar, revisar }
 }
