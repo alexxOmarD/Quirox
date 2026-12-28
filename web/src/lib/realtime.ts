@@ -24,6 +24,8 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
   let cerrado = false
   const vistos = new Set<string>()
 
+  let pausada = false
+
   const estado = (nuevo: EstadoTiempoReal) => onEstado?.(nuevo)
 
   // El servidor repite lo reciente a propósito (traslape) y un evento puede llegar por las dos vías.
@@ -39,6 +41,7 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
     try {
       const respuesta = await fetch(`/api/eventos${consulta}`, { credentials: 'same-origin' })
       if (respuesta.status === 401) {
+        if (!cerrado) pausada = true // dos consultas a la vez pueden traer dos 401
         detener()
         estado('sin-sesion')
         return
@@ -112,10 +115,20 @@ export function conectarTiempoReal({ onEvento, onEstado }: Opciones): () => void
   }
   document.addEventListener('visibilitychange', alVolver)
 
+  // La sesión terminó y la misma persona volvió a entrar: sigue desde el último cursor.
+  const alRecuperar = () => {
+    if (!pausada) return
+    pausada = cerrado = false
+    void consultar()
+    abrir()
+  }
+  window.addEventListener('quirox:sesion-recuperada', alRecuperar)
+
   void consultar() // trae el cursor inicial: la hora de la base, sin historia
   abrir()
   return () => {
     document.removeEventListener('visibilitychange', alVolver)
+    window.removeEventListener('quirox:sesion-recuperada', alRecuperar)
     detener()
   }
 }

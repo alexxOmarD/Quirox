@@ -1,5 +1,6 @@
 import { ShieldCheck } from '@phosphor-icons/react'
 import { useState, type FormEvent } from 'react'
+import { comprobar } from '../../lib/sesion'
 import { Button, Chip, PageHeader, PageLayout, SectionHeader, Surface } from '../../lib/ui'
 import { activar, iniciar, mensajeDe, type Activacion } from './datos'
 
@@ -40,7 +41,8 @@ function Qr({ matriz }: { matriz: boolean[][] }) {
   )
 }
 
-export default function DosPasos() {
+/** `obligatorio`: el médico no puede usar la app hasta activarla. */
+export default function DosPasos({ obligatorio = false }: { obligatorio?: boolean }) {
   const [fase, setFase] = useState<Fase>({ tipo: 'inicio' })
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -79,7 +81,9 @@ export default function DosPasos() {
     <>
       <PageHeader
         title="Verificación en dos pasos"
-        subtitle="Protege tu cuenta con un código de tu teléfono además de la contraseña"
+        subtitle={obligatorio
+          ? 'Actívala para empezar a usar Quirox: protege los expedientes si alguien consigue tu contraseña'
+          : 'Protege tu cuenta con un código de tu teléfono además de la contraseña'}
       />
       <PageLayout
         recipe="flow"
@@ -144,7 +148,8 @@ export default function DosPasos() {
                     <li key={c}>{c}</li>
                   ))}
                 </ol>
-                <div>
+                <div className="flex flex-wrap gap-3">
+                  {obligatorio && <Button onClick={() => void comprobar()}>Ya los guardé, continuar</Button>}
                   <Button variant="secondary" onClick={() => void navigator.clipboard?.writeText(fase.respaldo.join('\n'))}>
                     Copiar códigos
                   </Button>
