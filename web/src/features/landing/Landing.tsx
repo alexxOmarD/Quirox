@@ -43,8 +43,8 @@ export default function Landing() {
 
       <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 pb-12 pt-6 md:grid-cols-2 md:items-center md:gap-12 md:px-8 md:pb-16 md:pt-8">
         <div>
-          <h1 className="font-display text-4xl leading-tight md:text-hero">Consultorio y quirófano, unidos en un solo lugar.</h1>
-          <p className="mt-4 max-w-prose text-base text-text-2 md:text-xl">
+          <h1 className="font-display text-hero leading-tight">Consultorio y quirófano, unidos en un solo lugar.</h1>
+          <p className="mt-4 max-w-prose text-text-2 md:text-xl">
             Cada paciente en una sola ficha, en tiempo real: cita, consulta, receta, cirugía, seguro, factura y pago.
           </p>
           <div className="mt-8">
@@ -65,7 +65,7 @@ export default function Landing() {
       </section>
 
       <section id="como-funciona" className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
-        <h2 className="font-display text-3xl">Tres pantallas, un solo paciente</h2>
+        <h2 className="font-display text-2xl">Tres pantallas, un solo paciente</h2>
         <ol className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
           {PASOS.map((paso) => (
             <li key={paso.numero}>
@@ -75,7 +75,7 @@ export default function Landing() {
                   <span className="mr-2 text-accent">{paso.numero}</span>
                   {paso.titulo}
                 </p>
-                <p className="text-base text-text-2">{paso.texto}</p>
+                <p className="text-text-2">{paso.texto}</p>
               </Surface>
             </li>
           ))}
@@ -84,7 +84,7 @@ export default function Landing() {
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
         <Surface size="md" className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_2fr] md:items-center md:gap-12">
-          <p className="font-display text-4xl text-accent md:text-hero">Hasta 75 %</p>
+          <p className="font-display text-hero text-accent">Hasta 75 %</p>
           <div>
             <p className="text-xl">del tiempo de un profesional puede ir en tareas administrativas.</p>
             <p className="mt-3 text-sm text-text-2">
@@ -96,7 +96,7 @@ export default function Landing() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
-        <h2 className="font-display text-3xl">Para quién es</h2>
+        <h2 className="font-display text-2xl">Para quién es</h2>
         <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
           <li className="border-t border-line pt-4">
             <p className="font-semibold">El cirujano con práctica privada</p>
