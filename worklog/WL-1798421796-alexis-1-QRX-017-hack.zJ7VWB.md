@@ -1,15 +1,16 @@
 # worklog/WL-1798421796-alexis-1-QRX-017-hack.zJ7VWB.md · QRX-017
 
 ## Live summary
-- Done: backend: pdf.py compartido, recetas X1-X11, frecuentes, 39 tests
+- Done: pytest test_recetas 41 ok, build, design-lint, smoke exit 0; critic SHIP; security sin HIGH · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}
 - Decision: emitir sobre borrador o firmada de consulta propia; vista previa JSON (X-Frame-Options DENY); inserta con Core por los GRANT; folio REC-NNNNNN
 - Why: grants de recetas excluyen estado y cancelación al insertar
 - Failing: ninguna
 - Commands: uv run pytest app/tests
-- Next: web: features/recetas sin index.tsx, montar en consulta
+- Next: Another agent reviews https://github.com/alexxOmarD/Quirox/pull/39; run .uak/bin/smoke
 
 ## History
 - 1798421796 | CLAIMED | alexis-1 | claim; next: escribir app/services/pdf.py con una plantilla base; lessons shown #5 | Harness: unknown | Model: unknown
 - 1798422217 | CLAIMED | alexis-1 | checkpoint; next: web: features/recetas sin index.tsx, montar en consulta | Harness: unknown | Model: unknown
 - 1798422264 | CLAIMED | alexis-1 | Paths extended: +web/src/features/consulta/Editor.tsx · why: el botón de receta vive en la nota (QRX-015, ya integrada) | Harness: unknown | Model: unknown
 - 1798422268 | CLAIMED | alexis-1 | Paths extended: +web/src/features/consulta/Lectura.tsx · why: la receta también se emite desde la nota firmada | Harness: unknown | Model: unknown
+- 1798433237 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/39; evidence: pytest test_recetas 41 ok, build, design-lint, smoke exit 0; critic SHIP; security sin HIGH · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}; reviewer: - | Harness: unknown | Model: unknown
