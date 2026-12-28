@@ -67,3 +67,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798433170 | QRX-039 | recorded INTEGRATED without a review by crisMmolina | Why: Mezclado por una persona en el PR 37 con el CI en verde
 - 1798434008 | QRX-040 | recorded INTEGRATED without a review by crisMmolina | Why: Mezclado por una persona en el PR 40 con el CI en verde
 - 1798434549 | deadline decision/QRX-040-1798433619/1798434519 | REVERSIBLE_AND_LOG | Option: Tema claro con la paleta Azul quirófano; Why: la persona la eligió entre dos opciones con capturas; IDEA.md §0 pide tema claro; no money, accounts, publishing or scope expansion.
+- 1798437242 | deadline decision/QRX-022-1798435217/1798436117 | REVERSIBLE_AND_LOG | Option: recibido_por y fecha_caja enviados por el cliente se rechazan (422), y cargos, lineas y aplicaciones aceptan Idempotency-Key opcional; Why: el plan 003 rechaza campos extra; una respuesta perdida duplicaria un cargo; no money, accounts, publishing or scope expansion.
