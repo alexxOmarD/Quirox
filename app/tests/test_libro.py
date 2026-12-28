@@ -1118,3 +1118,21 @@ def test_el_saldo_a_favor_de_la_aseguradora_no_paga_lo_del_paciente(asistente, a
     tramite(admin, datos, caso, cargo)
     assert repartir(asistente, cargo).json()["saldo_centavos"] == 4500000
     assert a_favor(asistente, datos, "aseguradora") == 1000
+
+
+def test_reintento_de_pago_que_espera_el_candado_no_duplica(asistente, admin, datos, caso):
+    cargo = cargo_ok(asistente, datos, caso, linea(80000))
+    llave = str(uuid.uuid4())
+    with ThreadPoolExecutor(2) as hilos:
+        with admin.begin() as c:
+            c.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+                {"k": libro.candado_del_libro(datos["paciente"])},
+            )
+            vez = [hilos.submit(pagar, asistente, datos, 50000, llave=llave) for _ in range(2)]
+            esperar_candados(admin, 2)
+        respuestas = [v.result() for v in vez]
+    assert sorted(r.status_code for r in respuestas) == [200, 201]
+    assert respuestas[0].json()["id"] == respuestas[1].json()["id"]
+    assert cuantos(admin, datos, "pagos") == 1
+    assert saldos(asistente, cargo) == [30000]

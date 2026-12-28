@@ -18,16 +18,21 @@ export function EstadoDeCuenta({ paciente, alVolver }: { paciente: { id: string;
   const [panel, setPanel] = useState<'pago' | 'cargo' | null>(null)
   const [aviso, setAviso] = useState('')
   const [corrige, setCorrige] = useState(false)
+  const [atrasada, setAtrasada] = useState(false)
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
     const control = new AbortController()
     pedirCuenta(paciente.id, control.signal)
-      .then((cuenta) => setCarga({ cuenta }))
+      .then((cuenta) => {
+        setCarga({ cuenta })
+        setAtrasada(false)
+      })
       .catch((falla: unknown) => {
         if (control.signal.aborted) return
         const sinPermiso = falla instanceof ErrorApi && falla.estado === 403
         const error = sinPermiso ? 'Tu rol no permite ver cobros.' : 'No se pudo cargar la cuenta. Revisa tu conexión.'
+        setAtrasada(true)
         // Con una cuenta ya en pantalla, un fallo de red no la borra ni cierra el formulario abierto.
         setCarga((previa) => (previa && 'cuenta' in previa && !sinPermiso ? previa : { error }))
       })
@@ -80,7 +85,7 @@ export function EstadoDeCuenta({ paciente, alVolver }: { paciente: { id: string;
   }
 
   const { cuenta } = carga
-  const formulario = { cuenta, alDudar: recargar, alCancelar: () => setPanel(null) }
+  const formulario = { cuenta, alDudar: recargar, alCancelar: () => { setPanel(null); recargar() } }
   return (
     <>
       {encabezado}
@@ -89,6 +94,12 @@ export function EstadoDeCuenta({ paciente, alVolver }: { paciente: { id: string;
         main={
           <div className="grid gap-6">
             <Resumen cuenta={cuenta} ocupado={panel !== null} alAbrir={abrir} />
+            {atrasada && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
+                <p className="font-semibold">No se pudo actualizar la cuenta. Puede faltar un movimiento reciente.</p>
+                <Button size="sm" variant="secondary" onClick={recargar}>Reintentar</Button>
+              </div>
+            )}
             {aviso && <p role="status" className="rounded-lg bg-surface p-4 font-semibold">{aviso}</p>}
             {panel === 'pago' && <FormularioPago {...formulario} alTerminar={terminar('Pago registrado.')} />}
             {panel === 'cargo' && <FormularioCargo {...formulario} alTerminar={terminar('Cargo guardado.')} />}
