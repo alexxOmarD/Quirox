@@ -1,16 +1,16 @@
 # STATE
 
 Phase: execution
-Updated: 1798417391
+Updated: 1798418015
 AVAILABLE: QRX-017 QRX-020 QRX-021 QRX-022 QRX-023 QRX-024 QRX-025 QRX-026 QRX-027 QRX-028 QRX-029 QRX-031 
-CLAIMED: QRX-016 
+CLAIMED: -
 BLOCKED: -
-REVIEW: -
+REVIEW: QRX-016 
 INTEGRATED: (24; last 12) ... QRX-013 QRX-014 QRX-015 QRX-018 QRX-019 QRX-030 QRX-032 QRX-033 QRX-034 QRX-035 QRX-036 QRX-037 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-QRX-016 | CLAIMED | alexis-1 | until 1798431791
+QRX-016 | REVIEW | alexis-1 | until 1798504415
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
