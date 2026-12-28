@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Chip, SectionHeader, Surface } from '../../lib/ui'
 import {
   CAMPOS, cancelar, completo, deLaConsulta, dia, emitir, frecuentes, guardarFrecuente, mensajeDe,
-  ErrorApi, urlDelPdf, vacio, vistaPrevia, type Frecuente, type Medicamento, type Resumen, type Vista,
+  ErrorApi, ErrorLocal, urlDelPdf, vacio, vistaPrevia, type Frecuente, type Medicamento, type Resumen, type Vista,
 } from './datos'
 
 type Props = { consultaId: string; alAbrir?: (abierta: boolean) => void }
@@ -16,6 +16,7 @@ const base =
 export function Recetas({ consultaId, alAbrir }: Props) {
   const raiz = useRef<HTMLDivElement>(null)
   const [intento, setIntento] = useState(false)
+  const [sinConfirmar, setSinConfirmar] = useState(false)
   const [paso, setPaso] = useState<Paso>('cerrada')
   const [medicamentos, setMedicamentos] = useState<Medicamento[]>([vacio()])
   const [previa, setPrevia] = useState<Vista | null>(null)
@@ -55,7 +56,7 @@ export function Recetas({ consultaId, alAbrir }: Props) {
     try {
       await accion()
     } catch (falla) {
-      setError(falla instanceof Error && !(falla instanceof ErrorApi) ? falla.message : mensajeDe(falla))
+      setError(falla instanceof ErrorLocal ? falla.message : mensajeDe(falla))
     } finally {
       setOcupado(false)
     }
@@ -74,7 +75,7 @@ export function Recetas({ consultaId, alAbrir }: Props) {
       const falta = primerFaltante()
       if (falta) {
         setIntento(true)
-        throw new Error(falta)
+        throw new ErrorLocal(falta)
       }
       setPrevia(await vistaPrevia(consultaId, medicamentos))
       setPaso('previa')
@@ -82,13 +83,35 @@ export function Recetas({ consultaId, alAbrir }: Props) {
 
   const emitirYa = () =>
     correr(async () => {
-      const receta = await emitir(consultaId, medicamentos)
-      setEmitidas((r) => [receta, ...r])
-      setMedicamentos([vacio()])
-      setPrevia(null)
-      setPaso('cerrada')
-      setAviso(`Receta ${receta.folio} emitida. Descárgala, imprímela y fírmala a mano.`)
+      const conocidas = new Set(emitidas.map((r) => r.id))
+      try {
+        const receta = await emitir(consultaId, medicamentos)
+        terminarEmision(receta)
+      } catch (falla) {
+        if (falla instanceof ErrorApi) throw falla
+        // Se perdió la respuesta: puede que la receta sí se haya emitido. Antes de dejar repetir se
+        // consulta la lista; si hay una nueva, esa es la emisión y no se crea otra.
+        let actuales: Resumen[]
+        try {
+          actuales = await deLaConsulta(consultaId)
+        } catch {
+          setSinConfirmar(true)
+          throw new ErrorLocal('No se pudo confirmar si la receta se emitió. Vuelve a abrir la nota y revisa las recetas antes de repetirla.')
+        }
+        const nueva = actuales.find((r) => !conocidas.has(r.id))
+        if (!nueva) throw falla
+        setEmitidas(actuales)
+        terminarEmision(nueva, false)
+      }
     })
+
+  function terminarEmision(receta: Resumen, agregar = true) {
+    if (agregar) setEmitidas((r) => [receta, ...r])
+    setMedicamentos([vacio()])
+    setPrevia(null)
+    setPaso('cerrada')
+    setAviso(`Receta ${receta.folio} emitida. Descárgala, imprímela y fírmala a mano.`)
+  }
 
   const guardarPlantilla = () =>
     correr(async () => {
@@ -199,7 +222,7 @@ export function Recetas({ consultaId, alAbrir }: Props) {
         </div>
         {error && <p role="alert" className="mt-4 text-bad">{error}</p>}
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button disabled={ocupado} onClick={() => void emitirYa()}>{ocupado ? 'Emitiendo…' : 'Emitir receta'}</Button>
+          <Button disabled={ocupado || sinConfirmar} onClick={() => void emitirYa()}>{ocupado ? 'Emitiendo…' : 'Emitir receta'}</Button>
           <Button variant="ghost" disabled={ocupado} onClick={() => setPaso('editando')}>Seguir editando</Button>
         </div>
       </Surface></div>

@@ -2,14 +2,15 @@
 <head>
 <meta charset="utf-8">
 <style>
-  @page { size: letter; margin: 1.8cm; }
+  @page { size: letter; margin: 1.8cm 1.8cm 2.4cm 1.8cm; @frame pie { -pdf-frame-content: pie; left: 1.8cm; right: 1.8cm; bottom: 0.8cm; height: 1cm; } }
   body { font-family: Helvetica; font-size: 10.5pt; color: #111111; }
   h1 { font-size: 15pt; margin: 0; }
   td, th { vertical-align: top; }
   .chico { font-size: 9pt; color: #444444; }
   .caja { border: 1px solid #888888; padding: 6px; }
-  th { background-color: #eeeeee; text-align: left; font-size: 9pt; padding: 4px; border: 1px solid #888888; }
-  td.celda { padding: 4px; border: 1px solid #888888; }
+  td.celda, th { -pdf-word-wrap: CJK; }
+  th { background-color: #eeeeee; text-align: left; font-size: 8pt; padding: 4px; border: 1px solid #888888; }
+  td.celda { font-size: 9pt; padding: 4px; border: 1px solid #888888; }
   .marca { font-size: 20pt; color: #b00020; text-align: center; font-weight: bold; }
 </style>
 </head>
@@ -34,21 +35,22 @@ ${marca}
 <br/>
 <table width="100%" cellpadding="0" cellspacing="0">
   <tr>
-    <th width="20%">Medicamento (genérico)</th>
-    <th width="22%">Presentación</th>
+    <th width="21%">Medicamento (genérico)</th>
+    <th width="21%">Presentación</th>
     <th width="12%">Dosis</th>
-    <th width="10%">Vía</th>
-    <th width="18%">Frecuencia</th>
-    <th width="18%">Duración</th>
+    <th width="15%">Vía</th>
+    <th width="15%">Frecuencia</th>
+    <th width="16%">Duración</th>
   </tr>
   ${filas}
 </table>
 <br/><br/><br/><br/>
-<table width="100%">
+<table width="100%" keepWithNext="true">
   <tr>
     <td width="50%">&nbsp;</td>
     <td width="50%" align="center"><br/><br/>______________________________<br/>Firma autógrafa del médico<br/><span class="chico">${emisor_nombre} · Cédula ${emisor_cedula}</span></td>
   </tr>
 </table>
+<div id="pie" class="chico">Receta ${folio} · ${paciente_nombre} · Página <pdf:pagenumber/> de <pdf:pagecount/></div>
 </body>
 </html>

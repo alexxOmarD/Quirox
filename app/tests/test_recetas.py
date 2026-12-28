@@ -6,6 +6,7 @@ import json
 import re
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -281,8 +282,9 @@ def test_el_texto_del_medicamento_no_es_html_ni_carga_archivos(medico, perfil):
 
     contenido = plano(texto_del_pdf(medico.get(f"/api/recetas/{receta['id']}/pdf").content))
 
-    assert '<img src="file:///etc/hosts"><b>negrita</b>' in contenido  # literal, no se interpretó
-    assert "&lt;x&gt; & más" in contenido
+    seguido = re.sub(r"\s+", "", contenido)  # una palabra larga se parte entre líneas
+    assert '<imgsrc="file:///etc/hosts"><b>negrita</b>' in seguido  # literal, no se interpretó
+    assert "&lt;x&gt;&más" in seguido
 
 
 def test_el_servicio_de_pdf_no_lee_archivos_ni_urls():
@@ -705,3 +707,65 @@ def test_fallo_del_pdf_responde_503_sin_texto(medico, perfil, monkeypatch):
 
     assert respuesta.status_code == 503
     assert "Ketorolaco" not in respuesta.text
+
+
+def _solapes(contenido: bytes) -> list[tuple]:
+    """Fragmentos de texto de la misma línea cuyo ancho aproximado pisa al siguiente."""
+    from collections import defaultdict
+
+    por_linea = defaultdict(list)
+    for n, pagina in enumerate(PdfReader(io.BytesIO(contenido)).pages):
+
+        def visita(texto, cm, tm, fd, fs, n=n):
+            if texto.strip():
+                x = tm[4] * cm[0] + cm[4]
+                tam = (fs or 1) * abs(tm[0] * cm[0] or cm[0])
+                por_linea[(n, round(tm[5] * cm[3] + cm[5]))].append(
+                    (x, x + len(texto.rstrip("\n")) * tam * 0.5, texto.strip())
+                )
+
+        pagina.extract_text(visitor_text=visita)
+    malos = []
+    for linea, tramos in por_linea.items():
+        tramos.sort()
+        malos += [
+            (linea, a[2], b[2])
+            for a, b in pairwise(tramos)
+            if a[1] > b[0] + 1 and abs(a[0] - b[0]) > 1
+        ]
+    return malos
+
+
+def test_valores_largos_no_se_encimen_en_la_hoja(medico, perfil):
+    consulta = nota(medico, perfil)
+    largos = [
+        {
+            **MEDICAMENTO,
+            "generico": "Trimetoprima/sulfametoxazol",
+            "via": "Intramuscular",
+            "frecuencia": "Cada 12 horas",
+        },
+        {**OTRO, "via": "Subcutánea", "presentacion": "Suspensión inyectable de 500 mg"},
+    ]
+    receta = emitir(medico, consulta, largos).json()
+
+    contenido = medico.get(f"/api/recetas/{receta['id']}/pdf").content
+
+    assert _solapes(contenido) == []
+
+
+def test_cada_hoja_lleva_folio_y_paciente(medico, perfil):
+    consulta = nota(medico, perfil)
+    muchos = [
+        {**MEDICAMENTO, "generico": f"Medicamento {i}", "presentacion": "x " * 40}
+        for i in range(30)
+    ]
+    receta = emitir(medico, consulta, muchos).json()
+
+    lector = PdfReader(io.BytesIO(medico.get(f"/api/recetas/{receta['id']}/pdf").content))
+
+    assert len(lector.pages) >= 2
+    for pagina in lector.pages:
+        assert "REC-000001" in plano(pagina.extract_text()) and "Paciente Ficticia" in plano(
+            pagina.extract_text()
+        )

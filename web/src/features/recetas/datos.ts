@@ -27,6 +27,9 @@ export class ErrorApi extends Error {
   }
 }
 
+/** Validación hecha en la pantalla: su mensaje ya está en español y se muestra tal cual. */
+export class ErrorLocal extends Error {}
+
 async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: object): Promise<T> {
   const respuesta = await fetch(ruta, {
     method: metodo,
