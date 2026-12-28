@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     boleto_vida_min: int = Field(default=5, gt=0, le=60)
     boleto_intentos: int = Field(default=5, gt=0)
 
+    # Avisos push (QRX-027): llave privada VAPID, 32 bytes en base64url. Sin ella no se envía nada y
+    # el aviso queda dentro de la app. El contacto que ven los proveedores es `origen_app`.
+    vapid_llave_privada: str | None = None
+
     # `/api/docs` solo en desarrollo: API_DOCS=true.
     api_docs: bool = False
 
