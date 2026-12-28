@@ -46,6 +46,7 @@ Además: `--surface-2` (`#dfe9f2`) para controles y bloques secundarios y `--lin
 | Agenda de la asistente (`#/agenda`) | calendar (cuadrícula semanal + panel «Por atender») | la cuadrícula de la semana y los bloques de cita por estado |
 | Nota de consulta, celular (`#/nota`) | flow (una columna) | el botón «Dictar nota» y los signos vitales que se llenan solos |
 | Ficha del paciente (`#/paciente`) | detail (historia + resumen) | la historia con su insignia de estado y el saldo por cobrar |
+| Entrada (sin sesión, en cualquier liga) | flow (una columna angosta, sin barra) | el formulario de entrada |
 | Landing | `landing-story` | la ficha numerada SOL-000123 como captura real del producto |
 Pantallas de `IDEA.md` sin bloquear → receta: solicitudes de la asistente → list · expediente y receta → detail · documentos del paciente (liga pública) → flow · cobros y corte de caja → list + detail · bitácora → list · usuarios e invitaciones → list + flow.
 
