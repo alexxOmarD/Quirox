@@ -1,0 +1,26 @@
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+1798411271	done	QRX-014	0	-	6000	alexis-1	claude-code
+1798411306	next	-	0	-	5000	alexis-1	claude-code
+1798411357	status	QRX-019	0	-	2000	alexis-1	claude-code
+1798411360	claim	QRX-019	0	-	4000	alexis-1	claude-code
+1798411363	inbox	-	0	-	2000	alexis-1	claude-code
+1798416537	red	QRX-019	0	-	6000	alexis-1	claude-code
+1798411655	status	QRX-001	0	-	2000	alexis-1	claude-code
+1798411662	extend	QRX-019	0	-	4000	alexis-1	claude-code
+1798411705	checkpoint	QRX-019	0	-	3000	alexis-1	claude-code
+1798411924	status	-	0	-	2000	-	claude-code
+1798411931	status	QRX-015	0	-	0	-	claude-code
+1798411932	status	QRX-018	0	-	1000	-	claude-code
+1798411932	status	-	0	-	0	-	claude-code
+1798411938	status	QRX-015	0	-	1000	alexis-1	claude-code
+1798411939	status	QRX-018	0	-	1000	alexis-1	claude-code
+1798411947	review	QRX-015	0	-	7000	alexis-3	claude-code
+1798411954	review	QRX-018	0	-	4000	alexis-3	claude-code
+1798411981	status	QRX-018	0	-	2000	alexis-3	claude-code
+1798412002	review	QRX-015	0	-	6000	alexis-3	claude-code
+1798412041	review	QRX-018	0	-	6000	alexis-3	claude-code
+1798412078	integrate	QRX-015	0	-	5000	alexis-1	claude-code
+1798412083	integrate	QRX-018	0	-	5000	alexis-1	claude-code
+1798412294	done	QRX-019	0	-	22000	alexis-1	claude-code
+1798412316	review	QRX-019	0	-	5000	alexis-3	claude-code
+1798412440	review	QRX-019	0	-	5000	alexis-3	claude-code
