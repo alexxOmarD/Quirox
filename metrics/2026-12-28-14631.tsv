@@ -11,6 +11,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798411271	done	QRX-014	0	-	6000	alexis-1	claude-code
 1798411306	next	-	0	-	5000	alexis-1	claude-code
 1798411357	status	QRX-019	0	-	2000	alexis-1	claude-code
@@ -119,3 +120,34 @@
 1798486328	checkpoint	QRX-017	0	-	3000	alexis-1	claude-code
 1798486331	handoff	QRX-017	0	-	4000	alexis-1	claude-code
 1798486339	bb	-	0	-	3000	alexis-1	claude-code
+1798486977	bb	-	0	-	3000	alexis-1	claude-code
+1798486372	done	QRX-020	0	-	6000	alexis-4	claude-code
+1798486378	checkpoint	QRX-020	0	-	4000	alexis-4	claude-code
+1798486382	handoff	QRX-020	0	-	4000	alexis-4	claude-code
+1798486386	next	-	0	-	2000	alexis-5	claude-code
+1798486409	hook-digest	-	0	-	1000	-	claude-code
+1798486416	next	-	0	-	4000	alexis-5	claude-code
+1798486426	status	QRX-021	0	-	1000	alexis-5	claude-code
+1798486428	claim	QRX-021	0	-	5000	alexis-5	claude-code
+1798486433	inbox	-	0	-	2000	alexis-5	claude-code
+1798486505	status	QRX-027	0	-	2000	-	claude-code
+1798486977	red	QRX-021	0	-	4000	alexis-5	claude-code
+1798486529	hook-digest	-	0	-	2000	-	claude-code
+1798486534	review	QRX-027	0	-	3000	alexis-3	claude-code
+1798486704	status	QRX-027	0	-	2000	alexis-3	claude-code
+1798486706	integrate	QRX-027	0	-	3000	alexis-3	claude-code
+1798486720	next	-	0	-	5000	alexis-6	claude-code
+1798486744	hook-digest	-	0	-	1000	-	claude-code
+1798486747	next	-	0	-	3000	alexis-6	claude-code
+1798486755	status	QRX-024	0	-	2000	alexis-6	claude-code
+1798486757	claim	QRX-024	0	-	5000	alexis-6	claude-code
+1798486762	inbox	-	0	-	2000	alexis-6	claude-code
+1798486977
+1798486768	status	QRX-038	1	-	1000	alexis-3	claude-code
+1798486769	review	QRX-038	0	-	6000	alexis-3	claude-code
+1798486824	status	QRX-038	0	-	2000	alexis-3	claude-code
+1798486826	inbox	-	0	-	2000	alexis-3	claude-code
+1798486839	status	QRX-038	0	-	2000	alexis-3	claude-code
+1798486977	red	QRX-024	0	-	3000	alexis-6	claude-code
+1798486953	checkpoint	QRX-021	0	-	4000	alexis-5	claude-code
+1798486959	msg	-	0	-	4000	alexis-5	claude-code
