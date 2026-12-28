@@ -537,7 +537,7 @@ Supuestos del plan:
 - **Priority:** P1
 - **Estimate:** 4 h
 - **Rubric / Spec:** IDEA.md §0 · §1
-- **Depends on:** QRX-008
+- **Depends on:** QRX-008, QRX-043
 - **Paths:** web/src/features/landing/
 - **Freeze-Allowed:** no
 - **Acceptance:**
@@ -843,3 +843,28 @@ Supuestos del plan:
   - Fuera de alcance: cambios en el servidor
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** reproducir en el navegador el pago con respuesta perdida seguido del cierre
+
+## QRX-043 · Pantalla para iniciar y cerrar sesión
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` · IDEA.md §2 (el servidor ya autentica desde QRX-009; la web nunca tuvo dónde entrar)
+- **Depends on:** QRX-009, QRX-030, QRX-032, QRX-039
+- **Paths:** web/src/features/login/, web/src/features/dos-pasos/, web/src/App.tsx, web/src/lib/sesion.ts, web/src/lib/ui/AppShell.tsx, web/src/lib/ui/NavBar.tsx, web/DESIGN.md
+- **Freeze-Allowed:** no
+- **Test-First:** no (las reglas viven en el servidor y ya tienen pruebas; `web/` no tiene corredor de pruebas y esto se comprueba en navegador real)
+- **Acceptance:**
+  - Sin sesión, la app muestra solo la pantalla de entrada; las ligas públicas (invitación, documentos del paciente y formulario web) siguen abriendo sin ella
+  - Se entra con correo y contraseña y, si la cuenta tiene segundo paso, con el código de la app o uno de respaldo; al terminar se abre la pantalla que se quería ver
+  - El médico que todavía no activa el segundo paso, cuando es obligatorio, llega directo a activarlo y no a una app llena de errores
+  - Los mensajes no revelan si un correo existe; con demasiados intentos dicen cuánto esperar; sin red lo dicen en español
+  - Si la sesión termina a media captura, se pide entrar encima de lo que se estaba escribiendo y no se pierde el texto; si entra otra persona, no ve nada de la anterior
+  - Se puede cerrar sesión desde el menú en celular y computadora, y las demás pestañas quedan fuera
+  - Funciona con el gestor de contraseñas del aparato; la contraseña y los códigos no quedan en la liga, en el almacenamiento del navegador ni en la consola
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - Recipe: flow · Hero: formulario de entrada
+  - Se comprueba en navegador real a 390 y 1280
+  - Fuera de alcance: recuperar la contraseña por correo (hoy la cambia el operador, runbook) y cambiarla desde la app
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** crear `web/src/lib/sesion.ts` con el estado de la sesión y reproducir en el navegador la app sin sesión
