@@ -1,5 +1,5 @@
 import { CashRegister } from '@phosphor-icons/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { conectarTiempoReal } from '../../lib/realtime'
 import { Button, Chip, PageHeader, PageLayout, SectionHeader, Stat, Surface } from '../../lib/ui'
 import { dia, dinero, ErrorApi, FORMAS } from '../cobros/datos'
@@ -24,6 +24,9 @@ export default function Caja() {
   const [atrasada, setAtrasada] = useState(false)
   const [aviso, setAviso] = useState('')
   const [opera, setOpera] = useState(false)
+  // Al pasar la medianoche «hoy» es otra caja: se dice, y se ofrece volver a la que se estaba usando.
+  const hoyVisto = useRef('')
+  const [anterior, setAnterior] = useState('')
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
@@ -34,6 +37,11 @@ export default function Caja() {
         setOpera(usuario.rol === 'asistente')
         setCarga({ pedida: fecha, corte })
         setHoy(corte.hoy)
+        if (!fecha && hoyVisto.current && hoyVisto.current !== corte.hoy) {
+          setAnterior(hoyVisto.current)
+          setAviso('')
+        }
+        hoyVisto.current = corte.hoy
         setAtrasada(false)
       })
       .catch((falla: unknown) => {
@@ -63,6 +71,13 @@ export default function Caja() {
   )
 
   const actual = carga?.pedida === fecha ? carga : null
+  const corte = actual && 'corte' in actual ? actual.corte : null
+  const porAbrir = opera && corte !== null && corte.fecha === corte.hoy && !corte.abierta_en && !corte.cerrado_en
+  function verDia(dia: string) {
+    setAviso('')
+    setAnterior('')
+    setFecha(dia === hoy ? '' : dia)
+  }
   const avisos = {
     alDudar: recargar,
     alTerminar: (texto: string) => {
@@ -81,7 +96,7 @@ export default function Caja() {
             <span className="font-semibold">Día</span>
             <input
               type="date" value={fecha || hoy} max={hoy || undefined}
-              onChange={(e) => { setAviso(''); setFecha(e.target.value === hoy ? '' : e.target.value) }}
+              onChange={(e) => verDia(e.target.value)}
               className="h-12 rounded-lg border border-text-2 bg-surface px-4 text-text focus-visible:outline-2 focus-visible:outline-accent"
             />
           </label>
@@ -104,9 +119,17 @@ export default function Caja() {
                   <Button size="sm" variant="secondary" onClick={recargar}>Reintentar</Button>
                 </div>
               )}
+              {anterior && (
+                <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
+                  <p className="font-semibold">
+                    <Chip tone="warn">Cambió el día</Chip> Esta es la caja del {diaLargo(actual.corte.fecha)}. Si registrabas algo en la del {diaLargo(anterior)}, revisa si quedó guardado.
+                  </p>
+                  <Button size="sm" variant="secondary" onClick={() => verDia(anterior)}>Ver el día anterior</Button>
+                </div>
+              )}
               {aviso && <p role="status" className="rounded-lg bg-surface p-4 font-semibold"><Chip tone="ok">Listo</Chip> {aviso}</p>}
-              {opera && actual.corte.fecha === actual.corte.hoy && !actual.corte.abierta_en && !actual.corte.cerrado_en && <Apertura fecha={actual.corte.fecha} {...avisos} />}
-              <Cierre key={actual.corte.fecha} corte={actual.corte} opera={opera} {...avisos} />
+              {porAbrir && <Apertura key={`fondo-${actual.corte.fecha}`} fecha={actual.corte.fecha} {...avisos} />}
+              <Cierre key={actual.corte.fecha} corte={actual.corte} opera={opera} porAbrir={porAbrir} {...avisos} />
             </div>
           }
           aside={<Movimientos corte={actual.corte} />}
