@@ -1,4 +1,4 @@
-import { Button, Surface } from '../../lib/ui'
+import { Button } from '../../lib/ui'
 
 // Página pública de Quirox. Solo usa lo que dice IDEA.md y el diseño bloqueado (web/DESIGN.md).
 // Sin red externa, sin cookies, sin analítica. Datos de ejemplo ficticios.
@@ -53,38 +53,41 @@ export default function Landing() {
             </Button>
           </div>
         </div>
-        <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-1">
-          <img
-            src="/design-lock/screens/agenda-1280.png"
-            alt="Agenda semanal con citas de pacientes ficticios y la columna Por atender con dos solicitudes"
-            width={1280}
-            height={800}
-            className="aspect-[16/10] w-full object-cover object-top"
-          />
-        </div>
+        <figure>
+          <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-1">
+            <img
+              src="/design-lock/screens/agenda-1280.png"
+              alt="Agenda semanal con citas de pacientes ficticios y la columna Por atender con dos solicitudes"
+              width={1280}
+              height={800}
+              className="aspect-[16/10] w-full object-cover object-top"
+            />
+          </div>
+          <figcaption className="mt-2 text-sm text-text-2">Datos ficticios de ejemplo.</figcaption>
+        </figure>
       </section>
 
       <section id="como-funciona" className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
         <h2 className="font-display text-2xl">Tres pantallas, un solo paciente</h2>
-        <ol className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <ol className="mt-8 grid grid-cols-1 gap-10 md:gap-14">
           {PASOS.map((paso) => (
-            <li key={paso.numero}>
-              <Surface size="sm" className="flex h-full flex-col gap-4">
-                <img src={paso.imagen} alt={paso.alt} width={1280} height={800} loading="lazy" className="aspect-[16/10] w-full rounded-sm object-cover object-top" />
+            <li key={paso.numero} className="grid grid-cols-1 gap-6 border-t border-line pt-6 md:grid-cols-[1fr_2fr] md:items-start md:gap-12">
+              <div>
                 <p className="font-display text-xl">
                   <span className="mr-2 text-accent">{paso.numero}</span>
                   {paso.titulo}
                 </p>
-                <p className="text-text-2">{paso.texto}</p>
-              </Surface>
+                <p className="mt-2 text-text-2">{paso.texto}</p>
+              </div>
+              <img src={paso.imagen} alt={paso.alt} width={1280} height={800} loading="lazy" className="aspect-[16/10] w-full rounded-lg border border-line object-cover object-top" />
             </li>
           ))}
         </ol>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
-        <Surface size="md" className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_2fr] md:items-center md:gap-12">
-          <p className="font-display text-hero text-accent">Hasta 75 %</p>
+        <div className="grid grid-cols-1 gap-6 border-t border-line pt-8 md:grid-cols-[1fr_2fr] md:items-center md:gap-12">
+          <p className="font-display text-hero">Hasta 75 %</p>
           <div>
             <p className="text-xl">del tiempo de un profesional puede ir en tareas administrativas.</p>
             <p className="mt-3 text-sm text-text-2">
@@ -92,7 +95,7 @@ export default function Landing() {
               <a href={FUENTE_TIEMPO} className="underline">Leer la fuente</a>
             </p>
           </div>
-        </Surface>
+        </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-8 md:py-16">
