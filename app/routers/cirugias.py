@@ -71,8 +71,13 @@ def registrar(datos: CirugiaCrear, db: BaseDatos, usuario: UsuarioActual) -> Cir
 
 @router.get("", dependencies=[Depends(requiere("caso", "leer"))])
 def listar(
-    db: BaseDatos, consultorio: ConsultorioActual, desde: AwareDatetime, hasta: AwareDatetime
+    db: BaseDatos,
+    consultorio: ConsultorioActual,
+    desde: AwareDatetime,
+    hasta: AwareDatetime,
+    medico_id: Id | None = None,
 ) -> list[CirugiaLeer]:
     if not timedelta(0) < hasta - desde <= RANGO_MAXIMO:
         raise HTTPException(422, "pide un rango de hasta dos meses")
-    return [_leer(c, nombre) for c, nombre in cirugias.listar(db, consultorio, desde, hasta)]
+    filas = cirugias.listar(db, consultorio, desde, hasta, medico_id)
+    return [_leer(c, nombre) for c, nombre in filas]
