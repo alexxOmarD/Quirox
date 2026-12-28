@@ -84,3 +84,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798486378 | QRX-020 | none | Why: merge humano
 - 1798486953 | QRX-021 | persistencia sobre libro existente (aplicar reparto = QRX-022); marcas de checklist informe/solicitud van en historial datos | Why: informe y solicitud no tienen tipo en documentos; no se inventan requisitos de AXA
 - 1798487359 | QRX-024 | componente sin montar: pendiente decisión humana (scope, Historia.tsx de QRX-026) | Why: Historia.tsx fuera de Paths
+- 1798487685 | QRX-021 | pantalla sin capturas: no hay entorno sembrado | Why: design-critic necesita capturas; done lo exige
