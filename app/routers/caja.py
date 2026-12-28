@@ -28,7 +28,7 @@ Monto = Annotated[StrictInt, Field(ge=0, le=MONTO_MAXIMO)]
 
 class Apertura(CajaAbrir):
     fondo_centavos: Monto
-    fecha: date | None = None
+    fecha: date
 
 
 class Contado(CorteForma):

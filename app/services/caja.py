@@ -97,14 +97,14 @@ def consultar(db: Session, quien: UsuarioSesion, fecha: date | None) -> Dia:
     return _leer(db, quien, fecha, actual)
 
 
-def abrir(db: Session, quien: UsuarioSesion, fondo: int, fecha: date | None) -> Dia:
+def abrir(db: Session, quien: UsuarioSesion, fondo: int, fecha: date) -> Dia:
     """K1. En exclusivo y con el día abierto: un fondo tardío cambiaría un corte ya cerrado.
 
     `fecha` es el día que la persona tenía en pantalla: el fondo no se corrige, así que no se
     guarda en el siguiente si ya pasó la medianoche.
     """
     actual = hoy(db)
-    if fecha is not None and fecha != actual:
+    if fecha != actual:
         raise Rechazo(422, "cambio_el_dia", "la caja solo se abre en el día de hoy")
     _tomar(db, candado_de_caja(quien.consultorio_id, actual))
     dia = _leer(db, quien, actual, actual)

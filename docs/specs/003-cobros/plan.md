@@ -68,14 +68,14 @@ Rutas fijadas por `IDEA.md` §4: `POST /api/pagos`, `GET /api/caja/corte?fecha=`
 | `POST /api/pagos` | 022 | Cabecera `Idempotency-Key` (UUID). paciente_id, pagador, forma, monto_centavos, referencia?, comprobante_documento_id?, aplicaciones?[{linea_id, monto_centavos}] | 201 pago · 200 repetición · 400 sin llave · 409 `pago_duplicado` {pago_id} · 409 `corte_cerrado` · 409 `llave_reutilizada` · 422 |
 | `POST /api/pagos/{id}/revertir` | 022 | `Idempotency-Key`, motivo | 201 pago de reverso · 409 |
 | `POST /api/pagos/{id}/aplicaciones` | 022 | aplicaciones[] (usa el saldo a favor de un pago **vigente** sobre líneas **vigentes**) | 201 · 422 `pago_no_vigente` · 422 `linea_no_vigente` · 422 |
-| `POST /api/caja/apertura` | 023 | fondo_centavos | 201 · 409 |
-| `GET /api/caja/corte?fecha=AAAA-MM-DD` | 023 | — | fondo_centavos, por forma {esperado_centavos, contado_centavos?, diferencia_centavos?}, movimientos[], cerrado_por?, cerrado_en? |
-| `POST /api/caja/corte` | 023 | fecha, contado{forma: centavos}, nota? | 201 · 409 · 422 |
+| `POST /api/caja/apertura` | 023 | fecha (el día que muestra la pantalla), fondo_centavos | 201 · 409 `caja_ya_abierta` · 409 `corte_cerrado` · 422 `cambio_el_dia` si no es hoy |
+| `GET /api/caja/corte?fecha=AAAA-MM-DD` | 023 | — | fondo_centavos, por forma {esperado_centavos, contado_centavos?, diferencia_centavos?}, movimientos[], version, cerrado_por?, cerrado_en? |
+| `POST /api/caja/corte` | 023 | fecha, contado[{forma, contado_centavos}], nota?, version? (la que devolvió el corte que se vio) | 201 · 409 `corte_cerrado` · 409 `corte_cambio` · 422 |
 | `POST /api/tramites` · `GET /api/tramites/{id}` | 021 | paciente_id, caso_id, aseguradora, modalidad | 201 / trámite con historial y reparto |
 | `POST /api/tramites/{id}/transiciones` | 021 | a, nota?, datos? (folio; autorizado_centavos, deducible_centavos, coaseguro{modo, valor, tope_centavos?}; cargo_id) | 200 · 403 · 409 · 422 |
 
 - **Montos en JSON:** enteros. Los esquemas usan enteros estrictos: `800.0`, `"80000"`, negativos y valores sobre el máximo dan 422. Los campos de dinero terminan en `_centavos`.
-- **Errores:** `{codigo, detalle}` sin datos del paciente. Códigos: `pago_duplicado`, `corte_cerrado`, `llave_reutilizada`, `aplicacion_excede_saldo`, `linea_no_vigente`, `pago_no_vigente`, `pagador_no_coincide`, `ya_revertido`, `transicion_invalida`, `condicion_no_cumplida`, `autorizado_fuera_de_rango`, `coaseguro_excede_base`.
+- **Errores:** `{codigo, detalle}` sin datos del paciente. Códigos: `pago_duplicado`, `corte_cerrado`, `llave_reutilizada`, `aplicacion_excede_saldo`, `linea_no_vigente`, `pago_no_vigente`, `pagador_no_coincide`, `ya_revertido`, `transicion_invalida`, `condicion_no_cumplida`, `autorizado_fuera_de_rango`, `coaseguro_excede_base`, `caja_ya_abierta`, `corte_cambio`, `cambio_el_dia`, `contado_incompleto`, `falta_nota`, `fecha_futura`.
 - **Evento `pago.registrado`** (catálogo de QRX-007, transporte de QRX-010): `{evento_id, pago_id, paciente_id, es_reverso}`. Sin montos, nombres ni referencias; el cliente vuelve a pedir el estado de cuenta. Un reverso publica el mismo evento con el id del pago de reverso.
 - **Permisos** (matriz de la spec 001, propuesta): asistente crea cargos, pagos, reversos, apertura, corte y transiciones; médico lee todo y crea cargos y pagos. Cada endpoint declara `requiere(recurso, accion)`.
 - **Bitácora** (QRX-011), con ids y sin montos del paciente en texto libre: `cargo_creado`, `linea_revertida`, `pago_registrado`, `pago_revertido`, `pago_duplicado_rechazado`, `reparto_aplicado`, `caja_abierta`, `corte_cerrado`, `tramite_transicion`.

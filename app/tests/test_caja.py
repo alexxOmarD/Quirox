@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from app.services import libro
+from app.services import caja, libro
 from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
     admin,
     app_real,
@@ -47,8 +47,11 @@ def hoy(cliente) -> date:
     return date.fromisoformat(corte(cliente)["hoy"])
 
 
-def abrir(cliente, fondo):
-    return cliente.post("/api/caja/apertura", json={"fondo_centavos": fondo})
+def abrir(cliente, fondo, fecha=None):
+    """Sin `fecha` manda el día que ve la pantalla, como la web."""
+    visto = fecha or cliente.get("/api/caja/corte").json().get("hoy", "2026-01-01")
+    cuerpo = {"fondo_centavos": fondo, "fecha": str(visto)}
+    return cliente.post("/api/caja/apertura", json=cuerpo)
 
 
 def cerrar(cliente, contado, fecha=None, **extra):
@@ -394,7 +397,7 @@ def test_una_apertura_no_entra_mientras_se_cierra(asistente, admin, datos):
     codigos = _a_la_vez(
         admin, datos, dia,
         lambda: cerrar(asistente, CERO, dia, nota="Prueba"),
-        lambda: abrir(asistente, 5000),
+        lambda: abrir(asistente, 5000, dia),
     )  # fmt: skip
     assert codigos in ([201, 409], [201, 201])
     fondo = 5000 if codigos[1] == 201 else 0
@@ -412,6 +415,99 @@ def test_el_fondo_no_cae_en_otro_dia_al_cruzar_la_medianoche(asistente, admin, d
     assert cuantas(admin, datos, "cajas_aperturas") == 0
     respuesta = asistente.post("/api/caja/apertura", json=cuerpo | {"fecha": str(dia)})
     assert respuesta.status_code == 201
+
+
+def _en_orden(admin, datos, dia, *acciones):
+    """Llegan al candado de caja una tras otra: PostgreSQL las atiende en ese orden."""
+    with ThreadPoolExecutor(len(acciones)) as hilos:
+        with admin.begin() as c:
+            c.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+                {"k": libro.candado_de_caja(datos["consultorio"], dia)},
+            )
+            vez = []
+            for accion in acciones:
+                vez.append(hilos.submit(accion))
+                esperar_candados(admin, len(vez))
+        return [v.result() for v in vez]
+
+
+def test_reverso_antes_del_cierre_queda_en_el_acta(asistente, admin, datos):
+    dia, pago = hoy(asistente), pago_ok(asistente, datos, 80000)
+    reverso, cierre = _en_orden(
+        admin, datos, dia,
+        lambda: revertir_pago(asistente, pago["id"]),
+        lambda: cerrar(asistente, CERO, dia),
+    )  # fmt: skip
+    assert (reverso.status_code, cierre.status_code) == (201, 201)
+    assert valores(cierre.json(), "esperado") == valores(cierre.json(), "diferencia") == CERO
+    assert [m["monto_centavos"] for m in cierre.json()["movimientos"]] == [80000, -80000]
+
+
+def test_reverso_despues_del_cierre_no_entra(asistente, admin, datos):
+    dia, pago = hoy(asistente), pago_ok(asistente, datos, 80000)
+    cierre, reverso = _en_orden(
+        admin, datos, dia,
+        lambda: cerrar(asistente, CERO | {"efectivo": 80000}, dia),
+        lambda: revertir_pago(asistente, pago["id"]),
+    )  # fmt: skip
+    assert cierre.status_code == 201
+    rechazo(reverso, 409, "corte_cerrado")
+    assert corte(asistente, dia) == cierre.json()
+
+
+def test_apertura_antes_del_cierre_queda_en_el_acta(asistente, admin, datos):
+    dia = hoy(asistente)
+    apertura, cierre = _en_orden(
+        admin, datos, dia,
+        lambda: abrir(asistente, 5000, dia),
+        lambda: cerrar(asistente, CERO | {"efectivo": 5000}, dia),
+    )  # fmt: skip
+    assert (apertura.status_code, cierre.status_code) == (201, 201)
+    assert valores(cierre.json(), "esperado")["efectivo"] == 5000
+    assert valores(cierre.json(), "diferencia") == CERO
+
+
+def test_apertura_despues_del_cierre_no_entra(asistente, admin, datos):
+    dia = hoy(asistente)
+    cierre, apertura = _en_orden(
+        admin, datos, dia,
+        lambda: cerrar(asistente, CERO, dia),
+        lambda: abrir(asistente, 5000, dia),
+    )  # fmt: skip
+    assert cierre.status_code == 201
+    rechazo(apertura, 409, "corte_cerrado")
+    assert corte(asistente, dia) == cierre.json()
+
+
+# --- Cambio de día ------------------------------------------------------------------------------
+
+
+def test_apertura_exige_el_dia_que_se_vio(asistente, admin, datos):
+    sin_dia = asistente.post("/api/caja/apertura", json={"fondo_centavos": 5000})
+    assert sin_dia.status_code == 422
+    nulo = asistente.post("/api/caja/apertura", json={"fondo_centavos": 5000, "fecha": None})
+    assert nulo.status_code == 422
+    assert cuantas(admin, datos, "cajas_aperturas") == 0
+
+
+@pytest.mark.parametrize("se_perdio_la_respuesta", [False, True])
+def test_fondo_visto_ayer_no_se_guarda_hoy(
+    asistente, admin, datos, monkeypatch, se_perdio_la_respuesta
+):
+    """El reloj del servidor pasa de un día al otro entre leer la caja y registrar el fondo."""
+    dia = hoy(asistente)
+    ayer = dia - timedelta(days=1)
+    monkeypatch.setattr(caja, "hoy", lambda db: ayer)
+    visto = corte(asistente)["fecha"]
+    assert visto == str(ayer)
+    if se_perdio_la_respuesta:
+        assert abrir(asistente, 5000, visto).status_code == 201
+    monkeypatch.setattr(caja, "hoy", lambda db: dia)
+    rechazo(abrir(asistente, 5000, visto), 422, "cambio_el_dia")
+    assert corte(asistente)["abierta_en"] is None
+    guardado = 5000 if se_perdio_la_respuesta else 0
+    assert corte(asistente, ayer)["fondo_centavos"] == guardado
 
 
 # --- Seguridad ----------------------------------------------------------------------------------
@@ -439,7 +535,7 @@ def test_el_medico_ve_la_caja_pero_no_la_opera(medico, app_real, admin, datos):
 
 def test_el_cliente_no_elige_quien_ni_cuando(asistente, admin, datos):
     quien = str(datos["medico"])
-    cuerpo = {"fondo_centavos": 1}
+    cuerpo = {"fondo_centavos": 1, "fecha": str(hoy(asistente))}
     for extra in ({"fecha": "2020-01-01"}, {"abierta_por": quien}):
         assert asistente.post("/api/caja/apertura", json=cuerpo | extra).status_code == 422
     for extra in ({"cerrado_por": quien}, {"esperado": []}, {"consultorio_id": quien}):

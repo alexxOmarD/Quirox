@@ -48,7 +48,7 @@ export function Apertura({ fecha, ...avisos }: { fecha: string } & Avisos) {
   }
   return (
     <Surface>
-      <SectionHeader title="Abrir la caja" size="sm" />
+      <SectionHeader title={`Abrir la caja del ${diaLargo(fecha)}`} size="sm" />
       <form onSubmit={guardar} className="grid gap-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 grow">
@@ -56,7 +56,7 @@ export function Apertura({ fecha, ...avisos }: { fecha: string } & Avisos) {
               <input className={entrada} value={fondo} onChange={(e) => setFondo(e.target.value)} inputMode="decimal" placeholder="0.00" maxLength={20} required />
             </Campo>
           </div>
-          <Button type="submit" variant="secondary" disabled={enviando}>{enviando ? 'Guardando…' : 'Abrir caja'}</Button>
+          <Button type="submit" disabled={enviando}>{enviando ? 'Guardando…' : 'Abrir caja'}</Button>
         </div>
         <Aviso texto={error} />
       </form>
@@ -89,10 +89,10 @@ function Confirmar({ aviso, enviando, alConfirmar, alVolver }: PropsConfirmar) {
   )
 }
 
-type PropsCierre = { corte: Corte; opera: boolean } & Avisos
+type PropsCierre = { corte: Corte; opera: boolean; porAbrir: boolean } & Avisos
 
 /** El corte del día: lo esperado contra lo contado. Cerrado, muestra el acta. */
-export function Cierre({ corte, opera, ...avisos }: PropsCierre) {
+export function Cierre({ corte, opera, porAbrir, ...avisos }: PropsCierre) {
   const [escrito, setEscrito] = useState<Partial<Record<Forma, string>>>({})
   const [nota, setNota] = useState('')
   // Se confirma un corte concreto: si entra un movimiento, hay que volver a confirmar.
@@ -166,7 +166,7 @@ export function Cierre({ corte, opera, ...avisos }: PropsCierre) {
         ) : (
           <Aviso texto={error} />
         )}
-        {captura && !confirmando && <div><Button type="submit" disabled={enviando}>Cerrar corte</Button></div>}
+        {captura && !confirmando && <div><Button type="submit" variant={porAbrir ? 'secondary' : 'primary'} disabled={enviando}>Cerrar corte</Button></div>}
         {confirmando && (
           <Confirmar
             aviso={`Vas a cerrar el ${diaLargo(corte.fecha)}${hayDiferencia ? ' con diferencias' : ''}. No se puede deshacer${corte.fecha === corte.hoy ? ' y hoy ya no se podrán registrar ni revertir pagos' : ''}.`}
