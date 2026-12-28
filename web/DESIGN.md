@@ -33,8 +33,9 @@ Disabled: `relleno --surface-2 con texto --text-2`; nunca el acento con opacidad
 Además: `--surface-2` (`#222d37`) para controles y bloques secundarios y `--line` (`#2c3a46`) para filetes. `--ok` coincide con el acento; el significado lo da el texto de la insignia, no solo el color.
 
 ## Shell (owned by the design lock task)
-- `AppShell` · `NavBar` (marca, `píldora segmentada` para las vistas, 6 entradas como máximo y el resto en un menú) · `PageHeader` · `PageLayout`
-- At 390 wide: `la navegación pasa a una barra inferior con icono y etiqueta (64 px de alto, respeta el área segura)`
+- `AppShell` · `NavBar` (marca, `píldora segmentada` para las vistas, 6 entradas como máximo y el resto en «Más») · `PageHeader` · `PageLayout`
+- Debajo de 1024 px: `la navegación pasa a una barra inferior con icono y etiqueta (64 px de alto, respeta el área segura)`, con 4 vistas y «Más»
+- Qué va en la barra se decide en `App.tsx` (`EN_LA_BARRA`): escritorio → Agenda, Solicitudes, Pendientes, Pacientes, Consulta, Cirugías · celular → Agenda, Pacientes, Consulta, Cirugías. Una función nueva cae sola en «Más». Las páginas del paciente (`DEL_PACIENTE`) no salen en el menú
 - `App.tsx` pone cada vista dentro de `AppShell`. Una función es `web/src/features/<nombre>/index.tsx` con `export default`, `title`, `icon` y `order`; ninguna arma su propio encabezado ni navegación.
 - Kit en `web/src/lib/ui/`: `Button`, `Surface`, `Chip`, `DataBadge` (estados de negocio → tono), `Stat`, `Legend`, `SectionHeader`, `PageHeader`, `PageLayout`, `NavBar`, `AppShell`. `sm` y `md` donde aplica.
 - Un estado nuevo (de cita, cobro, documento) se agrega en `DataBadge`, no en cada pantalla.

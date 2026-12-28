@@ -8,7 +8,7 @@ export function AppShell({ views, current, onSelect, children }: Props) {
   return (
     <div className="min-h-[100dvh] bg-bg text-text">
       <NavBar views={views} current={current} onSelect={onSelect} />
-      <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-6 md:px-8 md:pb-12 md:pt-8">{children}</main>
+      <main className="mx-auto max-w-[1280px] px-4 pb-24 pt-6 md:px-8 md:pt-8 lg:pb-12">{children}</main>
     </div>
   )
 }

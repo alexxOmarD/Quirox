@@ -1,6 +1,6 @@
 import { CalendarBlank, FileText, Square, UserCircle, type Icon } from '@phosphor-icons/react'
 import { useEffect, useState, type ComponentType } from 'react'
-import { AppShell, type Vista } from './lib/ui'
+import { AppShell, type Lugar, type Vista } from './lib/ui'
 import { Calendario, FichaPaciente, NotaConsulta } from './lib/ui/locked'
 
 // Cada función es web/src/features/<nombre>/index.tsx con `export default`, `order`, `title` e `icon`.
@@ -23,6 +23,19 @@ const features = Object.entries(
   .map(([path, module]) => ({ ...module, id: idDeCarpeta(path) }))
   .sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
 
+// Las de todos los días van a la vista; toda función que no esté aquí cae sola en «Más».
+// En el celular solo caben cuatro: las del médico, para registrar una urgencia con un toque.
+const EN_LA_BARRA: Record<string, Lugar> = {
+  calendario: 'siempre',
+  solicitudes: 'escritorio',
+  pendientes: 'escritorio',
+  pacientes: 'siempre',
+  consulta: 'siempre',
+  cirugias: 'siempre',
+}
+// Páginas del paciente: se abren con su liga y no salen en el menú del consultorio.
+const DEL_PACIENTE = ['formulario-publico', 'liga-paciente']
+
 // Mientras no haya funciones, la aplicación muestra las tres pantallas del design lock.
 const bloqueadas: (Vista & { Pantalla: ComponentType })[] = [
   { id: 'agenda', label: 'Agenda', icon: CalendarBlank, Pantalla: Calendario },
@@ -35,10 +48,13 @@ const vistas: (Vista & { Pantalla: ComponentType; publica?: (hash: string) => bo
       id: f.id,
       label: f.title ?? f.id,
       icon: f.icon ?? Square,
+      lugar: EN_LA_BARRA[f.id],
       Pantalla: f.default,
       publica: f.publica,
     }))
-  : bloqueadas.map((v) => ({ ...v, publica: undefined as undefined | ((hash: string) => boolean) }))
+  : bloqueadas.map((v) => ({ ...v, lugar: 'siempre' as const, publica: undefined as undefined | ((hash: string) => boolean) }))
+
+const menu = vistas.filter((v) => !DEL_PACIENTE.includes(v.id))
 
 // Solo el primer segmento nombra la vista: `#/invitacion/<token>` sigue siendo la vista `invitacion`.
 function vistaDeLaLiga(): string {
@@ -72,7 +88,7 @@ export default function App() {
 
   return (
     <AppShell
-      views={vistas}
+      views={menu}
       current={actual}
       onSelect={(id) => {
         window.location.hash = `#/${id}`
