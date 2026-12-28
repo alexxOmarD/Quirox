@@ -788,3 +788,29 @@ Supuestos del plan:
   - Fuera de alcance: modo oscuro opcional, cambios de composición y los colores del ícono de la PWA (QRX-027)
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** armar las dos paletas claras y sus capturas para que una persona elija
+
+## QRX-041 · Caja: fondo a medianoche, avisos exactos y botón principal
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** `docs/specs/003-cobros/` §K (K1, K5) · hallazgos menores de la revisión de QRX-023 (PR 42)
+- **Depends on:** QRX-022, QRX-023
+- **Paths:** web/src/features/caja/, web/src/features/cobros/datos.ts, app/routers/caja.py, app/services/caja.py, app/tests/test_caja.py, docs/specs/003-cobros/plan.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - El formulario de apertura muestra el día al que irá el fondo; si la pantalla pasa a otro día, el monto escrito se borra y no se envía solo con la fecha nueva
+  - `POST /api/caja/apertura` exige `fecha`: sin ella responde 422 y no guarda nada
+  - Si cambió el día, el aviso no afirma que el fondo no se guardó, porque pudo guardarse justo antes de perder la respuesta: pide revisar la caja del día anterior
+  - Mientras la caja de hoy no tiene fondo, el botón principal es «Abrir caja» y «Cerrar corte» queda como secundario; en días pasados o con la caja ya abierta, el principal es «Cerrar corte»
+  - Cobrar o revertir en un día cerrado avisa en Cobros que el movimiento no se registró y que hay que capturarlo de nuevo mañana
+  - Las pruebas de carrera deciden quién gana: un reverso y una apertura que llegan antes del cierre quedan en el acta; si llegan después, responden 409 y el acta no cambia
+  - La prueba de medianoche simula el cambio de día del servidor entre leer la caja y registrar el fondo
+  - `plan.md` incluye `fecha` en la apertura, `version` en el cierre y los errores `cambio_el_dia` y `corte_cambio`
+  - Son una sola tarea porque son correcciones cortas del mismo flujo de caja
+  - Recipe: detail · Hero: corte del día
+  - Se comprueba en navegador real a 390 y 1280, con el cambio de día simulado
+  - Fuera de alcance: gastos y retiros, límite de antigüedad para cerrar días pasados y hacer obligatoria `version` (la web siempre la manda)
+- **Tests:** apertura_exige_el_dia_que_se_vio, fondo_visto_ayer_no_se_guarda_hoy, reverso_antes_del_cierre_queda_en_el_acta, reverso_despues_del_cierre_no_entra, apertura_antes_del_cierre_queda_en_el_acta
+- **Verify:** `uv run pytest -q app/tests/test_caja.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir `apertura_exige_el_dia_que_se_vio` y verla fallar
