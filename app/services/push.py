@@ -25,11 +25,9 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from fastapi import HTTPException
 from pydantic import BaseModel
 from sqlalchemy import Engine, delete, event, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -79,6 +77,7 @@ CIRUGIA = Mensaje(
     cuerpo="Hay pendientes por preparar. Ábrelos en Quirox.",
     url="/#/pendientes",
 )
+AVISAN = ("cirugia.registrada", "pendiente.creado")
 PENDIENTE = Mensaje(
     titulo="Tienes un pendiente nuevo", cuerpo="Ábrelo en Quirox.", url="/#/pendientes"
 )
@@ -300,7 +299,7 @@ def avisar(
     for suscripcion in suscripciones:
         try:
             codigo = _enviar(suscripcion, destinos[suscripcion.usuario_id])
-        except (httpx.HTTPError, OSError, ValueError) as error:
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError) as error:
             # Una falla con un aparato no deja sin aviso a los demás.
             logger.warning("no se pudo enviar un aviso: %s", type(error).__name__)
             continue
@@ -321,10 +320,10 @@ _hilos = ThreadPoolExecutor(max_workers=2, thread_name_prefix="avisos")
 _en_curso: set[Future] = set()
 
 
-def _sin_tirar(*pedido) -> None:
-    try:
-        avisar(*pedido)
-    except (SQLAlchemyError, HTTPException) as error:
+def _al_terminar(futuro: Future) -> None:
+    _en_curso.discard(futuro)
+    if error := futuro.exception():
+        # Solo el tipo: el texto de un error de la base puede traer direcciones o llaves.
         logger.warning("no se pudieron preparar los avisos: %s", type(error).__name__)
 
 
@@ -336,7 +335,7 @@ def esperar_envios() -> None:
 @event.listens_for(SesionApp, "after_flush")
 def _anotar(db: Session, _) -> None:
     for fila in db.new:
-        if isinstance(fila, Evento):
+        if isinstance(fila, Evento) and fila.tipo in AVISAN:
             db.info.setdefault("avisos", []).append(fila.id)
         elif isinstance(fila, Bitacora) and fila.usuario_id:
             db.info["avisos_actor"] = fila.usuario_id
@@ -347,12 +346,16 @@ def _al_confirmar(db: Session) -> None:
     if db.in_nested_transaction():
         return  # un SAVEPOINT todavía puede revertirse
     eventos, actor = db.info.pop("avisos", None), db.info.pop("avisos_actor", None)
-    if not eventos or _privada() is None:
+    consultorio_id = db.info.get("consultorio_id")
+    if not eventos or consultorio_id is None or _privada() is None:
         return
-    pedido = (db.get_bind().engine, db.info["consultorio_id"], eventos, actor)
-    futuro = _hilos.submit(_sin_tirar, *pedido)
+    try:
+        futuro = _hilos.submit(avisar, db.get_bind().engine, consultorio_id, eventos, actor)
+    except RuntimeError:  # el servidor se está apagando; lo guardado ya quedó
+        logger.warning("no se enviaron avisos: el servidor se está apagando")
+        return
     _en_curso.add(futuro)
-    futuro.add_done_callback(_en_curso.discard)
+    futuro.add_done_callback(_al_terminar)
 
 
 @event.listens_for(SesionApp, "after_rollback")

@@ -7,6 +7,7 @@ import struct
 import threading
 import time
 import uuid
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
@@ -413,3 +414,64 @@ def test_llave_vapid_mal_escrita_apaga_los_avisos_sin_tirar_la_app(monkeypatch, 
     monkeypatch.setattr(settings, "vapid_llave_privada", mala)
     assert push.llave_publica() is None
     assert not mala or mala not in caplog.text
+
+
+def test_la_peticion_real_llega_completa_y_no_sigue_redirecciones():
+    """Sin Fake, contra un servidor local: una redirección llevaría la petición a otro destino."""
+    llegaron = []
+
+    class Local(BaseHTTPRequestHandler):
+        def do_POST(self):
+            cuerpo = self.rfile.read(int(self.headers["Content-Length"]))
+            llegaron.append((self.path, cuerpo, self.headers["TTL"], self.headers["Authorization"]))
+            self.send_response(302 if self.path == "/redirige" else 201)
+            self.send_header("Location", "/interno")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_POST
+
+        def log_message(self, *_):
+            pass
+
+    servidor = HTTPServer(("127.0.0.1", 0), Local)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{servidor.server_port}"
+        cabeceras = {"TTL": "60", "Authorization": "vapid t=a, k=b"}
+        assert push.transporte(base + "/aviso", b"\x00cifrado", cabeceras) == 201
+        assert push.transporte(base + "/redirige", b"x", cabeceras) == 302
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+    assert llegaron == [
+        ("/aviso", b"\x00cifrado", "60", "vapid t=a, k=b"),
+        ("/redirige", b"x", "60", "vapid t=a, k=b"),
+    ]
+
+
+def test_un_error_inesperado_no_deshace_lo_guardado_y_queda_en_el_log(
+    datos, proveedor, monkeypatch, medico, asistente, caplog
+):
+    def roto(*_):
+        raise KeyError("https://fcm.googleapis.com/secreta")
+
+    suscribir(asistente)
+    monkeypatch.setattr(push, "_destinos", roto)
+    assert registrar(medico, datos).status_code == 201
+    push.esperar_envios()
+    time.sleep(0.05)
+    assert "no se pudieron preparar los avisos: KeyError" in caplog.text
+    assert "secreta" not in caplog.text
+
+
+def test_si_el_servidor_se_apaga_lo_guardado_queda(
+    datos, proveedor, monkeypatch, medico, asistente
+):
+    class Apagado:
+        def submit(self, *_):
+            raise RuntimeError("cannot schedule new futures after shutdown")
+
+    monkeypatch.setattr(push, "_hilos", Apagado())
+    assert registrar(medico, datos).status_code == 201
+    assert len(asistente.get("/api/pendientes").json()) == 2
