@@ -1,7 +1,7 @@
 # worklog/WL-1798421796-alexis-1-QRX-017-hack.zJ7VWB.md · QRX-017
 
 ## Live summary
-- Done: pytest app/tests exit 0; build; design-lint · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}
+- Done: pytest app/tests exit 0 (52 test_recetas), build, design-lint, smoke exit 0; probado en navegador: misma llave al reintentar · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}
 - Decision: emitir sobre borrador o firmada de consulta propia; vista previa JSON (X-Frame-Options DENY); inserta con Core por los GRANT; folio REC-NNNNNN
 - Why: grants de recetas excluyen estado y cancelación al insertar
 - Failing: ninguna
@@ -18,3 +18,4 @@
 - 1798440920 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/39; evidence: pytest app/tests exit 0 (45 test_recetas); build; design-lint; fix de los 3 puntos de cris-rev, probado en navegador con respuesta perdida · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}; reviewer: - | Harness: unknown | Model: unknown
 - 1798441171 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/39; evidence: pytest app/tests exit 0; build; design-lint · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}; reviewer: - | Harness: unknown | Model: unknown
 - 1798441758 | REVIEW | cris-rev | review; reject; SHA 1fad318b26fa751da9922025dc0141ace4672eec; reviewer cris-rev; cause failure-path-not-handled (checks green) | Harness: claude-code | Model: claude-opus-5-6
+- 1798442125 | REVIEW | alexis-1 | done; PR https://github.com/alexxOmarD/Quirox/pull/39; evidence: pytest app/tests exit 0 (52 test_recetas), build, design-lint, smoke exit 0; probado en navegador: misma llave al reintentar · red at 2a924e3: E   AssertionError: {"detail":"Not Found"}; reviewer: - | Harness: unknown | Model: unknown
