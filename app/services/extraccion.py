@@ -76,3 +76,10 @@ def extraer_constancia_de_texto(texto: str) -> dict[str, Any]:
         "regimenes": regimenes,
         "cp": cp if cp and re.fullmatch(r"\d{5}", cp) else None,
     }
+
+
+class LectorFake:
+    """Stub: lector de texto de mentira. Sin lector real aún (decisión pendiente)."""
+
+    def leer(self, archivo: bytes) -> str | None:
+        return None
