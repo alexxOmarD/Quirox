@@ -71,3 +71,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798438778 | deadline abandoned/QRX-017.rejected/1798434167 | ABANDONED | QRX-017 abandoned: owner alexis-1 not seen for 92 min; Claim kept, nothing released.
 - 1798438778 | deadline decision/QRX-023-1798437777/1798438677 | REVERSIBLE_AND_LOG | Option: la pantalla de caja usa la receta detail (corte y movimientos al lado), y el cierre acepta una version opcional del corte visto; Why: PageLayout no tiene dashboard y DESIGN.md asigna list + detail al corte; cerrar es irreversible y no debe incluir movimientos que nadie vio; no money, accounts, publishing or scope expansion.
 - 1798441392 | QRX-020 | parser sin lector PDF: texto ya extraído; sin librería nueva | Why: SECURITY.md: dependencia requiere decisión
+- 1798441715 | QRX-020 | lector PDF pendiente (SinLector); permiso constancia = factura editar (matriz no tiene PerfilFiscal) | Why: pyproject sin lector PDF; permisos.md lista PerfilFiscal/Factura
