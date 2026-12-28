@@ -99,3 +99,115 @@ def test_informe_medico_se_prellena_del_expediente():
     assert "<b>Ficticia</b>" not in html
     # Lo que no sale de IDEA.md o la spec se marca como no verificado.
     assert "no verificado" in html
+
+
+# --- Rutas con base de datos: estado, historial, permisos y PDF (E1, E2, E3, E4, E5) -----------
+
+from datetime import UTC, datetime
+
+from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
+    admin,
+    app_real,
+    cliente_de,
+    crear_consultorio,
+    datos,
+    entrar,
+    insertar,
+    motor_app,
+)
+
+# ruff: noqa: F811
+
+
+def _sesion(app_real, correo):
+    puerta = cliente_de(app_real)
+    assert entrar(puerta, correo).status_code == 200
+    return puerta
+
+
+@pytest.fixture
+def asistente(app_real, datos):
+    return _sesion(app_real, datos["correo_asistente"])
+
+
+@pytest.fixture
+def medico(app_real, datos):
+    return _sesion(app_real, datos["correo_medico"])
+
+
+@pytest.fixture
+def caso(admin, datos):
+    with admin.begin() as c:
+        return insertar(
+            c, "casos", consultorio_id=datos["consultorio"], medico_id=datos["medico"],
+            paciente_id=datos["paciente"], procedimiento="Colecistectomía ficticia",
+            fecha=datetime(2027, 3, 4, 15, tzinfo=UTC), origen="programada",
+        )  # fmt: skip
+
+
+def _crear(puerta, datos, caso_id):
+    return puerta.post(
+        "/api/tramites",
+        json={
+            "paciente_id": str(datos["paciente"]),
+            "caso_id": str(caso_id),
+            "aseguradora": "AXA",
+            "modalidad": "pago_directo",
+        },
+    )
+
+
+def _transicionar(puerta, tramite_id, cuerpo):
+    return puerta.post(f"/api/tramites/{tramite_id}/transiciones", json=cuerpo)
+
+
+def test_tramite_nace_en_borrador_con_historial(asistente, datos, caso):
+    respuesta = _crear(asistente, datos, caso)
+    assert respuesta.status_code == 201, respuesta.text
+    cuerpo = respuesta.json()
+    assert cuerpo["estado"] == "borrador"
+    assert len(cuerpo["historial"]) == 1
+    assert cuerpo["historial"][0]["de"] is None
+    assert cuerpo["historial"][0]["a"] == "borrador"
+
+
+def test_medico_no_mueve_el_tramite(asistente, medico, datos, caso):
+    tramite = _crear(asistente, datos, caso).json()
+    assert _crear(medico, datos, caso).status_code == 403
+    assert _transicionar(medico, tramite["id"], {"a": "documentos_pendientes"}).status_code == 403
+
+
+def test_transicion_invalida_no_cambia_nada(asistente, datos, caso):
+    tramite = _crear(asistente, datos, caso).json()
+    respuesta = _transicionar(asistente, tramite["id"], {"a": "autorizado"})
+    assert respuesta.status_code == 409
+    leido = asistente.get(f"/api/tramites/{tramite['id']}").json()
+    assert leido["estado"] == "borrador"
+    assert len(leido["historial"]) == 1
+
+
+def test_transicion_sin_poliza_responde_422_con_lo_que_falta(asistente, datos, caso):
+    tramite = _crear(asistente, datos, caso).json()
+    respuesta = _transicionar(asistente, tramite["id"], {"a": "documentos_pendientes"})
+    assert respuesta.status_code == 422
+    assert respuesta.json()["faltan"] == ["poliza"]
+
+
+def test_checklist_del_endpoint_marca_lo_que_falta(asistente, datos, caso):
+    tramite = _crear(asistente, datos, caso).json()
+    respuesta = asistente.get(f"/api/tramites/{tramite['id']}/checklist")
+    assert respuesta.status_code == 200
+    assert respuesta.json()["faltan"] == [
+        "informe_medico", "solicitud_pago_directo", "estudios_con_interpretacion",
+    ]  # fmt: skip
+
+
+def test_informe_pdf_sale_con_cabeceras_de_descarga(asistente, datos, caso):
+    tramite = _crear(asistente, datos, caso).json()
+    respuesta = asistente.get(f"/api/tramites/{tramite['id']}/informe.pdf")
+    assert respuesta.status_code == 200
+    assert respuesta.headers["content-type"] == "application/pdf"
+    assert respuesta.headers["x-content-type-options"] == "nosniff"
+    assert respuesta.headers["cache-control"] == "no-store"
+    assert respuesta.headers["content-security-policy"] == "sandbox"
+    assert respuesta.content.startswith(b"%PDF")
