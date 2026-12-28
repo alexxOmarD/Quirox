@@ -814,3 +814,25 @@ Supuestos del plan:
 - **Tests:** apertura_exige_el_dia_que_se_vio, fondo_visto_ayer_no_se_guarda_hoy, reverso_antes_del_cierre_queda_en_el_acta, reverso_despues_del_cierre_no_entra, apertura_antes_del_cierre_queda_en_el_acta
 - **Verify:** `uv run pytest -q app/tests/test_caja.py && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** escribir `apertura_exige_el_dia_que_se_vio` y verla fallar
+
+## QRX-042 · Caja y Cobros: avisos tras perder la respuesta y un solo botón principal
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 1 h
+- **Rubric / Spec:** `docs/specs/003-cobros/` §K · hallazgos menores de la revisión de QRX-041 (PR 44)
+- **Depends on:** QRX-041
+- **Paths:** web/src/features/caja/, web/src/features/cobros/datos.ts, docs/specs/003-cobros/plan.md
+- **Freeze-Allowed:** no
+- **Test-First:** no (son avisos y botones, y `web/` no tiene corredor de pruebas; se comprueba en navegador real)
+- **Acceptance:**
+  - En Cobros, un día cerrado avisa que este intento no se registró y pide revisar la cuenta antes de capturarlo mañana: un intento anterior sin respuesta pudo guardarse
+  - Se comprueba el caso completo: el pago se guarda, se pierde la respuesta, se cancela, se cierra la caja y se captura otra vez; hay un solo pago y el aviso no pide repetirlo sin revisar
+  - Mientras se confirma el cierre no se ve «Abrir caja»; al volver a contar, reaparece con el monto que se había escrito
+  - El aviso «Cambió el día» dice que se borró lo escrito y desaparece al abrir la caja nueva o cerrar su corte
+  - `plan.md` incluye el 503 `ocupado` y el 422 `fecha_futura` de la caja
+  - Recipe: detail · Hero: corte del día
+  - Se comprueba en navegador real a 390 y 1280
+  - Fuera de alcance: cambios en el servidor
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** reproducir en el navegador el pago con respuesta perdida seguido del cierre
