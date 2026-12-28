@@ -5,7 +5,6 @@ import re
 import uuid
 from datetime import UTC, datetime
 
-import pytest
 from pypdf import PdfReader
 from sqlalchemy import text
 
@@ -19,7 +18,7 @@ from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
     insertar,
     motor_app,
 )
-from app.tests.test_ficha import fila, nota, receta  # noqa: F401
+from app.tests.test_ficha import fila, nota, receta
 from app.tests.test_libro import _entrar, medico  # noqa: F401
 
 # ruff: noqa: F811
@@ -68,7 +67,10 @@ def test_historial_incluye_notas_firmadas_y_adendas(admin, datos, medico):
         procedimiento="CirugiaUnica", fecha=dia(4), origen="programada", estado="realizado",
     )  # fmt: skip
     with admin.begin() as c:
-        c.execute(text("UPDATE pacientes SET alergias = ARRAY['AlergiaUnica'] WHERE id = :p"), {"p": datos["paciente"]})
+        c.execute(
+            text("UPDATE pacientes SET alergias = ARRAY['AlergiaUnica'] WHERE id = :p"),
+            {"p": datos["paciente"]},
+        )
 
     respuesta = historial(medico, datos)
 
@@ -133,7 +135,7 @@ def test_la_descarga_queda_en_bitacora_solo_con_ids(admin, datos, medico):
         ).all()
 
     assert len(filas) == 1, filas
-    accion, tipo, recurso, cuerpo = filas[0]
+    _accion, tipo, recurso, cuerpo = filas[0]
     assert (tipo, recurso) == ("paciente", datos["paciente"])
     assert "Paciente Ficticia" not in cuerpo and "ContenidoClinico" not in cuerpo
 

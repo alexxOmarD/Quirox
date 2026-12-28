@@ -1,0 +1,29 @@
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: letter; margin: 1.8cm 1.8cm 2.4cm 1.8cm; @frame pie { -pdf-frame-content: pie; left: 1.8cm; right: 1.8cm; bottom: 0.8cm; height: 1cm; } }
+  body { font-family: Helvetica; font-size: 10.5pt; color: #111111; }
+  h1 { font-size: 15pt; margin: 0; }
+  th { background-color: #eeeeee; text-align: left; font-size: 8pt; padding: 4px; border: 1px solid #888888; vertical-align: top; }
+  td, th { vertical-align: top; }
+  .chico { font-size: 9pt; color: #444444; }
+  .caja { border: 1px solid #888888; padding: 6px; }
+  td.celda { font-size: 9pt; padding: 4px; border: 1px solid #888888; }
+</style>
+</head>
+<body>
+<h1>Historial clínico</h1>
+<div class="chico">Folio ${folio} · Emitido ${emitido}</div>
+<br/>
+<table width="100%"><tr><td class="caja">
+  Paciente: <b>${paciente_nombre}</b><br/>
+  Fecha de nacimiento: ${nacimiento}<br/>
+  Alergias: ${alergias}<br/>
+  Antecedentes: ${antecedentes}
+</td></tr></table>
+<br/>
+${entradas}
+<div id="pie" class="chico">Historial clínico · Folio ${folio} · ${paciente_nombre} · Página <pdf:pagenumber/> de <pdf:pagecount/></div>
+</body>
+</html>
