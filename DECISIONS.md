@@ -80,3 +80,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798480519 | deadline lease/QRX-020/1798456307 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798480519 | deadline abandoned/QRX-020.lease/1798456307 | ABANDONED | QRX-020 abandoned: lease expired 403 min ago; Claim kept, nothing released.
 - 1798480639 | extend QRX-043 | cris-19 | +web/src/lib/realtime.ts#conectarTiempoReal | Why: al volver a entrar, la conexión en vivo debe reanudarse sin recargar
+- 1798485367 | deadline decision/QRX-020-1798484369/1798485269 | BLOCKED_OTHER_TASK | Option: Lector de PDF pendiente de decisión humana: sin lector, la extracción cae en captura manual (SinLector); sin dependencia nueva; Why: pyproject no tiene lector PDF; añadir una librería requiere aprobación (SECURITY.md); no money, accounts, publishing or scope expansion.
