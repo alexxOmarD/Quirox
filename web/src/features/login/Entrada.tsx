@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { entrar, ErrorEntrada } from '../../lib/sesion'
+import { entrar, ErrorEntrada, useHayEscrito } from '../../lib/sesion'
 import { Button, SectionHeader, Surface } from '../../lib/ui'
+import { TextoPerdido } from './TextoPerdido'
 
 const entrada =
   'h-12 w-full rounded-lg border border-text-2 bg-surface-2 px-4 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
@@ -30,6 +31,7 @@ export function Entrada({ vencida = false }: { vencida?: boolean }) {
         <span aria-hidden className="size-5 rounded-full bg-accent" />
         Quirox
       </p>
+      <TextoPerdido />
       <Surface>
         {boleto === null ? (
           <Contrasena
@@ -59,6 +61,7 @@ function Contrasena({ vencida, error, alFallar, alPedirCodigo }: PropsContrasena
   const [contrasena, setContrasena] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const primero = useRef<HTMLInputElement>(null)
+  const hayEscrito = useHayEscrito()
   useEffect(() => primero.current?.focus(), [])
 
   async function enviar(evento: FormEvent) {
@@ -82,6 +85,7 @@ function Contrasena({ vencida, error, alFallar, alPedirCodigo }: PropsContrasena
       <div>
         <SectionHeader title={vencida ? 'Tu sesión terminó' : 'Entra a tu consultorio'} />
         {vencida && <p className="text-text-2">Vuelve a entrar con tu cuenta para seguir donde estabas. Lo que escribías sigue ahí.</p>}
+        {vencida && hayEscrito && <p className="mt-2 font-semibold">Hay texto sin guardar. Si entra otra persona, se pierde.</p>}
       </div>
       <label className="grid gap-1">
         <span className="font-semibold">Correo</span>

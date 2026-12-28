@@ -1,5 +1,6 @@
 import { Microphone, Stop } from '@phosphor-icons/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { sesionVencida, useSesion } from '../../lib/sesion'
 import { Button, Chip, SectionHeader, Surface } from '../../lib/ui'
 import {
   FalloDictado, MAXIMO_SEGUNDOS, SECCIONES, SIGNOS, mensajeDe, reintentar, resolver, subirAudio,
@@ -52,6 +53,10 @@ export function Dictado({ consultaId, guardarAntes, alAplicar }: Props) {
   const flujo = useRef<MediaStream | null>(null)
   const reloj = useRef<number | null>(null)
   const cancelado = useRef(false)
+  const montado = useRef(true)
+  // Lo grabado hasta que venció la sesión: se usa solo si vuelve a entrar la misma persona.
+  const retenido = useRef<Blob | null>(null)
+  const vencida = useSesion().tipo === 'vencida'
 
   const soltar = () => {
     if (reloj.current !== null) window.clearInterval(reloj.current)
@@ -60,14 +65,15 @@ export function Dictado({ consultaId, guardarAntes, alAplicar }: Props) {
     flujo.current = null
   }
   // Al salir de la pantalla se corta el micrófono, aunque se esté grabando.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
       cancelado.current = true
       if (grabadora.current?.state === 'recording') grabadora.current.stop()
       soltar()
-    },
-    [],
-  )
+    }
+  }, [])
 
   function mostrar(dictado: Propuesto) {
     setElecciones({})
@@ -88,11 +94,25 @@ export function Dictado({ consultaId, guardarAntes, alAplicar }: Props) {
     try {
       // Antes de dictar se guarda lo escrito: la propuesta no pisa nada.
       await guardarAntes()
+      if (!montado.current) return
       mostrar(await subirAudio(consultaId, audio))
     } catch (falla) {
-      fallar(falla)
+      if (sesionVencida()) retenido.current = audio
+      else fallar(falla)
     }
   }
+
+  // Nadie está dentro: el micrófono no se queda abierto debajo de la pantalla de entrada.
+  const alCambiarSesion = useEffectEvent(() => {
+    if (vencida) {
+      if (grabadora.current?.state === 'recording') grabadora.current.stop()
+      return
+    }
+    const audio = retenido.current
+    retenido.current = null
+    if (audio) void enviar(audio)
+  })
+  useEffect(() => alCambiarSesion(), [vencida])
 
   async function empezar() {
     setError(null)
@@ -107,6 +127,8 @@ export function Dictado({ consultaId, guardarAntes, alAplicar }: Props) {
       })
       return
     }
+    // El permiso pudo tardar: si ya salió o venció la sesión, no se graba.
+    if (!montado.current || sesionVencida()) return micro.getTracks().forEach((t) => t.stop())
     flujo.current = micro
     cancelado.current = false
     const tipo = TIPOS.find((t) => MediaRecorder.isTypeSupported(t))
@@ -117,7 +139,11 @@ export function Dictado({ consultaId, guardarAntes, alAplicar }: Props) {
     }
     nueva.onstop = () => {
       soltar()
-      if (!cancelado.current) void enviar(new Blob(trozos, { type: nueva.mimeType }))
+      if (cancelado.current) return
+      const audio = new Blob(trozos, { type: nueva.mimeType })
+      setEstado({ paso: 'enviando' })
+      if (sesionVencida()) retenido.current = audio
+      else void enviar(audio)
     }
     grabadora.current = nueva
     nueva.start()
