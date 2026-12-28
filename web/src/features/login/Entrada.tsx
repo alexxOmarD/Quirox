@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { entrar, ErrorEntrada, useHayEscrito } from '../../lib/sesion'
+import { entrar, ErrorEntrada, salir, useHayEscrito } from '../../lib/sesion'
 import { Button, SectionHeader, Surface } from '../../lib/ui'
 import { TextoPerdido } from './TextoPerdido'
 
@@ -25,6 +25,12 @@ function mensajeDe(falla: unknown, paso: 'contrasena' | 'codigo'): string {
 export function Entrada({ vencida = false }: { vencida?: boolean }) {
   const [boleto, setBoleto] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const hayEscrito = useHayEscrito()
+
+  async function irse() {
+    if ((await salir(true)) !== 'listo') setError('No se pudo cerrar la sesión. Revisa tu conexión.')
+  }
+
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 px-4 py-8">
       <p className="flex items-center gap-3 font-display text-3xl">
@@ -42,6 +48,11 @@ export function Entrada({ vencida = false }: { vencida?: boolean }) {
           <Codigo boleto={boleto} error={error} alFallar={setError} alVolver={(motivo) => { setBoleto(null); setError(motivo) }} />
         )}
       </Surface>
+      {vencida && (
+        <Button variant="ghost" className="justify-self-start" onClick={() => void irse()}>
+          {hayEscrito ? 'Cerrar sesión sin guardar' : 'Cerrar sesión'}
+        </Button>
+      )}
       {boleto === null && (
         <p className="text-text-2">¿Olvidaste tu contraseña? Pídele a quien administra Quirox en tu consultorio que la cambie.</p>
       )}

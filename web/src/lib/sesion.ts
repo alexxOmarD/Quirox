@@ -133,8 +133,8 @@ export async function entrar(credenciales: Credenciales): Promise<string | null>
   const { boleto } = (await respuesta.json()) as { boleto: string | null }
   if (boleto) return boleto
   await comprobar()
+  canal?.postMessage('entro') // aunque lo anterior fallara: la cookie ya cambió para todas las pestañas
   if (!('usuario' in actual) || actual.tipo === 'vencida') throw new ErrorEntrada(0)
-  canal?.postMessage('entro')
   return null
 }
 
@@ -176,14 +176,14 @@ entrePestanas?.addEventListener('message', ({ data }: MessageEvent<Aviso>) => {
   void guardarAqui().then((listo) => contestar(listo ? 'listo' : 'falta'))
 })
 
-/** `sin-red` y `sin-guardar`: la sesión sigue abierta. `vencida`: terminó antes de poder salir. */
+/** `sin-red` y `sin-guardar`: la sesión sigue abierta. `vencida`: terminó con texto sin guardar, y
+ * la pantalla de entrada deja elegir. */
 export type Salida = 'listo' | 'sin-red' | 'sin-guardar' | 'vencida'
 
 export async function salir(aunqueSePierda = false): Promise<Salida> {
   if (!aunqueSePierda) {
     const [, otras] = await Promise.all([guardarAqui(), guardarEnOtras()])
-    if (sesionVencida()) return 'vencida'
-    if (!otras || hayEscrito()) return 'sin-guardar'
+    if (!otras || hayEscrito()) return sesionVencida() ? 'vencida' : 'sin-guardar'
   }
   try {
     const respuesta = await pedir('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
@@ -208,7 +208,7 @@ if (canal) {
     } else if (actual.tipo !== 'activar') {
       // Activando pueden estar a la vista los códigos de respaldo sin guardar. Fuera de eso, si no se
       // logra saber quién entró, se tapa: la cookie ya puede ser de otra persona.
-      void revisar().then((seSupo) => {
+      void revisar(true).then((seSupo) => {
         if (!seSupo && actual.tipo === 'dentro') poner({ tipo: 'vencida', usuario: actual.usuario })
       })
     }
@@ -216,7 +216,14 @@ if (canal) {
 }
 
 let revisando: Promise<boolean> | null = null
-const revisar = () => (revisando ??= comprobar().finally(() => (revisando = null)))
+/** `otraVez`: no sirve la pregunta que ya iba en camino, porque pudo salir antes del cambio. */
+function revisar(otraVez = false): Promise<boolean> {
+  if (revisando && !otraVez) return revisando
+  const esta = comprobar().finally(() => {
+    if (revisando === esta) revisando = null
+  })
+  return (revisando = esta)
+}
 
 // En otra pestaña pudieron volver a entrar mientras esta no tenía señal.
 const alRegresar = () => {
@@ -253,8 +260,8 @@ window.fetch = async (entrada, opciones) => {
   const quien = idDe(actual)
   const escritura = typeof entrada === 'string' && (opciones?.method ?? 'GET') !== 'GET' && !PUBLICA.test(entrada)
   if (escritura && quien !== null) {
-    if (revisando) await revisando
-    if (sesionVencida() || idDe(actual) !== quien) return new Response(null, { status: 401 })
+    while (revisando) await revisando
+    if (sesionVencida() || idDe(actual) !== quien) return Response.json({ detail: 'inicia sesión' }, { status: 401 })
   }
   const respuesta = await pedir(entrada, opciones)
   if (respuesta.status !== 401 || !('usuario' in actual)) return respuesta

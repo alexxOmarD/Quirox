@@ -2,7 +2,7 @@ import { CalendarBlank, FileText, SignOut, Square, UserCircle, type Icon } from 
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { ConSesion } from './features/login/ConSesion'
 import { TextoPerdido } from './features/login/TextoPerdido'
-import { salir, type Salida } from './lib/sesion'
+import { salir, useSesion, type Salida } from './lib/sesion'
 import { AppShell, Button, type Lugar, type Vista } from './lib/ui'
 import { Calendario, FichaPaciente, NotaConsulta } from './lib/ui/locked'
 
@@ -70,7 +70,11 @@ function vistaDeLaLiga(): string {
 export default function App() {
   const [actual, setActual] = useState(vistaDeLaLiga)
   const [hash, setHash] = useState(() => window.location.hash)
-  const [salida, setSalida] = useState<Salida | 'cerrando' | null>(null)
+  const sesion = useSesion()
+  const quien = 'usuario' in sesion ? sesion.usuario.id : null
+  // Con su dueño: quien entre después no debe ver el aviso de la persona anterior.
+  const [cierre, setCierre] = useState<{ de: string | null; salida: Salida | 'cerrando' } | null>(null)
+  const salida = cierre && cierre.de === quien ? cierre.salida : null
   const avisoSalida = useRef<HTMLDivElement>(null)
   // El menú se toca desde cualquier parte de la pantalla: el aviso se lleva a la vista.
   useEffect(() => avisoSalida.current?.scrollIntoView({ block: 'center' }), [salida])
@@ -88,8 +92,8 @@ export default function App() {
 
   async function cerrar(aunqueSePierda = false) {
     if (salida === 'cerrando') return
-    setSalida('cerrando')
-    setSalida(await salir(aunqueSePierda))
+    setCierre({ de: quien, salida: 'cerrando' })
+    setCierre({ de: quien, salida: await salir(aunqueSePierda) })
   }
 
   // Quien acepta una invitación no tiene cuenta: ve su pantalla sola, sin la barra de la app.
@@ -108,7 +112,7 @@ export default function App() {
         current={actual}
         onSelect={(id) => {
           if (id === SALIR.id) return void cerrar()
-          if (salida !== 'cerrando') setSalida(null)
+          if (salida !== 'cerrando') setCierre(null)
           window.location.hash = `#/${id}`
         }}
       >
@@ -123,7 +127,7 @@ export default function App() {
               <p className="text-text-2">Puede estar aquí o en otra pestaña. Si sales ahora, se pierde.</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Button size="sm" onClick={() => setSalida(null)}>Seguir aquí</Button>
+              <Button size="sm" onClick={() => setCierre(null)}>Seguir aquí</Button>
               <Button size="sm" variant="secondary" onClick={() => void cerrar(true)}>Cerrar sesión sin guardar</Button>
             </div>
           </div>
