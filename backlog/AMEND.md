@@ -124,3 +124,19 @@ Append-only; the last section of an ID replaces its section in the backlog. Why:
 - **Verify:** `uv run pytest -q app/tests/test_ficha.py && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** escribir la consulta que une los registros del paciente por fecha
 
+
+## QRX-026 · Ficha única del paciente en línea de tiempo
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 6 h
+- **Rubric / Spec:** IDEA.md §1 (una sola ficha)
+- **Depends on:** QRX-001, QRX-012, QRX-015
+- **Uses contract:** QRX-014, QRX-017, QRX-018, QRX-019, QRX-021, QRX-022
+- **Paths:** app/routers/ficha.py, app/services/ficha.py, app/tests/test_ficha.py, web/src/features/ficha/, app/services/citas.py#crear, app/routers/citas.py#crear
+- **Freeze-Allowed:** no
+- **Acceptance:** Una pantalla con cita, consulta, receta, cirugía, seguro, documentos, factura y pago del paciente, en orden y con quién lo capturó, Se actualiza en vivo con los eventos de tiempo real, Recipe: detail · Hero: línea de tiempo del paciente
+- **Tests:** ficha_reune_eventos_de_todos_los_modulos, ficha_muestra_quien_capturo_cada_dato
+- **Verify:** `uv run pytest -q app/tests/test_ficha.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir la consulta que une los registros del paciente por fecha
+
