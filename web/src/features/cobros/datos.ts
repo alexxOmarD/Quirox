@@ -150,7 +150,7 @@ export const revertirLinea = (id: string, motivo: string) => enviar(`/lineas/${i
 
 const MENSAJES: Record<string, string> = {
   pago_duplicado: 'Ese pago ya está registrado con la misma referencia. No se cobró otra vez.',
-  corte_cerrado: 'No se registró: la caja de hoy ya se cerró. Captúralo de nuevo mañana.',
+  corte_cerrado: 'Este intento no se registró: la caja de hoy ya se cerró. Revisa la cuenta y, si no aparece, regístralo mañana.',
   llave_reutilizada: 'El primer intento sí se había registrado. Cancela y revisa la cuenta antes de registrar otro.',
   falta_referencia: 'Escribe la referencia del pago.',
   linea_con_pagos: 'Ese concepto ya tiene pagos. Revierte primero el pago.',
