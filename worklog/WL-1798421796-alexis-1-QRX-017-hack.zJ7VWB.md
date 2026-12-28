@@ -12,3 +12,4 @@
 - 1798421796 | CLAIMED | alexis-1 | claim; next: escribir app/services/pdf.py con una plantilla base; lessons shown #5 | Harness: unknown | Model: unknown
 - 1798422217 | CLAIMED | alexis-1 | checkpoint; next: web: features/recetas sin index.tsx, montar en consulta | Harness: unknown | Model: unknown
 - 1798422264 | CLAIMED | alexis-1 | Paths extended: +web/src/features/consulta/Editor.tsx · why: el botón de receta vive en la nota (QRX-015, ya integrada) | Harness: unknown | Model: unknown
+- 1798422268 | CLAIMED | alexis-1 | Paths extended: +web/src/features/consulta/Lectura.tsx · why: la receta también se emite desde la nota firmada | Harness: unknown | Model: unknown
