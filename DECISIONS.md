@@ -83,3 +83,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798485367 | deadline decision/QRX-020-1798484369/1798485269 | BLOCKED_OTHER_TASK | Option: Lector de PDF pendiente de decisión humana: sin lector, la extracción cae en captura manual (SinLector); sin dependencia nueva; Why: pyproject no tiene lector PDF; añadir una librería requiere aprobación (SECURITY.md); no money, accounts, publishing or scope expansion.
 - 1798486378 | QRX-020 | none | Why: merge humano
 - 1798486953 | QRX-021 | persistencia sobre libro existente (aplicar reparto = QRX-022); marcas de checklist informe/solicitud van en historial datos | Why: informe y solicitud no tienen tipo en documentos; no se inventan requisitos de AXA
+- 1798487359 | QRX-024 | componente sin montar: pendiente decisión humana (scope, Historia.tsx de QRX-026) | Why: Historia.tsx fuera de Paths
