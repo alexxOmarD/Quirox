@@ -293,6 +293,34 @@ def test_el_servicio_de_pdf_no_lee_archivos_ni_urls():
     assert contenido.startswith(b"%PDF-")
 
 
+def test_el_servicio_de_pdf_no_incrusta_archivos_locales():
+    """Con la política por omisión, un archivo bajo el directorio de trabajo sí se incrustaría."""
+    import base64
+
+    from xhtml2pdf import pisa
+
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=="
+    )
+    ruta = Path("sonda-pdf.png")
+    ruta.write_bytes(png)
+    try:
+        html = '<html><body><img src="sonda-pdf.png" width="10"><p>x</p></body></html>'
+        sin_politica = io.BytesIO()
+        pisa.CreatePDF(html, dest=sin_politica)
+        imagenes = lambda b: len(re.findall(rb"/Subtype\s*/Image", b))
+        assert imagenes(sin_politica.getvalue()) > 0  # la sonda sirve: sin la política sí carga
+        assert imagenes(pdf.html_a_pdf(html)) == 0
+    finally:
+        ruta.unlink(missing_ok=True)
+
+
+def test_la_politica_de_recursos_niega_disco_y_red():
+    assert pdf._POLITICA.allow_remote is False
+    assert pdf._POLITICA.base_dir is None
+    assert pdf._sin_recursos("file:///etc/hosts", "") == "data:,"
+
+
 def test_escapa_todo_valor_que_recibe():
     assert (
         pdf.escapar("<script>\"x\" & 'y'</script>")
@@ -663,3 +691,17 @@ def test_logs_no_contienen_datos_de_salud(medico, perfil, caplog):
     registro = caplog.text.lower()
     for dato in ("ketorolaco", "paciente ficticia", "1234567", "etc/hosts"):
         assert dato not in registro
+
+
+def test_fallo_del_pdf_responde_503_sin_texto(medico, perfil, monkeypatch):
+    receta = emitir(medico, nota(medico, perfil)).json()
+
+    def roto(_):
+        raise pdf.PdfFallido
+
+    monkeypatch.setattr(pdf, "html_a_pdf", roto)
+
+    respuesta = medico.get(f"/api/recetas/{receta['id']}/pdf")
+
+    assert respuesta.status_code == 503
+    assert "Ketorolaco" not in respuesta.text

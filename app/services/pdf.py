@@ -15,6 +15,7 @@ from pathlib import Path
 from string import Template
 
 from xhtml2pdf import pisa
+from xhtml2pdf.config.resources import ResourceAccessPolicy
 
 PLANTILLAS = Path(__file__).resolve().parent.parent / "templates" / "pdf"
 _NOMBRE = re.compile(r"[a-z][a-z0-9_]{0,40}")
@@ -47,15 +48,23 @@ def render(plantilla: str, **valores: object) -> str:
     return Template(texto).substitute(seguros)
 
 
-def _sin_recursos(uri: str, rel: str) -> None:
-    """Un PDF de datos de salud no va a buscar archivos ni direcciones: nada se carga."""
-    return
+# Un PDF de datos de salud no va a buscar archivos ni direcciones: ni red, ni disco (`base_dir=None`
+# niega toda lectura local). El `link_callback` solo no basta: devolver `None` deja el URI como está.
+_POLITICA = ResourceAccessPolicy(allow_remote=False, base_dir=None, max_resource_bytes=0)
+
+
+def _sin_recursos(uri: str, rel: str) -> str:
+    return "data:,"
 
 
 def html_a_pdf(documento: str) -> bytes:
     salida = io.BytesIO()
     resultado = pisa.CreatePDF(
-        documento, dest=salida, encoding="utf-8", link_callback=_sin_recursos
+        documento,
+        dest=salida,
+        encoding="utf-8",
+        link_callback=_sin_recursos,
+        resource_policy=_POLITICA,
     )
     if resultado.err:
         raise PdfFallido

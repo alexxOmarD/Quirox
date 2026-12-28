@@ -1,19 +1,21 @@
 import { DownloadSimple, Pill, Plus, Trash } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Chip, SectionHeader, Surface } from '../../lib/ui'
 import {
   CAMPOS, cancelar, completo, deLaConsulta, dia, emitir, frecuentes, guardarFrecuente, mensajeDe,
-  urlDelPdf, vacio, vistaPrevia, type Frecuente, type Medicamento, type Resumen, type Vista,
+  ErrorApi, urlDelPdf, vacio, vistaPrevia, type Frecuente, type Medicamento, type Resumen, type Vista,
 } from './datos'
 
-type Props = { consultaId: string }
+type Props = { consultaId: string; alAbrir?: (abierta: boolean) => void }
 type Paso = 'cerrada' | 'editando' | 'previa'
 
 const base =
   'w-full border border-text-2 bg-surface-2 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
 
 /** Receta de la nota: medicamentos (o una receta frecuente), vista previa y PDF para firma autógrafa. */
-export function Recetas({ consultaId }: Props) {
+export function Recetas({ consultaId, alAbrir }: Props) {
+  const raiz = useRef<HTMLDivElement>(null)
+  const [intento, setIntento] = useState(false)
   const [paso, setPaso] = useState<Paso>('cerrada')
   const [medicamentos, setMedicamentos] = useState<Medicamento[]>([vacio()])
   const [previa, setPrevia] = useState<Vista | null>(null)
@@ -37,6 +39,11 @@ export function Recetas({ consultaId }: Props) {
     return () => control.abort()
   }, [consultaId])
 
+  useEffect(() => {
+    alAbrir?.(paso !== 'cerrada')
+    if (paso !== 'cerrada') raiz.current?.scrollIntoView({ block: 'start' })
+  }, [paso, alAbrir])
+
   const todoCompleto = medicamentos.length > 0 && medicamentos.every(completo)
   const cambiar = (i: number, campo: keyof Medicamento, valor: string) =>
     setMedicamentos((ms) => ms.map((m, j) => (j === i ? { ...m, [campo]: valor } : m)))
@@ -48,14 +55,27 @@ export function Recetas({ consultaId }: Props) {
     try {
       await accion()
     } catch (falla) {
-      setError(mensajeDe(falla))
+      setError(falla instanceof Error && !(falla instanceof ErrorApi) ? falla.message : mensajeDe(falla))
     } finally {
       setOcupado(false)
     }
   }
 
+  function primerFaltante(): string | null {
+    for (const [i, m] of medicamentos.entries()) {
+      const falta = CAMPOS.find(({ campo }) => m[campo].trim() === '')
+      if (falta) return `Falta: ${falta.etiqueta} en el medicamento ${i + 1}.`
+    }
+    return null
+  }
+
   const verPrevia = () =>
     correr(async () => {
+      const falta = primerFaltante()
+      if (falta) {
+        setIntento(true)
+        throw new Error(falta)
+      }
       setPrevia(await vistaPrevia(consultaId, medicamentos))
       setPaso('previa')
     })
@@ -156,9 +176,9 @@ export function Recetas({ consultaId }: Props) {
 
   if (paso === 'previa' && previa) {
     return (
-      <Surface size="sm" role="group" aria-label="Vista previa de la receta">
+      <div ref={raiz}><Surface size="sm" role="group" aria-label="Vista previa de la receta">
         <SectionHeader title="Vista previa de la receta" size="sm" action={<Chip tone="warn">Aún no emitida</Chip>} />
-        <div className="grid gap-4 border border-line p-4">
+        <div className="grid gap-4 border-t border-line pt-4">
           <div>
             <p className="font-display text-2xl">{previa.emisor.nombre}</p>
             <p>Cédula profesional: {previa.emisor.cedula}</p>
@@ -182,12 +202,12 @@ export function Recetas({ consultaId }: Props) {
           <Button disabled={ocupado} onClick={() => void emitirYa()}>{ocupado ? 'Emitiendo…' : 'Emitir receta'}</Button>
           <Button variant="ghost" disabled={ocupado} onClick={() => setPaso('editando')}>Seguir editando</Button>
         </div>
-      </Surface>
+      </Surface></div>
     )
   }
 
   return (
-    <Surface size="sm" role="group" aria-label="Receta">
+    <div ref={raiz}><Surface size="sm" role="group" aria-label="Receta">
       <SectionHeader title="Receta" size="sm" />
       <p className="mb-4 text-text-2">
         Esta receta no cubre medicamentos controlados de las fracciones I y II: esos requieren recetario especial y no se emiten aquí.
@@ -210,10 +230,11 @@ export function Recetas({ consultaId }: Props) {
                 <label key={campo} className="grid min-w-0 gap-1">
                   <span className="text-xs text-text-2">{etiqueta}</span>
                   <input
-                    className={`${base} h-12 rounded-lg px-4`}
+                    className={`${base} h-12 rounded-lg px-4 aria-invalid:border-2 aria-invalid:border-bad`}
                     maxLength={200}
                     autoComplete="off"
                     value={m[campo]}
+                    aria-invalid={intento && m[campo].trim() === '' ? true : undefined}
                     onChange={(e) => cambiar(i, campo, e.target.value)}
                   />
                 </label>
@@ -244,12 +265,12 @@ export function Recetas({ consultaId }: Props) {
       {aviso && <p role="status" className="mt-4 font-semibold">{aviso}</p>}
       {error && <p role="alert" className="mt-4 text-bad">{error}</p>}
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button disabled={ocupado || !todoCompleto} onClick={() => void verPrevia()}>
+        <Button disabled={ocupado} onClick={() => void verPrevia()}>
           {ocupado ? 'Un momento…' : 'Ver vista previa'}
         </Button>
         <Button variant="ghost" disabled={ocupado} onClick={() => setPaso('cerrada')}>Cerrar receta</Button>
       </div>
-      {!todoCompleto && <p className="mt-2 text-sm text-text-2">Los seis datos de cada medicamento son obligatorios.</p>}
-    </Surface>
+      <p className="mt-2 text-sm text-text-2">Los seis datos de cada medicamento son obligatorios.</p>
+    </Surface></div>
   )
 }

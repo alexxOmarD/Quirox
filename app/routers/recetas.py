@@ -14,7 +14,7 @@ from pydantic import Field, StringConstraints
 from app.deps import BaseDatos, ConsultorioActual, UsuarioActual, requiere
 from app.models.expediente import Receta, RecetaMedicamento
 from app.schemas.base import Entrada, Id, Salida
-from app.services import recetas
+from app.services import pdf, recetas
 
 router = APIRouter(prefix="/api", tags=["recetas"])
 
@@ -109,6 +109,8 @@ def _errores() -> Iterator[None]:
         raise _json(409, "la receta ya está cancelada") from None
     except recetas.NombreRepetido:
         raise _json(409, "ya tienes una receta frecuente con ese nombre") from None
+    except pdf.PdfFallido:
+        raise _json(503, "no se pudo generar el PDF") from None
     except recetas.FaltanDatos as error:
         raise _json(422, "faltan datos de quien prescribe", faltan=error.faltan) from None
 

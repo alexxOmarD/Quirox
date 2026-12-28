@@ -123,6 +123,7 @@ export function Editor({ nota, alFirmar, alSalir, alActualizar }: Props) {
     alSalir()
   }
 
+  const [recetaAbierta, setRecetaAbierta] = useState(false)
   const cambiar = (campo: keyof Campos, valor: string) => setCampos((c) => ({ ...c, [campo]: valor }))
   const alDia = campos === guardada.campos
   const medidasAlDia = campos.peso_kg === guardada.campos.peso_kg && campos.talla_cm === guardada.campos.talla_cm
@@ -142,6 +143,7 @@ export function Editor({ nota, alFirmar, alSalir, alActualizar }: Props) {
         recipe="flow"
         main={
           <div className="grid gap-4">
+            <div className={recetaAbierta ? 'hidden' : 'grid gap-4'}>
             {paso === 'escribir' && (
               <Dictado
                 consultaId={nota.id}
@@ -195,7 +197,8 @@ export function Editor({ nota, alFirmar, alSalir, alActualizar }: Props) {
                 ))}
               </div>
             </Surface>
-            {error && (
+            </div>
+            {error && !recetaAbierta && (
               <div ref={aviso} className="grid justify-items-start gap-2">
                 <p role="alert" className="text-bad">{error.texto}</p>
                 {error.sinGuardar && (
@@ -203,9 +206,9 @@ export function Editor({ nota, alFirmar, alSalir, alActualizar }: Props) {
                 )}
               </div>
             )}
-            {paso === 'escribir' && <Recetas consultaId={nota.id} />}
+            {paso === 'escribir' && <Recetas consultaId={nota.id} alAbrir={setRecetaAbierta} />}
             {paso === 'escribir' ? (
-              <div className="flex flex-wrap gap-3">
+              <div className={recetaAbierta ? 'hidden' : 'flex flex-wrap gap-3'}>
                 <Button variant="secondary" onClick={() => setPaso('firmar')}>Firmar nota</Button>
                 <Button variant="ghost" onClick={() => setPaso('descartar')}>Descartar</Button>
               </div>
