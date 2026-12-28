@@ -76,3 +76,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798441907 | QRX-020 | PR abierto antes de done: falta capturas UI y design-critic | Why: done exige .uak-shots y critic SHIP en web/
 - 1798441943 | extend QRX-026 | cris-18 | +app/services/citas.py#crear | Why: la ficha dice quién capturó la cita y hoy no se registra
 - 1798441947 | extend QRX-026 | cris-18 | +app/routers/citas.py#crear | Why: pasar quién crea la cita a la bitácora
+- 1798441965 | extend QRX-026 | cris-18 | +app/services/documentos.py#subir_del_consultorio | Why: la ficha dice quién subió el documento y hoy no se registra

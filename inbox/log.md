@@ -209,3 +209,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 205 | 1798441778 | alexis-4 | human | human | QRX-020 | QRX-020: Paths extended by alexis-4: web/src/features/documentos/index.tsx · la propuesta vive junto al documento: el panel se monta en el detalle de documentos (QRX-019)
 - 206 | 1798441943 | cris-18 | human | human | QRX-026 | QRX-026: Paths extended by cris-18: app/services/citas.py#crear · la ficha dice quién capturó la cita y hoy no se registra
 - 207 | 1798441947 | cris-18 | human | human | QRX-026 | QRX-026: Paths extended by cris-18: app/routers/citas.py#crear · pasar quién crea la cita a la bitácora
+- 208 | 1798441965 | cris-18 | human | human | QRX-026 | QRX-026: Paths extended by cris-18: app/services/documentos.py#subir_del_consultorio · la ficha dice quién subió el documento y hoy no se registra

@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798441947
+Updated: 1798441965
 AVAILABLE: QRX-021 QRX-024 QRX-025 QRX-027 QRX-028 QRX-029 QRX-031 
 CLAIMED: QRX-020 QRX-026 
 BLOCKED: -
@@ -17,11 +17,11 @@ QRX-038 | REVIEW | cris-11 | until 1798516829
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798441715 | QRX-020 | lector PDF pendiente (SinLector); permiso constancia = factura editar (matriz no tiene PerfilFiscal) | Why: pyproject sin lector PDF; permisos.md lista Per
 - 1798441778 | extend QRX-020 | alexis-4 | +web/src/features/documentos/index.tsx | Why: la propuesta vive junto al documento: el panel se monta en el detalle de documentos (QRX-01
 - 1798441907 | QRX-020 | PR abierto antes de done: falta capturas UI y design-critic | Why: done exige .uak-shots y critic SHIP en web/
 - 1798441943 | extend QRX-026 | cris-18 | +app/services/citas.py#crear | Why: la ficha dice quién capturó la cita y hoy no se registra
 - 1798441947 | extend QRX-026 | cris-18 | +app/routers/citas.py#crear | Why: pasar quién crea la cita a la bitácora
+- 1798441965 | extend QRX-026 | cris-18 | +app/services/documentos.py#subir_del_consultorio | Why: la ficha dice quién subió el documento y hoy no se registra
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
