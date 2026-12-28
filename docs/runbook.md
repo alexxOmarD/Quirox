@@ -34,6 +34,19 @@ CREATE ROLE quirox_web LOGIN IN ROLE quirox_app;
 - Cerrar todas las sesiones de una persona sin cambiar su contraseña, como dueño de la base y dentro de una transacción:
   `SELECT set_config('app.consultorio_id', '<consultorio>', true); UPDATE sesiones SET revocada_en = now() WHERE usuario_id = '<usuario>' AND revocada_en IS NULL;`
 
+## Avisos al teléfono
+- **Encenderlos:** una persona crea la llave en su terminal y la guarda como `VAPID_LLAVE_PRIVADA` en el servicio (en Render se agrega a mano). Es un secreto: no va al repo ni a un chat.
+  ```bash
+  python -c "import base64,secrets;print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+  ```
+- Sin llave, o si está mal escrita (queda en el log), la app funciona igual y lo nuevo se ve en Pendientes.
+- **Si se cambia la llave,** los avisos dejan de llegar a cada aparato hasta que su dueño vuelve a abrir Quirox.
+- `ORIGEN_APP` es también el contacto que ven los proveedores. Los avisos necesitan `https`; en desarrollo sirve `localhost`.
+- El servidor debe poder salir a `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com` y `*.notify.windows.com`. Es una lista cerrada en `app/services/push.py`: un navegador con otro servicio recibe 422.
+- **iPhone y iPad:** desde iOS 16.4 y solo con la app agregada a la pantalla de inicio.
+- **No llegan:** buscar en el log «el proveedor de avisos respondió». 404 y 410 borran la suscripción solos; 401 o 403 apuntan a la llave o a `ORIGEN_APP`.
+- Salir, desactivar a la persona o cambiar su contraseña borra las suscripciones de esas sesiones. Una sesión vencida por tiempo sigue recibiendo avisos: no llevan datos del paciente.
+
 ## Despliegue (Render, `render.yaml`)
 Todavía no hay nada desplegado. Lo hace una persona, porque el plan `starter` y la base **cuestan dinero**.
 
