@@ -74,7 +74,7 @@ export function Detalle({ resumen }: { resumen: Resumen }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-text-2">{tramite.aseguradora} · {tramite.modalidad.replace('_', ' ')}</p>
-              <p className="text-xl">Folio {tramite.folio ?? 'sin folio'}</p>
+              <p className="text-xl">{tramite.folio ? `Folio ${tramite.folio}` : 'Sin folio todavía'}</p>
             </div>
             <DataBadgeTramite estado={tramite.estado as EstadoTramite} />
           </div>
@@ -86,7 +86,7 @@ export function Detalle({ resumen }: { resumen: Resumen }) {
             <fieldset className="mb-4 grid gap-2">
               <legend className="sr-only">Documentos que ya están listos</legend>
               {MARCAS.map(({ clave, texto }) => (
-                <label key={clave} className="flex items-center gap-3 text-base">
+                <label key={clave} className="flex items-center gap-3">
                   <input type="checkbox" className="size-5 accent-accent" checked={marcas[clave]}
                     onChange={(e) => setMarcas((m) => ({ ...m, [clave]: e.target.checked }))} />
                   {texto}
@@ -136,7 +136,7 @@ export function Detalle({ resumen }: { resumen: Resumen }) {
                   {falta ? <Circle size={22} className="mt-0.5 text-warn-ink" /> : <Check size={22} className="mt-0.5 text-ok" />}
                   <span>
                     <span className="block">{texto}</span>
-                    <span className="text-base text-text-2">{falta ? 'Falta' : 'Listo'}</span>
+                    <span className="text-text-2">{falta ? 'Falta' : 'Listo'}</span>
                   </span>
                 </li>
               )
