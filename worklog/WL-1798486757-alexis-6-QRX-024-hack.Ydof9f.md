@@ -10,3 +10,4 @@
 
 ## History
 - 1798486757 | CLAIMED | alexis-6 | claim; next: escribir la consulta que reúne el historial del paciente; lessons shown #5 | Harness: unknown | Model: unknown
+- 1798487352 | CLAIMED | alexis-6 | pending decision QRX-024-1798487352; option: Montar DescargaHistorial (web/src/features/historial/) en web/src/features/ficha/Historia.tsx: un bloque con el botón de descarga. Ese archivo es de QRX-026 (integrada) y está fuera de los Paths de QRX-024; autorizar tocarlo, o que lo haga un followup de QRX-026; Why: Criterio 'Hero: botón de descargar historial': sin montaje no hay pantalla, ni capturas en .uak-shots/QRX-024 ni veredicto design-critic; PR #54 queda abierto con backend y componente | Harness: unknown | Model: unknown
