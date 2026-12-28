@@ -6,6 +6,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798411271	done	QRX-014	0	-	6000	alexis-1	claude-code
 1798411306	next	-	0	-	5000	alexis-1	claude-code
 1798411357	status	QRX-019	0	-	2000	alexis-1	claude-code
@@ -70,3 +71,26 @@
 1798435767	register-reviewer	-	0	-	7000	alexis-1	other
 1798435777	review	QRX-017	0	-	4000	alexis-3	claude-code
 1798435783	inbox	-	0	-	2000	alexis-1	claude-code
+1798440920	done	QRX-017	0	-	8000	alexis-1	claude-code
+1798440982	inbox	-	0	-	1000	alexis-1	claude-code
+1798440984	status	QRX-017	0	-	3000	alexis-1	claude-code
+1798441070	inbox	-	0	-	2000	alexis-1	claude-code
+1798441171	done	QRX-017	0	-	9000	alexis-1	claude-code
+1798441184	next	-	0	-	3000	alexis-4	claude-code
+1798441205	hook-digest	-	0	-	1000	-	claude-code
+1798441212	next	-	0	-	2000	alexis-4	claude-code
+1798441219	status	QRX-020	0	-	2000	alexis-4	claude-code
+1798441221	claim	QRX-020	0	-	5000	alexis-4	claude-code
+1798441226	inbox	-	0	-	1000	alexis-4	claude-code
+1798484358	red	QRX-020	0	-	0	alexis-4	claude-code
+1798441392	checkpoint	QRX-020	0	-	4000	alexis-4	claude-code
+1798484358	red	QRX-020	0	-	2000	alexis-4	claude-code
+1798441396	wait	QRX-017	4	-	540000	alexis-1	claude-code
+1798441549	inbox	-	0	-	1000	alexis-1	claude-code
+1798441715	checkpoint	QRX-020	0	-	3000	alexis-4	claude-code
+1798441739	inbox	-	0	-	1000	alexis-1	claude-code
+1798441778	extend	QRX-020	0	-	4000	alexis-4	claude-code
+1798441877	inbox	-	0	-	2000	alexis-1	claude-code
+1798441881	inbox	-	0	-	2000	alexis-1	claude-code
+1798441907	checkpoint	QRX-020	0	-	4000	alexis-4	claude-code
+1798442125	done	QRX-017	0	-	9000	alexis-1	claude-code
