@@ -22,6 +22,7 @@ _NOMBRE = re.compile(r"[a-z][a-z0-9_]{0,40}")
 # xhtml2pdf cita en sus avisos el fragmento que no pudo leer: puede ser texto clínico (P7).
 _registro = logging.getLogger("xhtml2pdf")
 _registro.propagate = False
+_registro.setLevel(logging.CRITICAL)
 _registro.addHandler(logging.NullHandler())
 
 
