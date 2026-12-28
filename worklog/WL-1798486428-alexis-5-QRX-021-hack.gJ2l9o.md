@@ -13,3 +13,4 @@
 - 1798486953 | CLAIMED | alexis-5 | checkpoint; next: E8 alertas, web/src/features/tramites (detail + hero checklist), capturas, design-critic, luego uak done | Harness: unknown | Model: unknown
 - 1798487685 | CLAIMED | alexis-5 | checkpoint; next: capturas .uak-shots/QRX-021 1280x720, design-critic SHIP, smoke, uak done | Harness: claude-code | Model: claude-sonnet-5-5
 - 1798488108 | REVIEW | alexis-5 | done; PR https://github.com/alexxOmarD/Quirox/pull/55; evidence: pytest -q app rc=0; smoke PRODUCT_PASS a342d8f; design-lint PASS; design-critic SHIP (2.ª revisión); capturas .uak-shots/QRX-021 · red at d0231c2: E   AssertionError: assert False; reviewer: - | Harness: claude-code | Model: claude-sonnet-5-5
+- 1798494829 | REVIEW | alexis-3 | review; reject; SHA a342d8f8c70a0f17214dd9577b4c12fbe1972281; reviewer alexis-3; cause protocol (checks red) | Harness: unknown | Model: unknown
