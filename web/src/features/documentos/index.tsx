@@ -1,6 +1,7 @@
 import { FileText } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { conectarTiempoReal } from '../../lib/realtime'
+import { Extraccion } from '../extraccion/Extraccion'
 import { Button, Chip, PageHeader, PageLayout, SectionHeader, Surface } from '../../lib/ui'
 import {
   TIPOS,
@@ -177,6 +178,9 @@ export default function Documentos() {
                         <Button size="sm" variant="secondary" onClick={() => { setTipo(d.tipo); setRevisando({ id: d.id, modo: 'confirmar' }) }}>Confirmar</Button>
                         <Button size="sm" variant="ghost" onClick={() => setRevisando({ id: d.id, modo: 'rechazar' })}>Rechazar</Button>
                       </div>
+                    )}
+                    {(d.tipo === 'constancia_fiscal' || d.tipo === 'poliza') && (
+                      <Extraccion documentoId={d.id} tipo={d.tipo} alAceptar={async () => setVersion((v) => v + 1)} />
                     )}
                   </li>
                 ))}
