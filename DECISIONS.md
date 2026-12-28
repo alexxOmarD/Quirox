@@ -66,3 +66,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798422268 | extend QRX-017 | alexis-1 | +web/src/features/consulta/Lectura.tsx | Why: la receta también se emite desde la nota firmada
 - 1798433170 | QRX-039 | recorded INTEGRATED without a review by crisMmolina | Why: Mezclado por una persona en el PR 37 con el CI en verde
 - 1798434008 | QRX-040 | recorded INTEGRATED without a review by crisMmolina | Why: Mezclado por una persona en el PR 40 con el CI en verde
+- 1798434549 | deadline decision/QRX-040-1798433619/1798434519 | REVERSIBLE_AND_LOG | Option: Tema claro con la paleta Azul quirófano; Why: la persona la eligió entre dos opciones con capturas; IDEA.md §0 pide tema claro; no money, accounts, publishing or scope expansion.
