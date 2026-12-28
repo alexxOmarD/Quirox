@@ -27,6 +27,8 @@ export default function Caja() {
   // Al pasar la medianoche «hoy» es otra caja: se dice, y se ofrece volver a la que se estaba usando.
   const hoyVisto = useRef('')
   const [anterior, setAnterior] = useState('')
+  // Se confirma un corte concreto: si entra un movimiento o cambia el día, hay que volver a confirmar.
+  const [confirmada, setConfirmada] = useState('')
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
   useEffect(() => {
@@ -40,6 +42,8 @@ export default function Caja() {
         if (!fecha && hoyVisto.current && hoyVisto.current !== corte.hoy) {
           setAnterior(hoyVisto.current)
           setAviso('')
+        } else if (!fecha && (corte.abierta_en || corte.cerrado_en)) {
+          setAnterior('')
         }
         hoyVisto.current = corte.hoy
         setAtrasada(false)
@@ -73,7 +77,10 @@ export default function Caja() {
   const actual = carga?.pedida === fecha ? carga : null
   const corte = actual && 'corte' in actual ? actual.corte : null
   const porAbrir = opera && corte !== null && corte.fecha === corte.hoy && !corte.abierta_en && !corte.cerrado_en
+  const estaVersion = corte ? `${corte.fecha}/${corte.version}` : ''
+  const confirmando = corte !== null && confirmada === estaVersion
   function verDia(dia: string) {
+    setConfirmada('')
     setAviso('')
     setAnterior('')
     setFecha(dia === hoy ? '' : dia)
@@ -122,14 +129,19 @@ export default function Caja() {
               {anterior && (
                 <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
                   <p className="font-semibold">
-                    <Chip tone="warn">Cambió el día</Chip> Esta es la caja del {diaLargo(actual.corte.fecha)}. Si registrabas algo en la del {diaLargo(anterior)}, revisa si quedó guardado.
+                    <Chip tone="warn">Cambió el día</Chip> Esta es la caja del {diaLargo(actual.corte.fecha)}{opera && ' y se borró lo que habías escrito'}. Si registrabas algo en la del {diaLargo(anterior)}, revisa si quedó guardado.
                   </p>
                   <Button size="sm" variant="secondary" onClick={() => verDia(anterior)}>Ver el día anterior</Button>
                 </div>
               )}
               {aviso && <p role="status" className="rounded-lg bg-surface p-4 font-semibold"><Chip tone="ok">Listo</Chip> {aviso}</p>}
-              {porAbrir && <Apertura key={`fondo-${actual.corte.fecha}`} fecha={actual.corte.fecha} {...avisos} />}
-              <Cierre key={actual.corte.fecha} corte={actual.corte} opera={opera} porAbrir={porAbrir} {...avisos} />
+              {porAbrir && (
+                // Oculta y no desmontada: si vuelve a contar, el fondo escrito sigue ahí.
+                <div hidden={confirmando} key={`fondo-${actual.corte.fecha}`}>
+                  <Apertura fecha={actual.corte.fecha} {...avisos} />
+                </div>
+              )}
+              <Cierre key={actual.corte.fecha} corte={actual.corte} opera={opera} porAbrir={porAbrir} confirmando={confirmando} alPedir={(pide) => setConfirmada(pide ? estaVersion : '')} {...avisos} />
             </div>
           }
           aside={<Movimientos corte={actual.corte} />}
