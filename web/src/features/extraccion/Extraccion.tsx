@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Chip, SectionHeader, Surface } from '../../lib/ui'
+import { Button, Chip } from '../../lib/ui'
 import {
   CAMPOS_FISCAL, CAMPOS_POLIZA, extraer, mensajeDe, resolver,
   type Campo, type Extraido, type Propuesta,
@@ -66,12 +66,15 @@ export function Extraccion({ documentoId, tipo, alAceptar }: Props) {
   }
 
   return (
-    <Surface>
-      <SectionHeader title="Datos del documento" action={<Button onClick={pedir} disabled={ocupado}>Extraer con IA</Button>} />
+    <div className="grid gap-3 border-t border-line pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold">Datos del documento</h3>
+        <Button className="whitespace-nowrap" onClick={pedir} disabled={ocupado}>Extraer con IA</Button>
+      </div>
       {error && <p role="alert" className="mt-2 text-sm text-text">{error}</p>}
       {propuesta && (
         <div className="mt-4 flex flex-col gap-4">
-          <Chip tone="accent">Propuesta de IA · sin guardar</Chip>
+          <Chip tone="accent" className="justify-self-start">Propuesta de IA · sin guardar</Chip>
           {campos.map(({ campo, etiqueta }) => (
             <label key={campo} className="flex flex-col gap-1 text-sm">
               <span className="flex items-center gap-2 font-semibold">
@@ -86,11 +89,11 @@ export function Extraccion({ documentoId, tipo, alAceptar }: Props) {
             </label>
           ))}
           <div className="flex gap-3">
-            <Button onClick={aceptar} disabled={ocupado}>Aceptar y guardar</Button>
-            <Button onClick={descartar} disabled={ocupado}>Descartar</Button>
+            <Button className="whitespace-nowrap" onClick={aceptar} disabled={ocupado}>Aceptar y guardar</Button>
+            <Button className="whitespace-nowrap" onClick={descartar} disabled={ocupado}>Descartar</Button>
           </div>
         </div>
       )}
-    </Surface>
+    </div>
   )
 }
