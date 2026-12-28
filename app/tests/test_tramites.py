@@ -1,5 +1,7 @@
 """Trámites de aseguradora (QRX-021, spec 003: E2, E7, F1–F4, checklist de pago directo, informe)."""
 
+import uuid
+
 import pytest
 from sqlalchemy import text
 
@@ -249,3 +251,166 @@ def test_lista_de_tramites_del_paciente(asistente, datos, caso):
     respuesta = asistente.get("/api/tramites", params={"paciente_id": str(datos["paciente"])})
     assert respuesta.status_code == 200
     assert [t["id"] for t in respuesta.json()] == [tramite["id"]]
+
+
+# --- Pruebas añadidas tras la revisión: reparto por HTTP, checklist, historial, E6, aislamiento,
+# PDF con valores largos y concurrencia de alertas. Solo se agregan; las anteriores no cambian.
+
+from concurrent.futures import ThreadPoolExecutor
+
+from app.tests.test_auth import crear_consultorio
+from app.tests.test_libro import cargo_ok, linea
+from app.tests.test_recetas import _solapes
+
+
+def _poliza(admin, datos):
+    with admin.begin() as c:
+        insertar(
+            c, "polizas", consultorio_id=datos["consultorio"], paciente_id=datos["paciente"],
+            aseguradora="AXA", numero="POL-FICTICIA-1",
+        )  # fmt: skip
+
+
+def _estudio(admin, datos):
+    with admin.begin() as c:
+        archivo = insertar(
+            c, "archivos", consultorio_id=datos["consultorio"], clave_almacen=uuid.uuid4().hex,
+            tamano_bytes=10, tipo_detectado="application/pdf", sha256="0" * 64, escaneo="limpio",
+        )  # fmt: skip
+        insertar(
+            c, "documentos", consultorio_id=datos["consultorio"], paciente_id=datos["paciente"],
+            archivo_id=archivo, tipo="estudio", direccion="recibido", canal="consultorio",
+            estado="confirmado",
+        )  # fmt: skip
+
+
+def _en_documentos(asistente, admin, datos, caso):
+    _poliza(admin, datos)
+    t = _crear(asistente, datos, caso).json()
+    assert _transicionar(asistente, t["id"], {"a": "documentos_pendientes"}).status_code == 200
+    return t["id"]
+
+
+def _en_revision(asistente, admin, datos, caso):
+    tid = _en_documentos(asistente, admin, datos, caso)
+    _estudio(admin, datos)
+    marcas = {"informe_medico": True, "solicitud_pago_directo": True}
+    assert _transicionar(asistente, tid, {"a": "enviado", "checklist": marcas}).status_code == 200
+    assert (
+        _transicionar(asistente, tid, {"a": "en_revision", "folio": "AXA-FOL-1"}).status_code == 200
+    )
+    return tid
+
+
+def test_autorizar_guarda_el_reparto_en_el_historial(asistente, admin, datos, caso):
+    tid = _en_revision(asistente, admin, datos, caso)
+    cargo = cargo_ok(asistente, datos, caso, linea(4500000, responsable="aseguradora"))
+    cuerpo = {
+        "a": "autorizado", "cargo_id": cargo["id"], "autorizado_centavos": 4500000,
+        "deducible_centavos": 1500000, "coaseguro": {"modo": "pb", "valor": 1000},
+    }  # fmt: skip
+    respuesta = _transicionar(asistente, tid, cuerpo)
+    assert respuesta.status_code == 200, respuesta.text
+    datos_reparto = respuesta.json()["historial"][-1]["datos"]["reparto"]
+    assert datos_reparto["aseguradora_paga_centavos"] == 2700000
+    assert datos_reparto["paciente_paga_centavos"] == 1800000
+
+
+def test_reparto_fuera_de_rango_responde_422(asistente, admin, datos, caso):
+    tid = _en_revision(asistente, admin, datos, caso)
+    cargo = cargo_ok(asistente, datos, caso, linea(4500000, responsable="aseguradora"))
+    cuerpo = {"a": "autorizado", "cargo_id": cargo["id"], "autorizado_centavos": 4600000}
+    respuesta = _transicionar(asistente, tid, cuerpo)
+    assert respuesta.status_code == 422
+    assert respuesta.json()["faltan"] == ["montos"]
+    assert asistente.get(f"/api/tramites/{tid}").json()["estado"] == "en_revision"
+
+
+def test_enviado_exige_checklist_completo(asistente, admin, datos, caso):
+    tid = _en_documentos(asistente, admin, datos, caso)
+    sin_estudio = {
+        "a": "enviado",
+        "checklist": {"informe_medico": True, "solicitud_pago_directo": True},
+    }
+    respuesta = _transicionar(asistente, tid, sin_estudio)
+    assert respuesta.status_code == 422
+    assert respuesta.json()["faltan"] == ["checklist:estudios_con_interpretacion"]
+    _estudio(admin, datos)
+    marcas = {"a": "enviado", "checklist": {"informe_medico": True, "solicitud_pago_directo": True}}
+    assert _transicionar(asistente, tid, marcas).status_code == 200
+
+
+def test_historial_guarda_cada_cambio_en_orden(asistente, admin, datos, caso):
+    tid = _en_revision(asistente, admin, datos, caso)
+    historial = asistente.get(f"/api/tramites/{tid}").json()["historial"]
+    pares = [(h["de"], h["a"]) for h in historial]
+    assert pares == [
+        (None, "borrador"),
+        ("borrador", "documentos_pendientes"),
+        ("documentos_pendientes", "enviado"),
+        ("enviado", "en_revision"),
+    ]
+    assert historial[2]["datos"]["checklist"] == {
+        "informe_medico": True,
+        "solicitud_pago_directo": True,
+    }
+
+
+def test_transiciones_simultaneas_aceptan_una(asistente, admin, datos, caso):
+    tid = _en_documentos(asistente, admin, datos, caso)
+    _estudio(admin, datos)
+    cuerpo = {"a": "enviado", "checklist": {"informe_medico": True, "solicitud_pago_directo": True}}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        codigos = sorted(
+            r.status_code
+            for r in pool.map(lambda _: _transicionar(asistente, tid, cuerpo), range(2))
+        )
+    assert codigos == [200, 409]
+
+
+def test_otro_consultorio_responde_404(asistente, admin, datos, caso, app_real):
+    tid = _en_documentos(asistente, admin, datos, caso)
+    otro = crear_consultorio(admin)
+    ajena = _sesion(app_real, otro["correo_asistente"])
+    assert ajena.get(f"/api/tramites/{tid}").status_code == 404
+    assert ajena.get(f"/api/tramites/{tid}/checklist").status_code == 404
+    assert ajena.get(f"/api/tramites/{tid}/informe.pdf").status_code == 404
+    assert _transicionar(ajena, tid, {"a": "enviado"}).status_code == 404
+    lista = ajena.get("/api/tramites", params={"paciente_id": str(datos["paciente"])})
+    assert lista.json() == []
+
+
+def test_informe_con_valores_largos_no_se_encima(asistente, admin, datos, caso):
+    largo = "Colecistectomía" + "x" * 180 + " 12.5 mL/kg, dosis"
+    with admin.begin() as c:
+        c.execute(
+            text("UPDATE casos SET procedimiento = :p WHERE id = :c"), {"p": largo, "c": caso}
+        )  # fmt: skip
+    tid = _en_documentos(asistente, admin, datos, caso)
+    respuesta = asistente.get(f"/api/tramites/{tid}/informe.pdf")
+    assert respuesta.status_code == 200
+    assert _solapes(respuesta.content) == []
+
+
+def test_alertas_concurrentes_no_duplican_pendientes(asistente, admin, datos, caso):
+    tid = _en_documentos(asistente, admin, datos, caso)
+    with admin.begin() as c:
+        c.execute(
+            text("UPDATE tramites SET estado_desde = now() - interval '4 days' WHERE id = :id"),
+            {"id": tid},
+        )  # fmt: skip
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        creados = list(
+            pool.map(
+                lambda _: asistente.post("/api/tramites/plazos/revisar").json()[
+                    "pendientes_creados"
+                ],
+                range(2),
+            )
+        )
+    assert sum(creados) == 1
+    with admin.connect() as c:
+        n = c.execute(
+            text("SELECT count(*) FROM pendientes WHERE origen LIKE :o"), {"o": f"tramite:{tid}%"}
+        ).scalar_one()
+    assert n == 1

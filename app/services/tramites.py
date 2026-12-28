@@ -7,7 +7,7 @@ Lo que no sale de IDEA.md o de la spec va marcado «no verificado».
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 
 from app.services import pdf
 
@@ -113,8 +113,8 @@ def informe_html(datos: dict) -> str:
     return pdf.render(
         "informe_medico",
         paciente_nombre=datos["paciente_nombre"],
-        procedimiento=datos["procedimiento"],
-        diagnostico=datos["diagnostico"],
+        procedimiento=pdf.partir_palabras(datos["procedimiento"]),
+        diagnostico=pdf.partir_palabras(datos["diagnostico"]),
         fecha=datos["fecha"],
     )
 
@@ -402,6 +402,11 @@ def revisar_plazos(db, quien, ahora: datetime | None = None) -> int:
     from app.models.agenda import Pendiente
     from app.models.cobros import Tramite
 
+    # Candado de transacción por consultorio: dos ejecuciones a la vez no ven el mismo vacío.
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"plazos:{quien.consultorio_id}"},
+    )
     ahora = ahora or datetime.now(UTC)
     creados = 0
     tramites = db.scalars(select(Tramite).where(
