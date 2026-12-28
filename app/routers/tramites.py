@@ -86,6 +86,29 @@ def crear(datos: TramiteCrear, db: BaseDatos, usuario: UsuarioActual):
     return JSONResponse(respuesta, 201)
 
 
+@router.get("/tramites", dependencies=[Depends(requiere("tramite", "leer"))])
+def listar(paciente_id: Id, db: BaseDatos, usuario: UsuarioActual):
+    """Los trámites de un paciente, del más nuevo al más viejo (resumen, sin historial)."""
+    from sqlalchemy import select
+
+    from app.models.cobros import Tramite
+
+    filas = db.scalars(select(Tramite).where(
+        Tramite.consultorio_id == usuario.consultorio_id, Tramite.paciente_id == paciente_id
+    ).order_by(Tramite.estado_desde.desc()))  # fmt: skip
+    return [
+        {
+            "id": str(t.id),
+            "estado": t.estado,
+            "modalidad": t.modalidad,
+            "aseguradora": t.aseguradora,
+            "folio": t.folio,
+            "version": t.version,
+        }
+        for t in filas
+    ]
+
+
 @router.post("/tramites/plazos/revisar", dependencies=[Depends(requiere("tramite", "editar"))])
 def revisar_plazos(db: BaseDatos, usuario: UsuarioActual):
     """E8: lo llama el temporizador (o la asistente al abrir la lista); repetirlo no duplica."""

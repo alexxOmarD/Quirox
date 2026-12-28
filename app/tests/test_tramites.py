@@ -242,3 +242,10 @@ def test_tramite_detenido_crea_un_pendiente(admin, asistente, datos, caso):
             {"o": f"tramite:{tramite['id']}%"},
         ).scalar_one()
     assert n == 1
+
+
+def test_lista_de_tramites_del_paciente(asistente, datos, caso):
+    tramite = _crear(asistente, datos, caso).json()
+    respuesta = asistente.get("/api/tramites", params={"paciente_id": str(datos["paciente"])})
+    assert respuesta.status_code == 200
+    assert [t["id"] for t in respuesta.json()] == [tramite["id"]]
