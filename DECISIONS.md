@@ -77,3 +77,5 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798441943 | extend QRX-026 | cris-18 | +app/services/citas.py#crear | Why: la ficha dice quién capturó la cita y hoy no se registra
 - 1798441947 | extend QRX-026 | cris-18 | +app/routers/citas.py#crear | Why: pasar quién crea la cita a la bitácora
 - 1798441965 | extend QRX-026 | cris-18 | +app/services/documentos.py#subir_del_consultorio | Why: la ficha dice quién subió el documento y hoy no se registra
+- 1798480519 | deadline lease/QRX-020/1798456307 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1798480519 | deadline abandoned/QRX-020.lease/1798456307 | ABANDONED | QRX-020 abandoned: lease expired 403 min ago; Claim kept, nothing released.
