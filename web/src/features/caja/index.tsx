@@ -105,7 +105,7 @@ export default function Caja() {
                 </div>
               )}
               {aviso && <p role="status" className="rounded-lg bg-surface p-4 font-semibold"><Chip tone="ok">Listo</Chip> {aviso}</p>}
-              {opera && actual.corte.fecha === actual.corte.hoy && !actual.corte.abierta_en && !actual.corte.cerrado_en && <Apertura {...avisos} />}
+              {opera && actual.corte.fecha === actual.corte.hoy && !actual.corte.abierta_en && !actual.corte.cerrado_en && <Apertura fecha={actual.corte.fecha} {...avisos} />}
               <Cierre key={actual.corte.fecha} corte={actual.corte} opera={opera} {...avisos} />
             </div>
           }

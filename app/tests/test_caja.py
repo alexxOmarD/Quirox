@@ -361,6 +361,59 @@ def test_un_pago_no_entra_mientras_se_cierra(asistente, admin, datos):
     assert sum(m["monto_centavos"] for m in corte(asistente, dia)["movimientos"]) == entro
 
 
+def _a_la_vez(admin, datos, dia, *acciones):
+    """Las acciones quedan esperando el candado de caja y se sueltan juntas."""
+    with ThreadPoolExecutor(len(acciones)) as hilos:
+        with admin.begin() as c:
+            c.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+                {"k": libro.candado_de_caja(datos["consultorio"], dia)},
+            )
+            vez = [hilos.submit(a) for a in acciones]
+            esperar_candados(admin, len(acciones))
+        return [v.result().status_code for v in vez]
+
+
+def test_un_reverso_no_entra_mientras_se_cierra(asistente, admin, datos):
+    dia = hoy(asistente)
+    pago = pago_ok(asistente, datos, 80000)
+    codigos = _a_la_vez(
+        admin, datos, dia,
+        lambda: cerrar(asistente, CERO, dia, nota="Prueba"),
+        lambda: revertir_pago(asistente, pago["id"]),
+    )  # fmt: skip
+    assert codigos in ([201, 409], [201, 201])
+    queda = 0 if codigos[1] == 201 else 80000
+    final = corte(asistente, dia)
+    assert valores(final, "esperado")["efectivo"] == queda
+    assert sum(m["monto_centavos"] for m in final["movimientos"]) == queda
+
+
+def test_una_apertura_no_entra_mientras_se_cierra(asistente, admin, datos):
+    dia = hoy(asistente)
+    codigos = _a_la_vez(
+        admin, datos, dia,
+        lambda: cerrar(asistente, CERO, dia, nota="Prueba"),
+        lambda: abrir(asistente, 5000),
+    )  # fmt: skip
+    assert codigos in ([201, 409], [201, 201])
+    fondo = 5000 if codigos[1] == 201 else 0
+    final = corte(asistente, dia)
+    assert (final["fondo_centavos"], valores(final, "esperado")["efectivo"]) == (fondo, fondo)
+
+
+def test_el_fondo_no_cae_en_otro_dia_al_cruzar_la_medianoche(asistente, admin, datos):
+    """La pantalla manda el día que muestra; si ya cambió, no se registra en el siguiente."""
+    dia = hoy(asistente)
+    cuerpo = {"fondo_centavos": 5000}
+    for otro in (dia - timedelta(days=1), dia + timedelta(days=1)):
+        respuesta = asistente.post("/api/caja/apertura", json=cuerpo | {"fecha": str(otro)})
+        rechazo(respuesta, 422, "cambio_el_dia")
+    assert cuantas(admin, datos, "cajas_aperturas") == 0
+    respuesta = asistente.post("/api/caja/apertura", json=cuerpo | {"fecha": str(dia)})
+    assert respuesta.status_code == 201
+
+
 # --- Seguridad ----------------------------------------------------------------------------------
 
 

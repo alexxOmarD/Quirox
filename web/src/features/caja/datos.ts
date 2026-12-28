@@ -61,7 +61,7 @@ const enviar = (ruta: string, cuerpo: unknown) =>
 export const yo = (senal?: AbortSignal) => pedir<{ rol: string }>('/auth/yo', { signal: senal })
 export const leer = (fecha: string, senal?: AbortSignal) =>
   pedir<Corte>(`/caja/corte${fecha ? `?fecha=${fecha}` : ''}`, { signal: senal })
-export const abrir = (fondo: number) => enviar('/caja/apertura', { fondo_centavos: fondo })
+export const abrir = (fecha: string, fondo: number) => enviar('/caja/apertura', { fecha, fondo_centavos: fondo })
 export const cerrar = (corte: Corte, contado: { forma: Forma; contado_centavos: number }[], nota: string) =>
   enviar('/caja/corte', { fecha: corte.fecha, version: corte.version, contado, nota: nota.trim() || null })
 
@@ -69,6 +69,7 @@ const MENSAJES: Record<string, string> = {
   corte_cerrado: 'Ese corte ya estaba cerrado. Esto es lo que quedó registrado.',
   corte_cambio: 'Entró un movimiento mientras contabas. Revisa las diferencias antes de cerrar.',
   caja_ya_abierta: 'La caja de hoy ya tenía fondo. Este es el que quedó registrado.',
+  cambio_el_dia: 'Ya es otro día y el fondo no se guardó. Revisa la fecha y vuelve a abrir la caja.',
   falta_nota: 'Explica la diferencia en la nota.',
   contado_incompleto: 'Escribe lo contado en cada forma de pago. Si no hay nada, escribe 0.',
   ocupado: 'Otra persona está registrando en la caja. Inténtalo de nuevo.',

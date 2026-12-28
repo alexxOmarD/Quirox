@@ -28,6 +28,7 @@ Monto = Annotated[StrictInt, Field(ge=0, le=MONTO_MAXIMO)]
 
 class Apertura(CajaAbrir):
     fondo_centavos: Monto
+    fecha: date | None = None
 
 
 class Contado(CorteForma):
@@ -116,7 +117,7 @@ def leer_corte(db: BaseDatos, usuario: UsuarioActual, fecha: date | None = None)
 )
 @_atender
 def abrir_caja(datos: Apertura, db: BaseDatos, usuario: UsuarioActual):
-    detalle = _corte(db, usuario, caja.abrir(db, usuario, datos.fondo_centavos))
+    detalle = _corte(db, usuario, caja.abrir(db, usuario, datos.fondo_centavos, datos.fecha))
     db.commit()
     return detalle
 

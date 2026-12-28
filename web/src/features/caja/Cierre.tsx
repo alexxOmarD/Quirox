@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button, Chip, SectionHeader, Surface } from '../../lib/ui'
 import { centavos, dinero, ErrorApi, FORMAS, type Forma } from '../cobros/datos'
 import { Campo, entrada } from '../cobros/piezas'
@@ -26,7 +26,7 @@ function useCaja({ alTerminar, alDudar }: Avisos) {
       alTerminar(listo)
     } catch (falla) {
       setError(mensaje(falla))
-      if (falla instanceof ErrorApi && (falla.dudoso || falla.estado === 409 || falla.codigo === 'falta_nota')) alDudar()
+      if (falla instanceof ErrorApi && (falla.dudoso || falla.estado === 409 || falla.codigo === 'falta_nota' || falla.codigo === 'cambio_el_dia')) alDudar()
     } finally {
       setEnviando(false)
     }
@@ -37,14 +37,14 @@ function useCaja({ alTerminar, alDudar }: Avisos) {
 const Aviso = ({ texto }: { texto: string }) =>
   texto ? <p role="alert" className="rounded-lg bg-surface-2 p-4 font-semibold"><Chip tone="bad">Error</Chip> {texto}</p> : null
 
-export function Apertura(avisos: Avisos) {
+export function Apertura({ fecha, ...avisos }: { fecha: string } & Avisos) {
   const [fondo, setFondo] = useState('')
   const { enviar, enviando, error, setError } = useCaja(avisos)
   function guardar(evento: FormEvent) {
     evento.preventDefault()
     const monto = centavos(fondo)
     if (monto === null) return setError('Escribe el fondo en pesos, por ejemplo 2000. Si no hay, escribe 0.')
-    void enviar(() => abrir(monto), 'Caja abierta.')
+    void enviar(() => abrir(fecha, monto), 'Caja abierta.')
   }
   return (
     <Surface>
@@ -61,6 +61,31 @@ export function Apertura(avisos: Avisos) {
         <Aviso texto={error} />
       </form>
     </Surface>
+  )
+}
+
+// DESIGN.md §Color: lo deshabilitado lleva texto --text-2; sin borde deja de parecer editable.
+const campoCaptura = `${entrada} disabled:cursor-not-allowed disabled:border-transparent disabled:text-text-2`
+
+type PropsConfirmar = { aviso: string; enviando: boolean; alConfirmar: () => void; alVolver: () => void }
+
+/** Cerrar no se deshace: el foco va al aviso y el botón espera, para que un doble Enter o clic no confirme. */
+function Confirmar({ aviso, enviando, alConfirmar, alVolver }: PropsConfirmar) {
+  const texto = useRef<HTMLParagraphElement>(null)
+  const [listo, setListo] = useState(false)
+  useEffect(() => {
+    texto.current?.focus()
+    const espera = setTimeout(() => setListo(true), 1000)
+    return () => clearTimeout(espera)
+  }, [])
+  return (
+    <div className="grid gap-3">
+      <p ref={texto} tabIndex={-1} role="status" className="font-semibold outline-none">{aviso}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" disabled={enviando} onClick={alVolver}>Seguir contando</Button>
+        <Button disabled={!listo || enviando} onClick={alConfirmar}>{enviando ? 'Cerrando…' : 'Sí, cerrar el corte'}</Button>
+      </div>
+    </div>
   )
 }
 
@@ -89,7 +114,10 @@ export function Cierre({ corte, opera, ...avisos }: PropsCierre) {
     const falta = filas.find((f) => f.contado === null)
     if (falta) return setError(`Escribe lo contado en ${nombre(falta.forma).toLowerCase()}, en pesos. Si no hay nada, escribe 0.`)
     if (hayDiferencia && !nota.trim()) return setError('Explica la diferencia en la nota.')
-    if (!confirmando) return setConfirmada(corte.version)
+    setConfirmada(corte.version)
+  }
+
+  function confirmar() {
     const contado = filas.map((f) => ({ forma: f.forma, contado_centavos: f.contado as number }))
     void enviar(() => cerrar(corte, contado, hayDiferencia ? nota : ''), 'Corte cerrado.')
   }
@@ -109,7 +137,7 @@ export function Cierre({ corte, opera, ...avisos }: PropsCierre) {
               <div className="col-start-2 md:col-start-auto">
                 {captura ? (
                   <input
-                    className={entrada} aria-label={`Contado en ${nombre(f.forma).toLowerCase()}, en pesos`}
+                    className={campoCaptura} aria-label={`Contado en ${nombre(f.forma).toLowerCase()}, en pesos`}
                     value={escrito[f.forma] ?? ''} placeholder="Contado" inputMode="decimal" maxLength={20}
                     disabled={confirmando || enviando}
                     onChange={(e) => setEscrito((previo) => ({ ...previo, [f.forma]: e.target.value }))}
@@ -127,7 +155,7 @@ export function Cierre({ corte, opera, ...avisos }: PropsCierre) {
         {captura && hayDiferencia && (
           <Campo etiqueta="Nota sobre la diferencia">
             <input
-              className={entrada} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={500}
+              className={campoCaptura} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={500}
               disabled={confirmando || enviando} placeholder="Qué pasó con el faltante o el sobrante"
             />
           </Campo>
@@ -138,21 +166,12 @@ export function Cierre({ corte, opera, ...avisos }: PropsCierre) {
         ) : (
           <Aviso texto={error} />
         )}
-        {captura && (
-          <div className="grid gap-3">
-            {confirmando && (
-              <p role="status" className="font-semibold">
-                Vas a cerrar el {diaLargo(corte.fecha)}{hayDiferencia ? ' con diferencias' : ''}. No se puede deshacer
-                {corte.fecha === corte.hoy && ' y hoy ya no se podrán registrar ni revertir pagos'}.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" disabled={enviando}>
-                {enviando ? 'Cerrando…' : confirmando ? 'Sí, cerrar el corte' : 'Cerrar corte'}
-              </Button>
-              {confirmando && <Button variant="ghost" disabled={enviando} onClick={() => setConfirmada('')}>Seguir contando</Button>}
-            </div>
-          </div>
+        {captura && !confirmando && <div><Button type="submit" disabled={enviando}>Cerrar corte</Button></div>}
+        {confirmando && (
+          <Confirmar
+            aviso={`Vas a cerrar el ${diaLargo(corte.fecha)}${hayDiferencia ? ' con diferencias' : ''}. No se puede deshacer${corte.fecha === corte.hoy ? ' y hoy ya no se podrán registrar ni revertir pagos' : ''}.`}
+            enviando={enviando} alConfirmar={confirmar} alVolver={() => setConfirmada('')}
+          />
         )}
       </form>
     </Surface>
