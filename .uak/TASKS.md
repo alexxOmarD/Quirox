@@ -868,3 +868,47 @@ Supuestos del plan:
   - Fuera de alcance: recuperar la contraseña por correo (hoy la cambia el operador, runbook) y cambiarla desde la app
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** crear `web/src/lib/sesion.ts` con el estado de la sesión y reproducir en el navegador la app sin sesión
+
+## QRX-044 · Segundo paso con una señal fija y avisos que respetan «Apagar»
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 2 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` T1 · IDEA.md §7 (push) · hallazgos bajos de las revisiones de los PR 50 y 52
+- **Depends on:** QRX-027, QRX-043
+- **Paths:** app/routers/auth.py, app/tests/test_dos_pasos.py, web/src/lib/sesion.ts, app/services/push.py, app/tests/test_push.py, web/src/features/avisos/, docs/contracts/api.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `GET /api/auth/yo` dice con un campo propio si a la persona le falta activar el segundo paso; la web usa ese campo y ya no busca «dos pasos» en el texto de un error ni hace una petición de más
+  - Si reactivar los avisos falla al entrar y la persona los apaga antes del reintento, se quedan apagados
+  - Las suscripciones de sesiones que terminaron su vida máxima se borran; las de sesiones vencidas solo por inactividad se conservan
+  - En Android, si el navegador no ofrece instalar, «Activar avisos» es el botón principal
+  - Un consultorio con muchos avisos en espera no deja sin avisos a los demás
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - Recipe: flow · Hero: aviso de instalación
+  - Se comprueba en navegador real a 390 y 1280
+- **Tests:** yo_dice_si_falta_el_segundo_paso, yo_no_pide_segundo_paso_a_la_asistente, suscripcion_de_sesion_terminada_se_borra, un_consultorio_lleno_no_quita_avisos_a_otro
+- **Verify:** `uv run pytest -q app/tests/test_dos_pasos.py app/tests/test_push.py && npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir la prueba de `/api/auth/yo` para un médico sin segundo paso y verla fallar
+
+## QRX-045 · La nota no se pierde al salir ni se envía con la sesión de otra persona
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 3 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` · hallazgos bajos de la revisión del PR 50
+- **Depends on:** QRX-017, QRX-043, QRX-044
+- **Paths:** web/src/lib/sesion.ts, web/src/features/login/, web/src/features/consulta/Editor.tsx, web/src/features/dictado/Dictado.tsx, web/src/App.tsx
+- **Freeze-Allowed:** no
+- **Test-First:** no (todo ocurre en el navegador y `web/` no tiene corredor de pruebas; se comprueba en navegador real contra el servidor)
+- **Acceptance:**
+  - «Cerrar sesión» guarda primero lo que falta de la nota; si no se puede guardar, lo dice y deja elegir entre quedarse o salir sin guardar
+  - Con otra pestaña que tiene texto sin guardar, tampoco se pierde sin aviso
+  - Si la sesión vence y entra otra persona, no sale ninguna petición con la nota de la anterior; se avisa que quedó texto sin guardar, sin enseñarlo ni decir de qué paciente es
+  - Si vuelve a entrar la misma persona, su texto sigue ahí y se guarda una sola vez
+  - Si la sesión vence mientras se dicta, la grabación se detiene y el micrófono se apaga
+  - Recipe: flow · Hero: formulario de entrada
+  - Se comprueba en navegador real a 390 y 1280, mirando las peticiones que salen
+  - Fuera de alcance: guardar borradores en el aparato
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** reproducir en el navegador la salida con texto sin guardar y el cambio de persona
