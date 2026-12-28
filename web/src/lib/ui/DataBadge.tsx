@@ -24,3 +24,26 @@ export function DataBadge({ estado, size = 'sm' }: { estado: Estado; size?: Tama
     </Chip>
   )
 }
+
+/** Estados de un trámite de aseguradora (spec 003). Mapa propio: no cambia el de cobros y citas. */
+const estadosTramite = {
+  borrador: { texto: 'Borrador', tono: 'neutral' },
+  documentos_pendientes: { texto: 'Documentos pendientes', tono: 'warn' },
+  enviado: { texto: 'Enviado', tono: 'neutral' },
+  en_revision: { texto: 'En revisión', tono: 'neutral' },
+  autorizado: { texto: 'Autorizado', tono: 'ok' },
+  rechazado: { texto: 'Rechazado', tono: 'bad' },
+  pagado: { texto: 'Pagado por aseguradora', tono: 'ok' },
+  cerrado: { texto: 'Cerrado', tono: 'neutral' },
+} satisfies Record<string, { texto: string; tono: Tono }>
+
+export type EstadoTramite = keyof typeof estadosTramite
+
+export function DataBadgeTramite({ estado, size = 'sm' }: { estado: EstadoTramite; size?: Tamano }) {
+  const { texto, tono } = estadosTramite[estado]
+  return (
+    <Chip tone={tono} size={size}>
+      {texto}
+    </Chip>
+  )
+}
