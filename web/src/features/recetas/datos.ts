@@ -30,10 +30,10 @@ export class ErrorApi extends Error {
 /** Validación hecha en la pantalla: su mensaje ya está en español y se muestra tal cual. */
 export class ErrorLocal extends Error {}
 
-async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: object): Promise<T> {
+async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: object, llave?: string): Promise<T> {
   const respuesta = await fetch(ruta, {
     method: metodo,
-    headers: cuerpo ? { 'Content-Type': 'application/json' } : undefined,
+    headers: cuerpo ? { 'Content-Type': 'application/json', ...(llave ? { 'Idempotency-Key': llave } : {}) } : undefined,
     body: cuerpo && JSON.stringify(cuerpo),
     credentials: 'same-origin',
   })
@@ -48,8 +48,9 @@ const limpiar = (ms: Medicamento[]) => ms.map((m) => Object.fromEntries(CAMPOS.m
 
 export const vistaPrevia = (consultaId: string, ms: Medicamento[]) =>
   pedir<Vista>('/api/recetas/vista-previa', 'POST', { consulta_id: consultaId, medicamentos: limpiar(ms) })
-export const emitir = (consultaId: string, ms: Medicamento[]) =>
-  pedir<Resumen>('/api/recetas', 'POST', { consulta_id: consultaId, medicamentos: limpiar(ms) })
+/** `llave` identifica este intento: repetirlo tras perder la respuesta devuelve la misma receta. */
+export const emitir = (consultaId: string, ms: Medicamento[], llave: string) =>
+  pedir<Resumen>('/api/recetas', 'POST', { consulta_id: consultaId, medicamentos: limpiar(ms) }, llave)
 export const deLaConsulta = (consultaId: string) => pedir<Resumen[]>(`/api/recetas?consulta_id=${consultaId}`)
 export const cancelar = (id: string, motivo: string) => pedir<Resumen>(`/api/recetas/${id}/cancelar`, 'POST', { motivo })
 export const frecuentes = () => pedir<Frecuente[]>('/api/recetas-frecuentes')

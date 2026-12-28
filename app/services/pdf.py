@@ -39,6 +39,28 @@ def escapar(valor: object) -> str:
     return html.escape(str(valor), quote=True)
 
 
+def partir_palabras(texto: str, maximo: int = 16) -> str:
+    """Deja que el PDF corte las palabras muy largas sin partir cantidades ni unidades.
+
+    Solo se tocan las palabras de más de `maximo` letras: primero tras `/ , ; -`, y lo que siga
+    largo y sin dígitos en trozos. Una palabra con dígitos (`12.5`, `0.4 mL`) no se parte por dentro.
+    """
+
+    def palabra(p: str) -> str:
+        if len(p) <= maximo:
+            return p
+        piezas = re.sub(r"([/,;-])(?=\S)", r"\1 ", p).split(" ")
+        salida = []
+        for pieza in piezas:
+            if len(pieza) > maximo and not re.search(r"\d", pieza):
+                salida += [pieza[i : i + maximo] for i in range(0, len(pieza), maximo)]
+            else:
+                salida.append(pieza)
+        return " ".join(salida)
+
+    return re.sub(r"\S+", lambda m: palabra(m.group()), texto)
+
+
 def render(plantilla: str, **valores: object) -> str:
     """Rellena `app/templates/pdf/<plantilla>.html`: cada `${nombre}` se escapa, salvo un `Html`."""
     if not _NOMBRE.fullmatch(plantilla):

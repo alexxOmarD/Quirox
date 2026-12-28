@@ -770,3 +770,142 @@ def test_cada_hoja_lleva_folio_y_paciente(medico, perfil):
         assert "REC-000001" in plano(pagina.extract_text()) and "Paciente Ficticia" in plano(
             pagina.extract_text()
         )
+
+
+# --- Reintento seguro: Idempotency-Key ----------------------------------------------------------
+
+
+def emitir_con_llave(cliente, consulta: dict, llave, medicamentos=None):
+    return cliente.post(
+        "/api/recetas",
+        json={"consulta_id": consulta["id"], "medicamentos": medicamentos or [MEDICAMENTO]},
+        headers={"Idempotency-Key": str(llave)},
+    )
+
+
+def test_reintentar_con_la_misma_llave_no_crea_otra_receta(medico, perfil, admin):
+    consulta = nota(medico, perfil)
+    llave = uuid.uuid4()
+
+    primera = emitir_con_llave(medico, consulta, llave)
+    repetida = emitir_con_llave(medico, consulta, llave)
+
+    assert primera.status_code == 201 and repetida.status_code == 200
+    assert repetida.json() == primera.json()
+    assert (
+        uno(
+            admin, "SELECT count(*) FROM recetas WHERE consultorio_id = :c", c=perfil["consultorio"]
+        )
+        == 1
+    )
+    assert acciones(admin, perfil) == ["receta.emitida"]
+
+
+def test_la_misma_llave_con_otros_medicamentos_es_conflicto(medico, perfil, admin):
+    consulta = nota(medico, perfil)
+    llave = uuid.uuid4()
+    emitir_con_llave(medico, consulta, llave)
+
+    otra = emitir_con_llave(medico, consulta, llave, [OTRO])
+
+    assert otra.status_code == 409
+    assert (
+        uno(
+            admin, "SELECT count(*) FROM recetas WHERE consultorio_id = :c", c=perfil["consultorio"]
+        )
+        == 1
+    )
+
+
+def test_llaves_distintas_dan_recetas_distintas(medico, perfil):
+    consulta = nota(medico, perfil)
+
+    a = emitir_con_llave(medico, consulta, uuid.uuid4())
+    b = emitir_con_llave(medico, consulta, uuid.uuid4())
+
+    assert (a.json()["folio"], b.json()["folio"]) == ("REC-000001", "REC-000002")
+
+
+def test_llave_que_no_es_uuid_se_rechaza(medico, perfil):
+    consulta = nota(medico, perfil)
+
+    respuesta = emitir_con_llave(medico, consulta, "no-es-uuid")
+
+    assert respuesta.status_code == 400
+
+
+def test_dos_reintentos_a_la_vez_crean_una_sola_receta(medico, perfil, app_real, admin):
+    consulta = nota(medico, perfil)
+    llave = uuid.uuid4()
+    clientes = [sesion(app_real, perfil["correo_medico"]) for _ in range(4)]
+
+    with ThreadPoolExecutor(4) as pool:
+        respuestas = list(pool.map(lambda c: emitir_con_llave(c, consulta, llave), clientes))
+
+    assert sorted(r.status_code for r in respuestas) == [200, 200, 200, 201]
+    assert len({r.json()["folio"] for r in respuestas}) == 1
+    assert (
+        uno(
+            admin, "SELECT count(*) FROM recetas WHERE consultorio_id = :c", c=perfil["consultorio"]
+        )
+        == 1
+    )
+
+
+def test_la_llave_de_otro_consultorio_no_se_ve(app_real, medico, perfil, admin):
+    llave = uuid.uuid4()
+    emitir_con_llave(medico, nota(medico, perfil), llave)
+    ajeno = crear_consultorio(admin)
+    with admin.begin() as c:
+        c.execute(
+            text("UPDATE usuarios SET cedula='1', institucion_titulo='U' WHERE id = :u"),
+            {"u": ajeno["medico"]},
+        )
+        c.execute(
+            text("UPDATE consultorios SET domicilio='Calle' WHERE id = :c"),
+            {"c": ajeno["consultorio"]},
+        )
+    otro = sesion(app_real, ajeno["correo_medico"])
+
+    respuesta = emitir_con_llave(otro, nota(otro, ajeno), llave)
+
+    assert respuesta.status_code == 201 and respuesta.json()["folio"] == "REC-000001"
+
+
+# --- Cantidades y unidades no se parten ---------------------------------------------------------
+
+
+def test_dosis_y_cantidades_no_se_parten_en_el_pdf(medico, perfil):
+    consulta = nota(medico, perfil)
+    largos = [
+        {
+            **MEDICAMENTO,
+            "dosis": "Una dosis 12.5 mg",
+            "presentacion": "Jeringa prellenada 40 mg/0.4 mL",
+        },
+        {
+            **OTRO,
+            "dosis": "40 mg/0.4 mL",
+            "generico": "Trimetoprima/sulfametoxazol",
+            "via": "Intramuscular",
+        },
+    ]
+    receta = emitir(medico, consulta, largos).json()
+
+    contenido = medico.get(f"/api/recetas/{receta['id']}/pdf").content
+
+    texto = plano(texto_del_pdf(contenido))
+    assert "12.5 mg" in texto and "40 mg/0.4 mL" in texto
+    assert _solapes(contenido) == []
+
+
+def test_partir_palabras_solo_corta_las_largas_sin_digitos():
+    assert pdf.partir_palabras("Una dosis 12.5 mg") == "Una dosis 12.5 mg"
+    assert pdf.partir_palabras("40 mg/0.4 mL") == "40 mg/0.4 mL"
+    assert pdf.partir_palabras("Trimetoprima/sulfametoxazol") == "Trimetoprima/ sulfametoxazol"
+    largo = "a" * 40
+    partes = pdf.partir_palabras(largo).split(" ")
+    assert "".join(partes) == largo and all(len(p) <= 16 for p in partes)
+    assert (
+        pdf.partir_palabras("x" * 5 + "1" + "y" * 40) == "x" * 5 + "1" + "y" * 40
+    )  # con dígitos: intacta

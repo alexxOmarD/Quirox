@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import Field, StringConstraints
 
@@ -105,6 +105,8 @@ def _errores() -> Iterator[None]:
         raise _json(403, "solo quien la escribió puede hacerlo") from None
     except recetas.ConsultaDescartada:
         raise _json(409, "la consulta fue descartada") from None
+    except recetas.LlaveReutilizada:
+        raise _json(409, "esa Idempotency-Key ya se usó en otra petición") from None
     except recetas.YaCancelada:
         raise _json(409, "la receta ya está cancelada") from None
     except recetas.NombreRepetido:
@@ -142,13 +144,23 @@ def vista_previa(datos: RecetaCrear, db: BaseDatos, usuario: UsuarioActual):
 
 @router.post("/recetas", status_code=201, dependencies=[Depends(requiere("receta", "crear"))])
 @_atender
-def emitir(datos: RecetaCrear, db: BaseDatos, usuario: UsuarioActual):
-    receta, renglones = recetas.emitir(
-        db, usuario, datos.consulta_id, [m.model_dump() for m in datos.medicamentos]
+def emitir(
+    datos: RecetaCrear,
+    db: BaseDatos,
+    usuario: UsuarioActual,
+    llave: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+):
+    """Con `Idempotency-Key` (un UUID), repetir la petición devuelve la receta ya emitida (200)."""
+    try:
+        clave = uuid.UUID(llave) if llave is not None else None
+    except ValueError:
+        return JSONResponse({"detail": "la Idempotency-Key debe ser un UUID"}, 400)
+    receta, renglones, nueva = recetas.emitir(
+        db, usuario, datos.consulta_id, [m.model_dump() for m in datos.medicamentos], clave
     )
     respuesta = _detalle(receta, renglones)
     db.commit()
-    return JSONResponse(respuesta.model_dump(mode="json"), 201)
+    return JSONResponse(respuesta.model_dump(mode="json"), 201 if nueva else 200)
 
 
 @router.get("/recetas", dependencies=[Depends(requiere("receta", "leer"))])

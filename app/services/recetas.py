@@ -7,6 +7,8 @@ entran en la misma transacción, así que aquí ninguna función confirma: lo ha
 Este módulo no importa nada de IA (X9, `receta_no_importa_proveedores_de_ia`).
 """
 
+import hashlib
+import json
 import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -17,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models.acceso import Consultorio, Usuario
 from app.models.agenda import Paciente
+from app.models.cobros import LlaveIdempotencia
 from app.models.expediente import Consulta, Receta, RecetaFrecuente, RecetaMedicamento
 from app.services import bitacora, pdf
 from app.services.auth import UsuarioSesion
@@ -39,6 +42,10 @@ class ConsultaDescartada(Exception):
 
 class YaCancelada(Exception):
     pass
+
+
+class LlaveReutilizada(Exception):
+    """La Idempotency-Key ya se usó en otra petición."""
 
 
 class NombreRepetido(Exception):
@@ -134,13 +141,17 @@ def vista_previa(
 # --- Emisión ------------------------------------------------------------------------------------
 
 
-def _siguiente_folio(db: Session, consultorio_id: uuid.UUID) -> str:
-    """`REC-000123`, consecutivo por consultorio. El candado dura hasta el commit: dos recetas a
-    la vez no leen el mismo máximo."""
+def _candado(db: Session, consultorio_id: uuid.UUID) -> None:
+    """Un solo emisor a la vez por consultorio, hasta el commit: ni dos folios iguales ni dos
+    reintentos con la misma llave que se pisen."""
     db.execute(
         text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
         {"k": f"folio-receta:{consultorio_id}"},
     )
+
+
+def _siguiente_folio(db: Session, consultorio_id: uuid.UUID) -> str:
+    """`REC-000123`, consecutivo por consultorio (con el candado de `_candado` ya tomado)."""
     ultimo = db.scalar(
         text(
             "SELECT coalesce(max(substring(folio from 5)::int), 0) FROM recetas "
@@ -151,12 +162,50 @@ def _siguiente_folio(db: Session, consultorio_id: uuid.UUID) -> str:
     return f"REC-{ultimo + 1:06d}"
 
 
+def _huella(consulta_id: uuid.UUID, medicamentos: list[dict]) -> str:
+    canonico = json.dumps(["receta", str(consulta_id), medicamentos], sort_keys=True)
+    return hashlib.sha256(canonico.encode()).hexdigest()
+
+
+def _previa(
+    db: Session, quien: UsuarioSesion, llave: uuid.UUID | None, huella: str
+) -> uuid.UUID | None:
+    """La receta que creó la primera vez esta misma petición; otra petición con la llave, conflicto."""
+    if llave is None:
+        return None
+    previa = db.scalar(
+        select(LlaveIdempotencia).where(
+            LlaveIdempotencia.consultorio_id == quien.consultorio_id,
+            LlaveIdempotencia.llave == str(llave),
+        )
+    )
+    if previa is None:
+        return None
+    if previa.huella != huella or previa.operacion != "receta" or previa.usuario_id != quien.id:
+        raise LlaveReutilizada
+    return previa.recurso_id
+
+
 def emitir(
-    db: Session, quien: UsuarioSesion, consulta_id: uuid.UUID, medicamentos: list[dict]
-) -> tuple[Receta, list[RecetaMedicamento]]:
+    db: Session,
+    quien: UsuarioSesion,
+    consulta_id: uuid.UUID,
+    medicamentos: list[dict],
+    llave: uuid.UUID | None = None,
+) -> tuple[Receta, list[RecetaMedicamento], bool]:
     """X1, X4, X7: guarda una copia de los datos de quien prescribe y del paciente, de modo que
-    reimprimir dé lo mismo aunque el perfil cambie después."""
+    reimprimir dé lo mismo aunque el perfil cambie después.
+
+    Con `llave`, repetir la misma petición (por ejemplo tras perder la respuesta) devuelve la
+    receta ya emitida en lugar de crear otra. El último valor dice si se creó ahora."""
     consulta = _consulta_propia(db, quien, consulta_id)
+    medicamentos = _medicamentos(medicamentos)
+    huella = _huella(consulta.id, medicamentos)
+    _candado(db, quien.consultorio_id)
+    ya = _previa(db, quien, llave, huella)
+    if ya is not None:
+        receta, renglones = leer(db, quien.consultorio_id, ya)
+        return receta, renglones, False
     emisor = datos_del_emisor(db, quien)
     paciente = _paciente(db, quien, consulta)
     receta_id = uuid.uuid4()
@@ -183,12 +232,23 @@ def emitir(
             orden=i,
             **medicamento,
         )
-        for i, medicamento in enumerate(_medicamentos(medicamentos), start=1)
+        for i, medicamento in enumerate(medicamentos, start=1)
     ]
     db.add_all(renglones)
+    if llave is not None:
+        db.add(
+            LlaveIdempotencia(
+                consultorio_id=quien.consultorio_id,
+                usuario_id=quien.id,
+                llave=str(llave),
+                operacion="receta",
+                huella=huella,
+                recurso_id=receta.id,
+            )
+        )
     db.flush()
     bitacora.registrar(db, quien, "receta.emitida", "receta", receta.id)
-    return receta, renglones
+    return receta, renglones, True
 
 
 def _renglones(db: Session, receta: Receta) -> list[RecetaMedicamento]:
@@ -253,7 +313,10 @@ def documento(receta: Receta, renglones: list[RecetaMedicamento]) -> str:
     """El HTML de la receta, solo con la copia de la emisión y los renglones guardados."""
     filas = "".join(
         "<tr>"
-        + "".join(f'<td class="celda">{pdf.escapar(getattr(m, campo))}</td>' for campo in CAMPOS)
+        + "".join(
+            f'<td class="celda">{pdf.escapar(pdf.partir_palabras(getattr(m, campo)))}</td>'
+            for campo in CAMPOS
+        )
         + "</tr>"
         for m in renglones
     )

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Chip, SectionHeader, Surface } from '../../lib/ui'
 import {
   CAMPOS, cancelar, completo, deLaConsulta, dia, emitir, frecuentes, guardarFrecuente, mensajeDe,
-  ErrorApi, ErrorLocal, urlDelPdf, vacio, vistaPrevia, type Frecuente, type Medicamento, type Resumen, type Vista,
+  ErrorLocal, urlDelPdf, vacio, vistaPrevia, type Frecuente, type Medicamento, type Resumen, type Vista,
 } from './datos'
 
 type Props = { consultaId: string; alAbrir?: (abierta: boolean) => void }
@@ -16,7 +16,7 @@ const base =
 export function Recetas({ consultaId, alAbrir }: Props) {
   const raiz = useRef<HTMLDivElement>(null)
   const [intento, setIntento] = useState(false)
-  const [sinConfirmar, setSinConfirmar] = useState(false)
+  const llave = useRef<string | null>(null)
   const [paso, setPaso] = useState<Paso>('cerrada')
   const [medicamentos, setMedicamentos] = useState<Medicamento[]>([vacio()])
   const [previa, setPrevia] = useState<Vista | null>(null)
@@ -83,35 +83,17 @@ export function Recetas({ consultaId, alAbrir }: Props) {
 
   const emitirYa = () =>
     correr(async () => {
-      const conocidas = new Set(emitidas.map((r) => r.id))
-      try {
-        const receta = await emitir(consultaId, medicamentos)
-        terminarEmision(receta)
-      } catch (falla) {
-        if (falla instanceof ErrorApi) throw falla
-        // Se perdió la respuesta: puede que la receta sí se haya emitido. Antes de dejar repetir se
-        // consulta la lista; si hay una nueva, esa es la emisión y no se crea otra.
-        let actuales: Resumen[]
-        try {
-          actuales = await deLaConsulta(consultaId)
-        } catch {
-          setSinConfirmar(true)
-          throw new ErrorLocal('No se pudo confirmar si la receta se emitió. Vuelve a abrir la nota y revisa las recetas antes de repetirla.')
-        }
-        const nueva = actuales.find((r) => !conocidas.has(r.id))
-        if (!nueva) throw falla
-        setEmitidas(actuales)
-        terminarEmision(nueva, false)
-      }
+      // La llave sigue siendo la misma mientras no cambie lo que se emite: si se perdió la
+      // respuesta, repetir devuelve la receta ya emitida en vez de crear otra.
+      llave.current ??= crypto.randomUUID()
+      const receta = await emitir(consultaId, medicamentos, llave.current)
+      llave.current = null
+      setEmitidas((r) => [receta, ...r.filter((x) => x.id !== receta.id)])
+      setMedicamentos([vacio()])
+      setPrevia(null)
+      setPaso('cerrada')
+      setAviso(`Receta ${receta.folio} emitida. Descárgala, imprímela y fírmala a mano.`)
     })
-
-  function terminarEmision(receta: Resumen, agregar = true) {
-    if (agregar) setEmitidas((r) => [receta, ...r])
-    setMedicamentos([vacio()])
-    setPrevia(null)
-    setPaso('cerrada')
-    setAviso(`Receta ${receta.folio} emitida. Descárgala, imprímela y fírmala a mano.`)
-  }
 
   const guardarPlantilla = () =>
     correr(async () => {
@@ -223,8 +205,8 @@ export function Recetas({ consultaId, alAbrir }: Props) {
         </div>
         {error && <p role="alert" className="mt-4 text-bad">{error}</p>}
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button disabled={ocupado || sinConfirmar} onClick={() => void emitirYa()}>{ocupado ? 'Emitiendo…' : 'Emitir receta'}</Button>
-          <Button variant="ghost" disabled={ocupado} onClick={() => setPaso('editando')}>Seguir editando</Button>
+          <Button disabled={ocupado} onClick={() => void emitirYa()}>{ocupado ? 'Emitiendo…' : 'Emitir receta'}</Button>
+          <Button variant="ghost" disabled={ocupado} onClick={() => { llave.current = null; setPaso('editando') }}>Seguir editando</Button>
         </div>
       </Surface></div>
     )
