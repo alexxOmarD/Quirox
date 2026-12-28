@@ -3,7 +3,7 @@
 @import '@fontsource/karla/latin-600.css';
 @import 'tailwindcss';
 
-/* Tokens del design lock (QRX-008). Las pantallas usan estos nombres, nunca colores sueltos. */
+/* Tokens del design lock (QRX-008), en claro desde QRX-040. Las pantallas usan estos nombres, nunca colores sueltos. */
 @theme {
   --font-display: 'M PLUS Rounded 1c', ui-rounded, system-ui, sans-serif;
   --font-sans: 'Karla', ui-sans-serif, system-ui, sans-serif;
@@ -17,32 +17,32 @@
   --text-4xl: 2.5rem;
   --text-hero: 3rem;
 
-  --color-bg: #10151a;
-  --color-surface: #1a222a;
-  --color-surface-2: #222d37;
-  --color-line: #2c3a46;
-  --color-text: #eef2f4;
-  --color-text-2: #9aa8b3;
-  --color-accent: #6fd3b0;
-  --color-accent-ink: #0b1a14;
-  --color-ok: #6fd3b0;
-  --color-ok-ink: #08241a;
-  --color-warn: #f0b35a;
+  --color-bg: #eaf1f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #dfe9f2;
+  --color-line: #c6d5e2;
+  --color-text: #0f1f33;
+  --color-text-2: #465a70;
+  --color-accent: #1a56a6;
+  --color-accent-ink: #ffffff;
+  --color-ok: #1f7a4d;
+  --color-ok-ink: #ffffff;
+  --color-warn: #f3b84b;
   --color-warn-ink: #2a1a00;
-  --color-bad: #f08a7e;
-  --color-bad-ink: #2e0b07;
+  --color-bad: #b3261e;
+  --color-bad-ink: #ffffff;
 
   --radius-sm: 0.5rem;
   --radius-md: 1rem;
   --radius-lg: 1.5rem;
-  --shadow-1: 0 8px 24px rgb(0 0 0 / 0.28);
+  --shadow-1: 0 8px 24px rgb(15 31 51 / 0.14);
 
   --ease-quirox: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     background: var(--color-bg);
   }
   body {

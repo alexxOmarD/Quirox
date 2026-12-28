@@ -1,13 +1,15 @@
-import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { CalendarBlank, CaretLeft, CaretRight, FirstAidKit } from '@phosphor-icons/react'
 import { useEffect, useMemo, useState, type DragEvent } from 'react'
 import { conectarTiempoReal } from '../../lib/realtime'
 import { Button, Chip, Legend, PageHeader, PageLayout, SectionHeader, Surface, cx } from '../../lib/ui'
+import { Cirugias } from './Cirugias'
 import {
   DIAS,
   HORAS,
   MINUTOS_CITA,
   ErrorApi,
   cancelar,
+  cirugiasDe,
   citasDe,
   confirmar,
   conHora,
@@ -19,6 +21,7 @@ import {
   opciones,
   reprogramar,
   sumarDias,
+  type Cirugia,
   type Cita,
   type Opciones,
   type Solicitud,
@@ -41,6 +44,7 @@ const bloque: Record<Cita['estado'], string> = {
 const nombreDia = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric' })
 const rangoSemana = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' })
 
+type Quirofano = { vista: string; cirugias: Cirugia[]; fallo: boolean }
 type Datos = { clave: string; citas: Cita[]; solicitudes: Solicitud[] } | { clave: string; error: true }
 
 export default function Agenda() {
@@ -50,6 +54,7 @@ export default function Agenda() {
   const [opc, setOpc] = useState<Opciones | null>(null)
   const [version, setVersion] = useState(0)
   const [datos, setDatos] = useState<Datos | null>(null)
+  const [quirofano, setQuirofano] = useState<Quirofano | null>(null)
   const [elegida, setElegida] = useState<string | null>(null)
   const [arrastrando, setArrastrando] = useState<string | null>(null)
   const [seleccion, setSeleccion] = useState<Cita | null>(null)
@@ -79,11 +84,24 @@ export default function Agenda() {
     return () => control.abort()
   }, [clave, lunes, medico, sede])
 
+  // Aparte de las citas: no dependen de la sede, y si fallan la agenda sigue en pie.
+  const vista = `${lunes.toISOString()}|${medico}`
+  useEffect(() => {
+    if (!medico) return
+    const control = new AbortController()
+    cirugiasDe(lunes, sumarDias(lunes, 7), medico, control.signal)
+      .then((cirugias) => setQuirofano({ vista, cirugias, fallo: false }))
+      .catch(() => {
+        if (!control.signal.aborted) setQuirofano({ vista, cirugias: [], fallo: true })
+      })
+    return () => control.abort()
+  }, [vista, lunes, medico, version])
+
   useEffect(
     () =>
       conectarTiempoReal({
         onEvento: (e) => {
-          if (['cita.creada', 'cita.actualizada', 'solicitud.creada'].includes(e.tipo)) setVersion((v) => v + 1)
+          if (['cita.creada', 'cita.actualizada', 'solicitud.creada', 'cirugia.registrada'].includes(e.tipo)) setVersion((v) => v + 1)
         },
       }),
     [],
@@ -91,6 +109,7 @@ export default function Agenda() {
 
   const listo = datos !== null && datos.clave === clave && !('error' in datos)
   const citas = useMemo(() => (datos && 'citas' in datos ? datos.citas : []), [datos])
+  const cirugias = quirofano?.vista === vista ? quirofano.cirugias : []
   const solicitudes = datos && 'solicitudes' in datos ? datos.solicitudes : []
   const fallo = datos !== null && datos.clave === clave && 'error' in datos
   const dias = Array.from({ length: DIAS }, (_, i) => sumarDias(lunes, i))
@@ -180,73 +199,93 @@ export default function Agenda() {
       <PageLayout
         recipe="calendar"
         main={
-          <Surface className="overflow-x-auto" size="sm">
-            {fallo ? (
-              <div className="grid gap-3 p-4">
-                <p role="alert" className="text-bad">No se pudo cargar la agenda.</p>
-                <div><Button variant="secondary" size="sm" onClick={() => setVersion((v) => v + 1)}>Reintentar</Button></div>
-              </div>
-            ) : opc && opc.sedes.length === 0 ? (
-              <p className="p-4 text-text-2">Este consultorio aún no tiene sedes: sin una sede no se pueden agendar citas.</p>
-            ) : (
-              <div
-                className={cx('grid min-w-[44rem] gap-px', !listo && 'opacity-60')}
-                style={{ gridTemplateColumns: '3.5rem repeat(5, minmax(0, 1fr))' }}
-                aria-busy={!listo}
-              >
-                <div />
-                {dias.map((d) => (
-                  <div key={d.toISOString()} className="pb-2 text-center text-xs font-semibold text-text-2">{nombreDia.format(d)}</div>
-                ))}
-                {HORAS.map((hora) => (
-                  <Fila key={hora} hora={hora}>
-                    {dias.map((dia) => {
-                      const inicioCelda = conHora(dia, hora)
-                      const finCelda = new Date(inicioCelda.getTime() + 3_600_000)
-                      const aqui = citas.filter((c) => new Date(c.inicio) >= inicioCelda && new Date(c.inicio) < finCelda)
-                      const libre = !ocupado(citas, inicioCelda, new Date(inicioCelda.getTime() + MINUTOS_CITA * 60_000))
-                      return (
-                        <div
-                          key={dia.toISOString()}
-                          className={cx('relative h-14 border-t border-line', elegida && libre && 'cursor-pointer hover:bg-surface-2')}
-                          onClick={() => elegida && soltar(dia, hora)}
-                          {...alSoltar(dia, hora)}
-                        >
-                          {aqui.map((c) => {
-                            const minutos = (new Date(c.inicio).getMinutes() / 60) * ALTO
-                            const duracion = (new Date(c.fin).getTime() - new Date(c.inicio).getTime()) / 3_600_000
-                            return (
-                              <button
-                                key={c.id}
-                                type="button"
-                                draggable={c.estado === 'por_confirmar' || c.estado === 'confirmada'}
-                                onDragStart={(e) => { e.dataTransfer.setData('cita', c.id); setArrastrando(c.id) }}
-                                onDragEnd={() => setArrastrando(null)}
-                                onClick={(e) => { e.stopPropagation(); setSeleccion(c) }}
-                                className={cx(
-                                  'absolute inset-x-1 z-[1] overflow-hidden rounded-sm px-2 py-1 text-left text-xs',
-                                  bloque[c.estado],
-                                  arrastrando === c.id && 'opacity-50',
-                                  seleccion?.id === c.id && 'outline-2 outline-accent',
-                                )}
-                                style={{ top: `calc(${minutos}rem + 0.25rem)`, height: `calc(${duracion} * ${ALTO}rem - 0.5rem)` }}
-                              >
-                                <b className="flex items-center gap-1 truncate">
-                                  {c.estado === 'confirmada' && <span aria-label="Confirmada" className="size-2 shrink-0 rounded-full bg-ok" />}
-                                  {c.paciente_nombre}
-                                </b>
-                                <span className="block truncate">{c.tipo}</span>
-                              </button>
-                            )
-                          })}
-                        </div>
-                      )
-                    })}
-                  </Fila>
-                ))}
-              </div>
-            )}
-          </Surface>
+          <div className="grid gap-4">
+            <Cirugias
+              cirugias={cirugias}
+              fallo={quirofano?.vista === vista && quirofano.fallo}
+              alReintentar={() => setVersion((v) => v + 1)}
+            />
+            <Surface className="overflow-x-auto" size="sm">
+              {fallo ? (
+                <div className="grid gap-3 p-4">
+                  <p role="alert" className="text-bad">No se pudo cargar la agenda.</p>
+                  <div><Button variant="secondary" size="sm" onClick={() => setVersion((v) => v + 1)}>Reintentar</Button></div>
+                </div>
+              ) : opc && opc.sedes.length === 0 ? (
+                <p className="p-4 text-text-2">Este consultorio aún no tiene sedes: sin una sede no se pueden agendar citas.</p>
+              ) : (
+                <div
+                  className={cx('grid min-w-[44rem] gap-px', !listo && 'opacity-60')}
+                  style={{ gridTemplateColumns: '3.5rem repeat(5, minmax(0, 1fr))' }}
+                  aria-busy={!listo}
+                >
+                  <div />
+                  {dias.map((d) => (
+                    <div key={d.toISOString()} className="pb-2 text-center text-xs font-semibold text-text-2">{nombreDia.format(d)}</div>
+                  ))}
+                  {HORAS.map((hora) => (
+                    <Fila key={hora} hora={hora}>
+                      {dias.map((dia) => {
+                        const inicioCelda = conHora(dia, hora)
+                        const finCelda = new Date(inicioCelda.getTime() + 3_600_000)
+                        const aqui = citas.filter((c) => new Date(c.inicio) >= inicioCelda && new Date(c.inicio) < finCelda)
+                        const libre = !ocupado(citas, inicioCelda, new Date(inicioCelda.getTime() + MINUTOS_CITA * 60_000))
+                        return (
+                          <div
+                            key={dia.toISOString()}
+                            className={cx('relative h-14 border-t border-line', elegida && libre && 'cursor-pointer hover:bg-surface-2')}
+                            onClick={() => elegida && soltar(dia, hora)}
+                            {...alSoltar(dia, hora)}
+                          >
+                            {cirugias
+                              .filter((c) => new Date(c.fecha) >= inicioCelda && new Date(c.fecha) < finCelda)
+                              .map((c) => (
+                                <span
+                                  key={c.id}
+                                  role="img"
+                                  aria-label={`Cirugía: ${c.procedimiento}`}
+                                  title={`Cirugía: ${c.procedimiento}`}
+                                  className="pointer-events-none absolute right-2 bottom-1 z-[2] grid size-6 place-items-center rounded-full bg-bad text-bad-ink"
+                                >
+                                  <FirstAidKit size={16} weight="fill" aria-hidden />
+                                </span>
+                              ))}
+                            {aqui.map((c) => {
+                              const minutos = (new Date(c.inicio).getMinutes() / 60) * ALTO
+                              const duracion = (new Date(c.fin).getTime() - new Date(c.inicio).getTime()) / 3_600_000
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  draggable={c.estado === 'por_confirmar' || c.estado === 'confirmada'}
+                                  onDragStart={(e) => { e.dataTransfer.setData('cita', c.id); setArrastrando(c.id) }}
+                                  onDragEnd={() => setArrastrando(null)}
+                                  onClick={(e) => { e.stopPropagation(); setSeleccion(c) }}
+                                  className={cx(
+                                    'absolute inset-x-1 z-[1] overflow-hidden rounded-sm px-2 py-1 text-left text-xs',
+                                    bloque[c.estado],
+                                    arrastrando === c.id && 'opacity-50',
+                                    seleccion?.id === c.id && 'outline-2 outline-accent',
+                                  )}
+                                  style={{ top: `calc(${minutos}rem + 0.25rem)`, height: `calc(${duracion} * ${ALTO}rem - 0.5rem)` }}
+                                >
+                                  <b className="flex items-center gap-1 truncate">
+                                    {c.estado === 'confirmada' && <span aria-label="Confirmada" className="size-2 shrink-0 rounded-full bg-ok" />}
+                                    {c.paciente_nombre}
+                                  </b>
+                                  <span className="block truncate">{c.tipo}</span>
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )
+                      })}
+                    </Fila>
+                  ))}
+                </div>
+              )}
+            </Surface>
+          </div>
         }
         aside={
           <Surface>
@@ -304,6 +343,7 @@ export default function Agenda() {
                 { label: 'Por confirmar', tone: 'warn' },
                 { label: 'Confirmada', tone: 'ok' },
                 { label: 'Cancelada', tone: 'neutral' },
+                { label: 'Cirugía', tone: 'bad' },
               ]}
             />
           </Surface>

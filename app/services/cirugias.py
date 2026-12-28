@@ -90,10 +90,14 @@ def registrar(
 
 
 def listar(
-    db: Session, consultorio_id: uuid.UUID, desde: datetime, hasta: datetime
+    db: Session,
+    consultorio_id: uuid.UUID,
+    desde: datetime,
+    hasta: datetime,
+    medico_id: uuid.UUID | None = None,
 ) -> list[tuple[Caso, str]]:
     """Las del rango [desde, hasta), para el calendario; las canceladas no aparecen."""
-    filas = db.execute(
+    consulta = (
         select(Caso, Paciente.nombre)
         .join(
             Paciente,
@@ -107,4 +111,6 @@ def listar(
         )
         .order_by(Caso.fecha, Caso.id)
     )
-    return [tuple(f) for f in filas]
+    if medico_id is not None:
+        consulta = consulta.where(Caso.medico_id == medico_id)
+    return [tuple(f) for f in db.execute(consulta)]

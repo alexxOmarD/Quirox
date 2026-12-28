@@ -1,4 +1,4 @@
-// Acceso a /api/citas y a la bandeja de solicitudes que alimenta la agenda.
+// Acceso a /api/citas, a /api/cirugias y a la bandeja de solicitudes que alimenta la agenda.
 
 export type EstadoCita = 'por_confirmar' | 'confirmada' | 'atendida' | 'cancelada'
 
@@ -30,6 +30,15 @@ export type Solicitud = {
 
 export type Duplicado = { id: string; nombre: string; telefono: string | null }
 
+export type Cirugia = {
+  id: string
+  fecha: string
+  procedimiento: string
+  hospital: string | null
+  origen: 'programada' | 'urgencia'
+  paciente_nombre: string
+}
+
 export class ErrorApi extends Error {
   estado: number
   duplicados: Duplicado[]
@@ -59,6 +68,11 @@ export function citasDe(desde: Date, hasta: Date, medico: string, sede: string, 
   if (medico) p.set('medico_id', medico)
   if (sede) p.set('sede_id', sede)
   return pedir<Cita[]>(`/api/citas?${p}`, { signal: senal })
+}
+
+export function cirugiasDe(desde: Date, hasta: Date, medico: string, senal?: AbortSignal) {
+  const p = new URLSearchParams({ desde: desde.toISOString(), hasta: hasta.toISOString(), medico_id: medico })
+  return pedir<Cirugia[]>(`/api/cirugias?${p}`, { signal: senal })
 }
 
 export const nuevas = async (senal?: AbortSignal) =>
