@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from app.models.acceso import Usuario
 from app.models.agenda import Cita, Paciente, Sede, Solicitud
 from app.models.expediente import Consentimiento
-from app.services import pacientes, tiempo_real
+from app.services import bitacora, pacientes, tiempo_real
+from app.services.auth import UsuarioSesion
 
 EMPALME = "23P01"  # exclusion_violation
 ACTIVAS = ("por_confirmar", "confirmada")
@@ -70,7 +71,7 @@ def _ligar_consentimiento(
 
 def crear(
     db: Session,
-    consultorio_id: uuid.UUID,
+    quien: UsuarioSesion,
     *,
     medico_id: uuid.UUID,
     sede_id: uuid.UUID,
@@ -81,6 +82,7 @@ def crear(
     solicitud_id: uuid.UUID | None,
     confirmar_duplicado: bool,
 ) -> Resultado:
+    consultorio_id = quien.consultorio_id
     medico = db.scalar(
         select(Usuario).where(
             Usuario.id == medico_id,
@@ -146,6 +148,7 @@ def crear(
             _ligar_consentimiento(db, consultorio_id, solicitud, paciente)
         datos["solicitud_id"] = str(solicitud.id)
     tiempo_real.publicar(db, "cita.creada", datos)
+    bitacora.registrar(db, quien, "cita.creada", "cita", cita.id)
     db.commit()
     return Resultado(cita=cita)
 

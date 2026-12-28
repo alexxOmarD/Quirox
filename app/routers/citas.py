@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import AwareDatetime, StringConstraints, model_validator
 
-from app.deps import BaseDatos, ConsultorioActual, requiere
+from app.deps import BaseDatos, ConsultorioActual, UsuarioActual, requiere
 from app.routers.pacientes import aviso_duplicado
 from app.schemas.base import Entrada, Salida
 from app.services import citas
@@ -90,9 +90,9 @@ def _responder(resultado: citas.Resultado) -> CitaLeer:
 
 
 @router.post("", status_code=201, dependencies=[Depends(requiere("cita", "crear"))])
-def crear(datos: CitaCrear, db: BaseDatos, consultorio: ConsultorioActual):
+def crear(datos: CitaCrear, db: BaseDatos, usuario: UsuarioActual):
     resultado = citas.crear(
-        db, consultorio, medico_id=datos.medico_id, sede_id=datos.sede_id, inicio=datos.inicio, fin=datos.fin,
+        db, usuario, medico_id=datos.medico_id, sede_id=datos.sede_id, inicio=datos.inicio, fin=datos.fin,
         tipo=datos.tipo, paciente_id=datos.paciente_id, solicitud_id=datos.solicitud_id,
         confirmar_duplicado=datos.confirmar_duplicado,
     )  # fmt: skip
