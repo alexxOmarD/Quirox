@@ -33,3 +33,18 @@ Append-only; the last section of an ID replaces its section in the backlog. Why:
 - **Verify:** `uv run pytest -q app/tests/test_dictado.py && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** definir las interfaces `Transcriptor` y `Estructurador` en `app/services/proveedores_ia.py` con sus Fakes
 
+
+## QRX-016 · Dictado por voz que llena la nota (paso 3)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 day
+- **Rubric / Spec:** IDEA.md §4 paso 3 · §5 · `docs/spikes/dictado.md`
+- **Depends on:** QRX-001, QRX-005, QRX-011, QRX-015
+- **Paths:** app/routers/dictado.py, app/services/dictado.py, app/services/proveedores_ia.py, app/tests/test_dictado.py, web/src/features/dictado/, app/services/almacenamiento.py, web/src/features/consulta/Editor.tsx
+- **Freeze-Allowed:** no
+- **Acceptance:** Grabar en el celular, transcribir y proponer la nota por secciones como borrador; el médico acepta, edita o descarta, La salida del LLM se valida contra el schema de Consulta; un campo que no viene en el dictado queda vacío, nunca se inventa, Interfaces de transcripción y LLM con Fakes; si el proveedor falla, el audio se guarda y se puede capturar a mano, Cada sugerencia queda en la bitácora de IA con su resultado, Recipe: flow · Hero: botón de dictado
+- **Tests:** dictado_llena_signos_vitales_del_audio, campo_no_dictado_queda_vacio, salida_invalida_del_llm_se_rechaza, falla_del_proveedor_guarda_el_audio_para_reintentar, sugerencia_se_registra_en_bitacora
+- **Verify:** `uv run pytest -q app/tests/test_dictado.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** definir las interfaces `Transcriptor` y `Estructurador` en `app/services/proveedores_ia.py` con sus Fakes
+
