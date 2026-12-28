@@ -89,14 +89,12 @@ function Confirmar({ aviso, enviando, alConfirmar, alVolver }: PropsConfirmar) {
   )
 }
 
-type PropsCierre = { corte: Corte; opera: boolean; porAbrir: boolean } & Avisos
+type PropsCierre = { corte: Corte; opera: boolean; porAbrir: boolean; confirmando: boolean; alPedir: (pide: boolean) => void } & Avisos
 
 /** El corte del día: lo esperado contra lo contado. Cerrado, muestra el acta. */
-export function Cierre({ corte, opera, porAbrir, ...avisos }: PropsCierre) {
+export function Cierre({ corte, opera, porAbrir, confirmando: pedida, alPedir, ...avisos }: PropsCierre) {
   const [escrito, setEscrito] = useState<Partial<Record<Forma, string>>>({})
   const [nota, setNota] = useState('')
-  // Se confirma un corte concreto: si entra un movimiento, hay que volver a confirmar.
-  const [confirmada, setConfirmada] = useState('')
   const { enviar, enviando, error, setError } = useCaja(avisos)
 
   const cerrado = corte.cerrado_en !== null
@@ -106,7 +104,7 @@ export function Cierre({ corte, opera, porAbrir, ...avisos }: PropsCierre) {
     return { ...f, contado, diferencia: contado === null ? null : contado - f.esperado_centavos }
   })
   const hayDiferencia = filas.some((f) => f.diferencia !== null && f.diferencia !== 0)
-  const confirmando = captura && confirmada === corte.version
+  const confirmando = captura && pedida
 
   function revisar(evento: FormEvent) {
     evento.preventDefault()
@@ -114,7 +112,7 @@ export function Cierre({ corte, opera, porAbrir, ...avisos }: PropsCierre) {
     const falta = filas.find((f) => f.contado === null)
     if (falta) return setError(`Escribe lo contado en ${nombre(falta.forma).toLowerCase()}, en pesos. Si no hay nada, escribe 0.`)
     if (hayDiferencia && !nota.trim()) return setError('Explica la diferencia en la nota.')
-    setConfirmada(corte.version)
+    alPedir(true)
   }
 
   function confirmar() {
@@ -170,7 +168,7 @@ export function Cierre({ corte, opera, porAbrir, ...avisos }: PropsCierre) {
         {confirmando && (
           <Confirmar
             aviso={`Vas a cerrar el ${diaLargo(corte.fecha)}${hayDiferencia ? ' con diferencias' : ''}. No se puede deshacer${corte.fecha === corte.hoy ? ' y hoy ya no se podrán registrar ni revertir pagos' : ''}.`}
-            enviando={enviando} alConfirmar={confirmar} alVolver={() => setConfirmada('')}
+            enviando={enviando} alConfirmar={confirmar} alVolver={() => alPedir(false)}
           />
         )}
       </form>
