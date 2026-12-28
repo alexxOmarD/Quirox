@@ -7,10 +7,10 @@ import {
 } from './datos'
 
 type Marca = 'informe_medico' | 'solicitud_pago_directo'
-const ITEMS: { clave: Marca | 'estudios_con_interpretacion'; texto: string; marcable: boolean }[] = [
+const ITEMS: { clave: Marca | 'estudios_con_interpretacion'; texto: string; marcable: boolean; nota?: string }[] = [
   { clave: 'informe_medico', texto: 'Informe médico', marcable: true },
   { clave: 'solicitud_pago_directo', texto: 'Solicitud de pago directo', marcable: true },
-  { clave: 'estudios_con_interpretacion', texto: 'Estudios con interpretación', marcable: false },
+  { clave: 'estudios_con_interpretacion', texto: 'Estudios con interpretación', marcable: false, nota: 'Se marca sola al confirmar los estudios' },
 ]
 
 /** Trámite: resumen, paso siguiente e historial a la izquierda; checklist (héroe) a la derecha.
@@ -72,9 +72,9 @@ export function Detalle({ resumen }: { resumen: Resumen }) {
       <aside className="order-first min-w-0 lg:order-none">
         <Surface>
           <h2 className="mb-1 text-xl">Checklist de pago directo</h2>
-          <p className="mb-4 text-text-2">{faltan.size === 0 ? 'Completo' : `Faltan ${faltan.size}`}</p>
+          <p className="mb-4 text-text-2">{faltan.size === 0 ? 'Completo' : `Faltan ${faltan.size}`} · {ITEMS.length - faltan.size} de {ITEMS.length} listos</p>
           <ul className="grid gap-3">
-            {ITEMS.map(({ clave, texto, marcable }) => {
+            {ITEMS.map(({ clave, texto, marcable, nota }) => {
               const falta = faltan.has(clave)
               return (
                 <li key={clave} className="flex items-start gap-3">
@@ -86,7 +86,7 @@ export function Detalle({ resumen }: { resumen: Resumen }) {
                   />
                   <span>
                     <span className="block">{texto}</span>
-                    <span className="text-text-2">{falta ? 'Falta' : 'Listo'}</span>
+                    <span className="text-text-2">{falta ? 'Falta' : 'Listo'}{nota ? ` · ${nota}` : ''}</span>
                   </span>
                 </li>
               )
