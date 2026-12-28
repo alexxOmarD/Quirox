@@ -57,7 +57,7 @@ export default function Consulta() {
 
   if (nota) {
     if (nota.estado === 'borrador' && nota.medico_id === quien?.id) {
-      return <Editor key={nota.id} nota={nota} alFirmar={mostrar} alSalir={volver} />
+      return <Editor key={`${nota.id}-${nota.version}`} nota={nota} alFirmar={mostrar} alSalir={volver} alActualizar={mostrar} />
     }
     return (
       <>

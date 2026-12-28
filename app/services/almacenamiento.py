@@ -166,7 +166,9 @@ def firma_valida(archivo_id: uuid.UUID, vence: int, firma: str) -> bool:
 # Starlette guarda en disco todo el cuerpo multipart antes de llamar al manejador: el corte tiene
 # que ocurrir antes, en este middleware. El margen cubre las cabeceras de cada parte del formulario.
 MARGEN_CUERPO = 64 * 1024
-_RUTAS_DE_SUBIDA = re.compile(r"/api/ligas/[^/]+/documentos|/api/documentos")
+_RUTAS_DE_SUBIDA = re.compile(
+    r"/api/ligas/[^/]+/documentos|/api/documentos|/api/consultas/[^/]+/dictado"
+)
 
 
 class LimiteDeCuerpo:
