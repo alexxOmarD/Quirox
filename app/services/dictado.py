@@ -162,12 +162,16 @@ def filtrar_diagnosticos(propuestos: list[str], transcripcion: str) -> tuple[lis
 # --- El audio (D10) -----------------------------------------------------------------------------
 
 
+# Marcas de audio MP4/AAC; una foto HEIC o un video MOV también empiezan con `ftyp`.
+_MARCAS_MP4 = (b"M4A ", b"M4B ", b"mp41", b"mp42", b"isom", b"iso2", b"iso5", b"iso6", b"dash")
+
+
 def detectar_audio(cabeza: bytes) -> str | None:
     """Por los primeros bytes, nunca por el tipo que declara el cliente. Lo que graba el
     navegador: WebM (Chrome, Firefox) o MP4 (Safari, iOS)."""
     if cabeza[:4] == b"\x1a\x45\xdf\xa3":
         return "audio/webm"
-    if cabeza[4:8] == b"ftyp":
+    if cabeza[4:8] == b"ftyp" and cabeza[8:12] in _MARCAS_MP4:
         return "audio/mp4"
     return None
 
@@ -240,8 +244,14 @@ def _ia_vigente(db: Session, consultorio_id: uuid.UUID, paciente_id: uuid.UUID) 
     return True
 
 
-def _exigir_cupo(db: Session, quien: UsuarioSesion) -> None:
-    """P8: las llamadas de la última hora, de cualquier función, cuentan juntas."""
+def _exigir_cupo(db: Session, quien: UsuarioSesion, excepto: uuid.UUID | None = None) -> None:
+    """P8: las llamadas de la última hora, de cualquier función, cuentan juntas.
+
+    La propuesta se registra al terminar la llamada; mientras tanto, los audios recién guardados
+    y aún sin resultado cuentan como llamadas en curso. El candado por usuario hace que contar y
+    guardar el audio sea un solo paso: dictados en paralelo no ven todos el mismo conteo.
+    """
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(str(quien.id), 0))))
     usadas = db.scalar(
         select(func.count())
         .select_from(SolicitudIA)
@@ -251,16 +261,32 @@ def _exigir_cupo(db: Session, quien: UsuarioSesion) -> None:
             SolicitudIA.creada_en > func.now() - timedelta(hours=1),
         )
     )
-    if (usadas or 0) >= LLAMADAS_POR_HORA:
+    en_curso = db.scalar(
+        select(func.count())
+        .select_from(AudioDictado)
+        .join(Consulta, Consulta.id == AudioDictado.consulta_id)
+        .where(
+            AudioDictado.consultorio_id == quien.consultorio_id,
+            Consulta.medico_id == quien.id,
+            AudioDictado.estado == "pendiente de reintento",
+            AudioDictado.creado_en > func.now() - timedelta(seconds=2 * TIEMPO_MAXIMO_IA + 10),
+            AudioDictado.id != excepto if excepto else True,
+        )
+    )
+    if (usadas or 0) + (en_curso or 0) >= LLAMADAS_POR_HORA:
         raise LimiteExcedido
 
 
 def _exigir_condiciones(
-    db: Session, quien: UsuarioSesion, consulta: Consulta, proveedores: Proveedores | None
+    db: Session,
+    quien: UsuarioSesion,
+    consulta: Consulta,
+    proveedores: Proveedores | None,
+    excepto: uuid.UUID | None = None,
 ) -> Proveedores:
     if proveedores is None or not _ia_vigente(db, quien.consultorio_id, consulta.paciente_id):
         raise IaNoDisponible
-    _exigir_cupo(db, quien)
+    _exigir_cupo(db, quien, excepto)
     return proveedores
 
 
@@ -319,7 +345,7 @@ def preparar_reintento(
         raise NoHayAudio
     registro, archivo = fila
     consulta = _borrador_del_autor(db, quien, registro.consulta_id)
-    _exigir_condiciones(db, quien, consulta, proveedores)
+    _exigir_condiciones(db, quien, consulta, proveedores, registro.id)
     try:
         audio = almacen.abrir(archivo.clave_almacen)
     except (FileNotFoundError, KeyError):
@@ -414,6 +440,13 @@ def concluir(db: Session, preparado: Preparado, resultado: Resultado) -> Salida:
 # --- D7: aceptar, editar o descartar ------------------------------------------------------------
 
 
+def _con_contenido(propuesta: dict, seccion: str) -> bool:
+    valor = propuesta[seccion]
+    if seccion == "signos_vitales":
+        return any(v is not None for v in valor.values())
+    return bool(valor)
+
+
 def resolver(
     db: Session,
     quien: UsuarioSesion,
@@ -450,6 +483,8 @@ def resolver(
         if decision["accion"] == "descartar":
             por_campo[seccion] = "descartada"
             continue
+        if decision["accion"] == "aceptar" and not _con_contenido(propuesta, seccion):
+            continue  # no hay nada que copiar: no se borra lo que el médico ya escribió
         if decision["accion"] == "aceptar":
             valor = propuesta[seccion]
             if seccion == "signos_vitales":

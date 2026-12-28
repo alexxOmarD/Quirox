@@ -786,3 +786,43 @@ def test_la_interfaz_de_proveedores_no_sabe_de_pacientes():
     ]
     nombres = {p for f in firmas for p in f.parameters}
     assert nombres == {"self", "audio", "tipo", "transcripcion"}
+
+
+def test_dictados_en_paralelo_no_rebasan_el_limite(app_real, medico, datos, ia, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setattr(dictado, "LLAMADAS_POR_HORA", 2)
+    ia.estructurador.demora = 0.6
+    nota = nota_nueva(medico, datos)
+    clientes = [sesion(app_real, datos["correo_medico"]) for _ in range(5)]
+
+    with ThreadPoolExecutor(5) as pool:
+        estados = list(pool.map(lambda c: dictar(c, nota).status_code, clientes))
+
+    assert sorted(estados).count(200) <= 2 and 429 in estados
+    assert len(ia.estructurador.llamadas) <= 2
+
+
+def test_aceptar_una_seccion_vacia_no_borra_lo_escrito(medico, datos, ia):
+    ia.estructurador.salida = {"plan": "Colecistectomía"}
+    nota = nota_nueva(medico, datos)
+    medico.patch(
+        f"/api/consultas/{nota['id']}", json={"version": 1, "observaciones": "Escrito a mano"}
+    )
+    cuerpo = dictar(medico, nota).json()
+
+    resolver(
+        medico, cuerpo["solicitud_id"], 2,
+        observaciones={"accion": "aceptar"}, plan={"accion": "aceptar"},
+    )  # fmt: skip
+
+    guardada = leer_nota(medico, nota)
+    assert (guardada["observaciones"], guardada["plan"]) == ("Escrito a mano", "Colecistectomía")
+
+
+def test_un_mp4_que_no_es_audio_se_rechaza(medico, datos, ia):
+    heic = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64
+    nota = nota_nueva(medico, datos)
+
+    assert dictar(medico, nota, heic).status_code == 415
+    assert ia.llamadas == 0

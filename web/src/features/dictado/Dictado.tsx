@@ -30,7 +30,7 @@ const puedeGrabar = () =>
 const base =
   'w-full border border-text-2 bg-surface-2 text-text focus-visible:outline-2 focus-visible:outline-accent'
 const opcion =
-  'transition-quirox inline-flex h-11 cursor-pointer items-center rounded-full bg-surface-2 px-4 text-sm font-semibold text-text hover:bg-line has-[:checked]:bg-accent has-[:checked]:text-accent-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent'
+  'transition-quirox inline-flex h-11 cursor-pointer items-center rounded-full bg-surface-2 px-4 text-sm font-semibold text-text hover:bg-line has-[:checked]:bg-line has-[:checked]:ring-2 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent'
 
 const tiene = (seccion: Seccion, p: Propuesto['propuesta']) =>
   seccion === 'signos_vitales'
