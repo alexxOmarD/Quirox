@@ -19,10 +19,10 @@ An owner is not a prerequisite for everyone: consumers work on published contrac
 | app/models/ | QRX-007 |
 | migrations/ | QRX-009 |
 | web/src/lib/types.ts | QRX-007 |
-| web/DESIGN.md | QRX-039 |
+| web/DESIGN.md | QRX-040 |
 | web/src/App.tsx | QRX-039 |
 | web/src/index.css | QRX-040 |
-| web/src/lib/ui/ | QRX-039 |
+| web/src/lib/ui/ | QRX-040 |
 | app/deps.py | QRX-009 |
 | app/services/tiempo_real.py | QRX-010 |
 | web/src/lib/realtime.ts | QRX-010 |
