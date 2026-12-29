@@ -92,3 +92,5 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798504863 | deadline abandoned/QRX-024.lease/1798501759 | ABANDONED | QRX-024 abandoned: lease expired 51 min ago; Claim kept, nothing released.
 - 1798504863 | deadline decision/QRX-028-1798497184/1798498084 | BLOCKED_OTHER_TASK | Option: Montar la landing en web/src/App.tsx (ruta pública sin barra, #/ por defecto) con una exportación publica(hash); sin esto la landing no llega a ningún visitante; Why: App.tsx no está en Paths de QRX-028; features/landing sin index.tsx no se carga, y un index.tsx la pondría como pestaña del menú; no money, accounts, publishing or scope expansion.
 - 1798505235 | deadline abandoned/QRX-045.rejected/1798505072 | ABANDONED | QRX-045 abandoned: owner cris-22 not seen for 202 min; Claim kept, nothing released.
+- 1798511516 | deadline lease/QRX-028/1798511399 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1798511516 | deadline abandoned/QRX-028.lease/1798511399 | ABANDONED | QRX-028 abandoned: lease expired 1 min ago; Claim kept, nothing released.
