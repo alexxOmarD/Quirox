@@ -1,6 +1,6 @@
 import { Receipt } from '@phosphor-icons/react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Button, PageHeader, PageLayout, SectionHeader, Surface } from '../../lib/ui'
+import { Button, Chip, PageHeader, PageLayout, SectionHeader, Surface } from '../../lib/ui'
 import { Cotejo } from './Cotejo'
 import {
   buscar,
@@ -41,16 +41,21 @@ export default function Facturas() {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [version, setVersion] = useState(0)
+  const [buscando, setBuscando] = useState(false)
 
   // Buscar pacientes mientras no hay uno elegido.
   useEffect(() => {
     if (paciente) return
     const control = new AbortController()
+    setBuscando(true)
     const espera = setTimeout(() => {
       buscar(texto, control.signal)
         .then(({ items }) => setPacientes(items))
         .catch(() => {
           if (!control.signal.aborted) setError('No se pudieron buscar pacientes. Revisa tu conexión.')
+        })
+        .finally(() => {
+          if (!control.signal.aborted) setBuscando(false)
         })
     }, 250)
     return () => {
@@ -143,6 +148,15 @@ export default function Facturas() {
                   maxLength={80}
                   className={`${campo} mt-4`}
                 />
+                {error && (
+                  <div role="alert" className="mt-4">
+                    <Chip tone="bad" size="md">{error}</Chip>
+                  </div>
+                )}
+                {buscando && <p className="mt-4 text-text-2">Buscando…</p>}
+                {!buscando && !error && pacientes.length === 0 && (
+                  <p className="mt-4 text-text-2">Sin resultados. Prueba con otro nombre o teléfono.</p>
+                )}
                 <ul className="mt-4 grid gap-2">
                   {pacientes.map((p) => (
                     <li key={p.id}>
@@ -159,7 +173,7 @@ export default function Facturas() {
                   <p className="text-text">
                     Paciente: <b className="font-display">{paciente.nombre}</b>
                   </p>
-                  <Button variant="ghost" size="sm" className="-ml-3" onClick={() => cambiarPaciente(null)}>
+                  <Button variant="ghost" size="sm" onClick={() => cambiarPaciente(null)}>
                     Cambiar paciente
                   </Button>
                 </div>
@@ -183,8 +197,16 @@ export default function Facturas() {
                     PDF de la factura (opcional)
                     <input type="file" accept="application/pdf,.pdf" onChange={(e) => setPdf(e.target.files?.[0] ?? null)} className="text-text-2" />
                   </label>
-                  {error && <p role="alert" className="text-text">{error}</p>}
-                  {aviso && <p role="status" className="text-text">{aviso}</p>}
+                  {error && (
+                    <div role="alert">
+                      <Chip tone="bad" size="md">{error}</Chip>
+                    </div>
+                  )}
+                  {aviso && (
+                    <div role="status">
+                      <Chip tone="ok" size="md">{aviso}</Chip>
+                    </div>
+                  )}
                   <div>
                     <Button type="submit" disabled={!xml || enviando}>
                       {enviando ? 'Subiendo…' : 'Subir factura'}
