@@ -10,10 +10,10 @@ const FUENTE_TIEMPO =
 type Region = readonly [number, number, number, number]
 
 /** Muestra solo la región indicada de una captura, a escala legible: el texto no se reduce por debajo de su tamaño real. */
-function Recorte({ src, alt, region, className = '' }: { src: string; alt: string; region: Region; className?: string }) {
+function Recorte({ src, alt, region, className = '', borde = true }: { src: string; alt: string; region: Region; className?: string; borde?: boolean }) {
   const [x, y, w, h] = region
   return (
-    <div className={`overflow-hidden rounded-lg border border-line ${className}`} style={{ aspectRatio: `${w} / ${h}` }}>
+    <div className={`overflow-hidden rounded-lg ${borde ? 'border border-line' : ''} ${className}`} style={{ aspectRatio: `${w} / ${h}` }}>
       <img
         src={src}
         alt={alt}
@@ -42,7 +42,7 @@ const PASOS = [
     texto: 'El doctor dicta en el celular. La nota se llena sola por secciones: signos vitales, observaciones, diagnóstico y plan.',
     src: '/design-lock/screens/nota-1280.png',
     alt: 'Signos vitales de una nota con datos ficticios, llenados por dictado',
-    region: [310, 290, 390, 230] as Region,
+    region: [310, 290, 440, 230] as Region,
   },
   {
     numero: '03',
@@ -85,7 +85,7 @@ export default function Landing() {
         </div>
         <figure>
           {/* Ficha SOL-000123 (DESIGN.md: hero). Escritorio: la historia completa con sus insignias; celular: la lista de la historia. */}
-          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 70, 890, 640]} className="hidden md:block" />
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 70, 890, 640]} className="hidden md:block" borde={false} />
           <Recorte src={FICHA} alt={FICHA_ALT} region={[40, 200, 380, 360]} className="md:hidden" />
           <figcaption className="mt-2 text-sm text-text-2">Datos ficticios de ejemplo.</figcaption>
         </figure>
