@@ -6,7 +6,7 @@
 - Why: Historia.tsx fuera de Paths
 - Failing: smoke falla: web/src/features/ficha/index.tsx:50:5 react-hooks/set-state-in-effect (archivo de QRX-026, fuera de mis Paths, idéntico en la base)
 - Commands: uv run pytest -q app/tests/test_historial.py; npm --prefix web run build; bash .uak/bin/design-lint; bash .uak/bin/q bash .uak/bin/smoke
-- Next: Another agent reviews https://github.com/alexxOmarD/Quirox/pull/54; run .uak/bin/smoke
+- Next: Humano: Auto-merge not explicitly authorized
 
 ## History
 - 1798486757 | CLAIMED | alexis-6 | claim; next: escribir la consulta que reúne el historial del paciente; lessons shown #5 | Harness: unknown | Model: unknown
@@ -22,3 +22,4 @@
 - 1798513230 | REVIEW | alexis-6 | done; PR https://github.com/alexxOmarD/Quirox/pull/54; evidence: test_historial.py 7 passed; npm run build exit 0; design-lint PASS; critic SHIP 1cc2e16 (los commits posteriores no tocan web/ salvo el merge de main); smoke --affected exit 0; suite completa: fallan pruebas de test_documentos.py por 'permission denied for table intentos_login' (base compartida quirox_test, ajeno a esta tarea); lint completo falla solo en facturas/index.tsx:50 (QRX-046) · red at 8168378: E   AssertionError: assert 200 == 404; reviewer: - | Harness: unknown | Model: unknown
 - 1798523774 | REVIEW | alexis-3 | review; approve; SHA 33fadc0c0f171bbdd06975736f279ad0203cb13f; reviewer alexis-3 (checks red) | Harness: unknown | Model: unknown
 - 1798558114 | REVIEW | alexis-6 | done; PR https://github.com/alexxOmarD/Quirox/pull/54; evidence: bash .uak/bin/smoke exit 0 (All checks passed; 726 passed); bash .uak/bin/q uv run pytest -q app/tests/test_historial.py exit 0; npm --prefix web run build exit 0; bash .uak/bin/design-lint exit 0; design-critic VERDICT: SHIP sobre 1cc2e16 (.uak-shots/QRX-024/critic.txt); capturas 1280x720 y 390x844 en .uak-shots/QRX-024/ · red at 8168378: E   AssertionError: assert 200 == 404 · red at 8168378: E   AssertionError: assert 200 == 404; reviewer: - | Harness: unknown | Model: unknown
+- 1798574295 | REVIEW | alexis-11 | merge rechazado; Auto-merge not explicitly authorized | Harness: claude-code | Model: claude-haiku-5-5
