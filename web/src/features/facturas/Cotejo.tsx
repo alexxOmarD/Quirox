@@ -20,10 +20,7 @@ export function Cotejo({ factura }: { factura: FacturaDetalle }) {
       </div>
 
       {brecha !== null && (
-        <div className="mt-8">
-          <p className="text-text-2">Diferencia</p>
-          <p className="font-display text-5xl text-text">{dinero(brecha)}</p>
-        </div>
+        <Stat className="mt-8 flex-wrap" value={dinero(brecha)} label="Diferencia" size="md" />
       )}
 
       <div className={`mt-6 grid gap-6 sm:grid-cols-2 ${brecha === null ? '' : 'border-t border-line pt-6'}`}>
