@@ -2,6 +2,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798492445	integrate	QRX-044	0	-	10000	cris-21	claude-code
 1798492451	status	QRX-045	0	-	4000	cris-22	claude
 1798492456	claim	QRX-045	0	-	5000	cris-22	claude
@@ -53,3 +54,41 @@
 1798529124	status	QRX-047	0	-	3000	cris-23	claude
 1798529128	claim	QRX-047	0	-	4000	cris-23	claude
 1798529132	inbox	-	0	-	2000	cris-23	claude
+1798531844	red	QRX-047	0	-	19000	cris-23	claude-code
+1798529310	msg	-	0	-	4000	cris-23	claude-code
+1798529318	done	QRX-047	0	-	10000	cris-23	claude-code
+1798529344	review	QRX-047	0	-	4000	cris-rev	claude-code
+1798529352	status	QRX-048	0	-	4000	cris-24	claude
+1798529362	claim	QRX-048	0	-	9000	cris-24	claude
+1798529366	inbox	-	0	-	2000	cris-24	claude
+1798529442	review	QRX-047	0	-	6000	cris-rev	claude-code
+1798529448	status	QRX-047	0	-	0	cris-rev	claude-code
+1798529844	msg	-	0	-	4000	cris-24	claude-code
+1798529853	done	QRX-048	0	-	9000	cris-24	claude-code
+1798529863	status	QRX-047	0	-	4000	cris-23	claude-code
+1798529994	review	QRX-048	0	-	5000	cris-rev	claude-code
+1798530057	integrate	QRX-047	0	-	6000	cris-23	claude-code
+1798530064	status	QRX-048	0	-	4000	cris-24	claude-code
+1798530068	inbox	-	0	-	2000	cris-24	claude-code
+1798530070	status	-	0	-	1000	-	claude-code
+1798530116	review	QRX-048	0	-	5000	cris-rev	claude-code
+1798530121	review	QRX-048	0	-	6000	cris-rev	claude-code
+1798530127	status	QRX-048	0	-	0	cris-rev	claude-code
+1798530134	lint	-	0	-	4000	-	claude-code
+1798530142	status	-	0	-	2000	-	claude-code
+1798530337	integrate	QRX-048	0	-	7000	cris-24	claude-code
+1798530346	status	QRX-049	0	-	4000	cris-25	claude
+1798530350	claim	QRX-049	0	-	5000	cris-25	claude
+1798530355	inbox	-	0	-	2000	cris-25	claude
+1798531844	red	QRX-049	0	-	13000	cris-25	claude-code
+1798530809	done	QRX-049	0	-	10000	cris-25	claude-code
+1798530837	review	QRX-049	0	-	4000	cris-rev	claude-code
+1798530841	status	QRX-038	0	-	1000	cris-rev	claude-code
+1798530932	hook-digest	-	0	-	2000	-	claude-code
+1798531213	review	QRX-049	0	-	5000	cris-rev	claude-code
+1798531218	review	QRX-049	0	-	6000	cris-rev	claude-code
+1798531224	review	QRX-038	0	-	3000	cris-rev	claude-code
+1798531531	heartbeat	QRX-038	0	-	4000	cris-11	claude-code
+1798531543	hook-digest	-	0	-	2000	-	claude-code
+1798531822	done	QRX-038	3	tests-missing	6000	cris-11	claude-code
+1798531834	status	QRX-038	0	-	2000	cris-11	claude-code
