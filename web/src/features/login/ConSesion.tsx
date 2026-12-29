@@ -49,7 +49,7 @@ function CerrarSesion() {
   const [fallo, setFallo] = useState(false)
   return (
     <>
-      <Button variant="ghost" onClick={() => void salir().then((listo) => setFallo(!listo))}>Cerrar sesión</Button>
+      <Button variant="ghost" onClick={() => void salir().then((salida) => setFallo(salida === 'sin-red'))}>Cerrar sesión</Button>
       {fallo && <p role="alert" className="mt-2 font-semibold text-bad">No se pudo cerrar la sesión. Revisa tu conexión.</p>}
     </>
   )

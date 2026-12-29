@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { entrar, ErrorEntrada } from '../../lib/sesion'
+import { entrar, ErrorEntrada, salir, useHayEscrito } from '../../lib/sesion'
 import { Button, SectionHeader, Surface } from '../../lib/ui'
+import { TextoPerdido } from './TextoPerdido'
 
 const entrada =
   'h-12 w-full rounded-lg border border-text-2 bg-surface-2 px-4 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
@@ -24,12 +25,19 @@ function mensajeDe(falla: unknown, paso: 'contrasena' | 'codigo'): string {
 export function Entrada({ vencida = false }: { vencida?: boolean }) {
   const [boleto, setBoleto] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const hayEscrito = useHayEscrito()
+
+  async function irse() {
+    if ((await salir(true)) !== 'listo') setError('No se pudo cerrar la sesión. Revisa tu conexión.')
+  }
+
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 px-4 py-8">
       <p className="flex items-center gap-3 font-display text-3xl">
         <span aria-hidden className="size-5 rounded-full bg-accent" />
         Quirox
       </p>
+      <TextoPerdido />
       <Surface>
         {boleto === null ? (
           <Contrasena
@@ -40,6 +48,11 @@ export function Entrada({ vencida = false }: { vencida?: boolean }) {
           <Codigo boleto={boleto} error={error} alFallar={setError} alVolver={(motivo) => { setBoleto(null); setError(motivo) }} />
         )}
       </Surface>
+      {vencida && (
+        <Button variant="ghost" className="justify-self-start" onClick={() => void irse()}>
+          {hayEscrito ? 'Cerrar sesión sin guardar' : 'Cerrar sesión'}
+        </Button>
+      )}
       {boleto === null && (
         <p className="text-text-2">¿Olvidaste tu contraseña? Pídele a quien administra Quirox en tu consultorio que la cambie.</p>
       )}
@@ -59,6 +72,7 @@ function Contrasena({ vencida, error, alFallar, alPedirCodigo }: PropsContrasena
   const [contrasena, setContrasena] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const primero = useRef<HTMLInputElement>(null)
+  const hayEscrito = useHayEscrito()
   useEffect(() => primero.current?.focus(), [])
 
   async function enviar(evento: FormEvent) {
@@ -82,6 +96,7 @@ function Contrasena({ vencida, error, alFallar, alPedirCodigo }: PropsContrasena
       <div>
         <SectionHeader title={vencida ? 'Tu sesión terminó' : 'Entra a tu consultorio'} />
         {vencida && <p className="text-text-2">Vuelve a entrar con tu cuenta para seguir donde estabas. Lo que escribías sigue ahí.</p>}
+        {vencida && hayEscrito && <p className="mt-2 font-semibold">Hay texto sin guardar. Si entra otra persona, se pierde.</p>}
       </div>
       <label className="grid gap-1">
         <span className="font-semibold">Correo</span>
