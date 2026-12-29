@@ -77,7 +77,10 @@ export default function App() {
   const salida = cierre && cierre.de === quien ? cierre.salida : null
   const avisoSalida = useRef<HTMLDivElement>(null)
   // El menú se toca desde cualquier parte de la pantalla: el aviso se lleva a la vista.
-  useEffect(() => avisoSalida.current?.scrollIntoView({ block: 'center' }), [salida])
+  // Con llaves: desde Chrome 150 `scrollIntoView` devuelve una promesa y React la tomaría como limpieza.
+  useEffect(() => {
+    avisoSalida.current?.scrollIntoView({ block: 'center' })
+  }, [salida])
   // Atrás, adelante y la marca cambian solo el hash: la pantalla lo sigue.
   useEffect(() => {
     const alCambiar = () => {
