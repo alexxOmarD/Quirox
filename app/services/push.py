@@ -26,7 +26,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from pydantic import BaseModel
-from sqlalchemy import Engine, delete, event, func, select, update
+from sqlalchemy import ColumnElement, Engine, delete, event, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -208,18 +208,24 @@ def guardar(db: Session, sesion: SesionVigente, endpoint: str, p256dh: str, auth
         .order_by(SuscripcionPush.creada_en.desc())
         .offset(APARATOS_POR_PERSONA - 1)
     )
-    db.execute(delete(SuscripcionPush).where(SuscripcionPush.id.in_(recientes)))
+    _borrar_libres(db, SuscripcionPush.id.in_(recientes))
     # A una sesión que terminó su vida ya no se le envía, así que el proveedor nunca avisaría (410).
     terminadas = select(Sesion.id).where(
         Sesion.consultorio_id == quien.consultorio_id, Sesion.expira_en <= func.now()
     )
-    db.execute(
-        delete(SuscripcionPush).where(
-            SuscripcionPush.consultorio_id == quien.consultorio_id,
-            SuscripcionPush.sesion_id.in_(terminadas),
-        )
+    _borrar_libres(
+        db,
+        SuscripcionPush.consultorio_id == quien.consultorio_id,
+        SuscripcionPush.sesion_id.in_(terminadas),
     )
     db.commit()
+
+
+def _borrar_libres(db: Session, *condiciones: ColumnElement[bool]) -> None:
+    """Se salta las filas que otra alta tiene tomadas: esperarlas con la propia ya tomada puede
+    trabar a las dos. Lo que se salte se borra en la siguiente alta."""
+    libres = select(SuscripcionPush.id).where(*condiciones).with_for_update(skip_locked=True)
+    db.execute(delete(SuscripcionPush).where(SuscripcionPush.id.in_(libres)))
 
 
 def borrar(db: Session, sesion: SesionVigente, endpoint: str) -> None:
