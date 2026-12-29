@@ -87,8 +87,11 @@ export default function HiloNotas({ recursoTipo, recursoId, personas, titulo = '
         <p className="text-text-2">Todavía no hay notas en este registro.</p>
       ) : (
         <ol aria-label="Hilo de notas" className="grid gap-4">
-          {carga.notas.map((nota) => (
-            <li key={nota.id} className="grid min-w-0 gap-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
+          {carga.notas.map((nota, indice) => (
+            <li key={nota.id} className="grid min-w-0 grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-line pt-3 first:border-t-0 first:pt-0">
+              <span aria-hidden className="row-span-3 font-semibold tabular-nums text-accent">
+                {String(indice + 1).padStart(2, '0')}
+              </span>
               <p className="flex flex-wrap gap-x-3 text-sm text-text-2">
                 <span className="font-semibold text-text">{nombreDe(nota.autor_id)}</span>
                 <time dateTime={nota.creada_en}>{fechaDeNota(nota.creada_en)}</time>
@@ -115,7 +118,7 @@ export default function HiloNotas({ recursoTipo, recursoId, personas, titulo = '
             onChange={(e) => setTexto(e.target.value)}
             maxLength={TEXTO_MAX}
             rows={3}
-            className="w-full min-w-0 rounded-lg border border-line bg-surface p-3 text-text"
+            className="w-full min-w-0 rounded-lg border border-line bg-surface p-3 text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
         </label>
 
@@ -131,7 +134,7 @@ export default function HiloNotas({ recursoTipo, recursoId, personas, titulo = '
                     type="button"
                     aria-pressed={activa}
                     onClick={() => alternar(p.id)}
-                    className={`rounded-full border px-3 py-1 text-sm ${activa ? 'border-text bg-surface-2 font-semibold text-text' : 'border-line bg-surface text-text'}`}
+                    className={`rounded-full border px-3 py-1 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${activa ? 'border-text bg-surface-2 font-semibold text-text' : 'border-line bg-surface text-text'}`}
                   >
                     {p.nombre}
                   </button>
