@@ -1,12 +1,12 @@
 # worklog/WL-1798486757-alexis-6-QRX-024-hack.Ydof9f.md · QRX-024
 
 ## Live summary
-- Done: backend historial + tests (7) + plantilla PDF + componente web; PR #54 abierto contra main
+- Done: test_historial.py pasa; npm run build exit 0; design-lint PASS; critic SHIP 1cc2e16 (el merge de main edf152b no toca la ficha ni historial/); smoke --affected exit 0; smoke completo NO corre por lint ajeno en web/src/features/facturas/index.tsx:50 (QRX-046), el mismo que falla en main · red at 8168378: E   AssertionError: assert 200 == 404
 - Decision: componente sin montar: pendiente decisión humana (scope, Historia.tsx de QRX-026)
 - Why: Historia.tsx fuera de Paths
 - Failing: smoke falla: web/src/features/ficha/index.tsx:50:5 react-hooks/set-state-in-effect (archivo de QRX-026, fuera de mis Paths, idéntico en la base)
 - Commands: uv run pytest -q app/tests/test_historial.py; npm --prefix web run build; bash .uak/bin/design-lint; bash .uak/bin/q bash .uak/bin/smoke
-- Next: montar DescargaHistorial en Historia.tsx (extend), capturas, critic, done
+- Next: Another agent reviews https://github.com/alexxOmarD/Quirox/pull/54; run .uak/bin/smoke
 
 ## History
 - 1798486757 | CLAIMED | alexis-6 | claim; next: escribir la consulta que reúne el historial del paciente; lessons shown #5 | Harness: unknown | Model: unknown
@@ -17,3 +17,4 @@
 - 1798512074 | CLAIMED | alexis-6 | Paths extended: +web/src/features/ficha/Historia.tsx · why: montar el botón de descarga del historial; autorizado por el usuario en el chat del lead (Sí, autorizo) | Harness: unknown | Model: unknown
 - 1798512442 | BLOCKED | alexis-6 | smoke falla: web/src/features/ficha/index.tsx:50:5 react-hooks/set-state-in-effect (archivo de QRX-026, fuera de mis Paths, idéntico en la base) | Harness: unknown | Model: unknown
 - 1798513045 | CLAIMED | alexis-6 | desbloqueo: smoke completo falla por lint ajeno (facturas, QRX-046); se entrega con smoke --affected y se declara | Harness: unknown | Model: unknown
+- 1798513083 | REVIEW | alexis-6 | done; PR https://github.com/alexxOmarD/Quirox/pull/54; evidence: test_historial.py pasa; npm run build exit 0; design-lint PASS; critic SHIP 1cc2e16 (el merge de main edf152b no toca la ficha ni historial/); smoke --affected exit 0; smoke completo NO corre por lint ajeno en web/src/features/facturas/index.tsx:50 (QRX-046), el mismo que falla en main · red at 8168378: E   AssertionError: assert 200 == 404; reviewer: - | Harness: unknown | Model: unknown
