@@ -1,6 +1,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798492445	integrate	QRX-044	0	-	10000	cris-21	claude-code
 1798492451	status	QRX-045	0	-	4000	cris-22	claude
 1798492456	claim	QRX-045	0	-	5000	cris-22	claude
@@ -37,3 +38,18 @@
 1798528414	status	QRX-038	0	-	0	cris-rev	claude-code
 1798528422	review	QRX-045	0	-	3000	cris-rev	claude-code
 1798528425	review	QRX-045	3	standing-reject	2000	cris-rev	claude-code
+1798528470	hook-digest	-	0	-	2000	-	claude-code
+1798528544	review	QRX-038	0	-	3000	cris-rev	claude-code
+1798528547	review	QRX-038	3	standing-reject	3000	cris-rev	claude-code
+1798528550	msg	-	0	-	4000	cris-rev	claude-code
+1798528554	msg	-	0	-	4000	cris-rev	claude-code
+1798528558	status	QRX-038	0	-	1000	cris-rev	claude-code
+1798528633	done	QRX-045	0	-	10000	cris-22	claude-code
+1798528676	review	QRX-045	0	-	5000	cris-rev	claude-code
+1798528821	review	QRX-045	0	-	5000	cris-rev	claude-code
+1798528826	status	QRX-045	0	-	1000	cris-rev	claude-code
+1798528905	lint	-	0	-	4000	-	claude-code
+1798529115	integrate	QRX-045	0	-	6000	cris-22	claude-code
+1798529124	status	QRX-047	0	-	3000	cris-23	claude
+1798529128	claim	QRX-047	0	-	4000	cris-23	claude
+1798529132	inbox	-	0	-	2000	cris-23	claude
