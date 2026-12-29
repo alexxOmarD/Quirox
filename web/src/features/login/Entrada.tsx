@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { entrar, ErrorEntrada } from '../../lib/sesion'
+import { entrar, ErrorEntrada, salir, useHayEscrito } from '../../lib/sesion'
 import { Button, SectionHeader, Surface } from '../../lib/ui'
+import { TextoPerdido } from './TextoPerdido'
 
 const entrada =
   'h-12 w-full rounded-lg border border-text-2 bg-surface-2 px-4 text-text placeholder:text-text-2 focus-visible:outline-2 focus-visible:outline-accent'
@@ -24,12 +25,22 @@ function mensajeDe(falla: unknown, paso: 'contrasena' | 'codigo'): string {
 export function Entrada({ vencida = false }: { vencida?: boolean }) {
   const [boleto, setBoleto] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [falloSalir, setFalloSalir] = useState(false)
+  const hayEscrito = useHayEscrito()
+  const pagina = useRef<HTMLElement>(null)
+
+  async function irse() {
+    setFalloSalir(false)
+    setFalloSalir((await salir(true)) !== 'listo')
+  }
+
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 px-4 py-8">
+    <main ref={pagina} className="mx-auto grid min-h-dvh w-full max-w-md content-center gap-6 px-4 py-8">
       <p className="flex items-center gap-3 font-display text-3xl">
         <span aria-hidden className="size-5 rounded-full bg-accent" />
         Quirox
       </p>
+      <TextoPerdido alQuitar={() => pagina.current?.querySelector('input')?.focus()} />
       <Surface>
         {boleto === null ? (
           <Contrasena
@@ -40,6 +51,12 @@ export function Entrada({ vencida = false }: { vencida?: boolean }) {
           <Codigo boleto={boleto} error={error} alFallar={setError} alVolver={(motivo) => { setBoleto(null); setError(motivo) }} />
         )}
       </Surface>
+      {vencida && (
+        <div className="grid justify-items-start gap-2">
+          <Button variant="ghost" onClick={() => void irse()}>{hayEscrito ? 'Cerrar sesión sin guardar' : 'Cerrar sesión'}</Button>
+          {falloSalir && <p role="alert" className="font-semibold text-bad">No se pudo cerrar la sesión. Revisa tu conexión.</p>}
+        </div>
+      )}
       {boleto === null && (
         <p className="text-text-2">¿Olvidaste tu contraseña? Pídele a quien administra Quirox en tu consultorio que la cambie.</p>
       )}
@@ -59,6 +76,7 @@ function Contrasena({ vencida, error, alFallar, alPedirCodigo }: PropsContrasena
   const [contrasena, setContrasena] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const primero = useRef<HTMLInputElement>(null)
+  const hayEscrito = useHayEscrito()
   useEffect(() => primero.current?.focus(), [])
 
   async function enviar(evento: FormEvent) {
@@ -82,11 +100,12 @@ function Contrasena({ vencida, error, alFallar, alPedirCodigo }: PropsContrasena
       <div>
         <SectionHeader title={vencida ? 'Tu sesión terminó' : 'Entra a tu consultorio'} />
         {vencida && <p className="text-text-2">Vuelve a entrar con tu cuenta para seguir donde estabas. Lo que escribías sigue ahí.</p>}
+        {vencida && hayEscrito && <p id="sin-guardar" className="mt-2 font-semibold">Hay algo sin guardar. Si entra otra persona, se pierde.</p>}
       </div>
       <label className="grid gap-1">
         <span className="font-semibold">Correo</span>
         <input
-          ref={primero} className={entrada} type="email" name="correo" autoComplete="username" autoCapitalize="none"
+          ref={primero} aria-describedby="texto-perdido sin-guardar" className={entrada} type="email" name="correo" autoComplete="username" autoCapitalize="none"
           spellCheck={false} required maxLength={254} value={correo} onChange={(e) => setCorreo(e.target.value)}
         />
       </label>

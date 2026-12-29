@@ -1,8 +1,8 @@
-import { CalendarBlank, CaretLeft, CaretRight, FirstAidKit } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState, type DragEvent } from 'react'
+import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { conectarTiempoReal } from '../../lib/realtime'
 import { Button, Chip, Legend, PageHeader, PageLayout, SectionHeader, Surface, cx } from '../../lib/ui'
-import { Cirugias } from './Cirugias'
+import { AvisoCirugias, Cirugias, Marca, type EstadoCirugias } from './Cirugias'
 import {
   DIAS,
   HORAS,
@@ -21,7 +21,6 @@ import {
   opciones,
   reprogramar,
   sumarDias,
-  type Cirugia,
   type Cita,
   type Opciones,
   type Solicitud,
@@ -44,7 +43,7 @@ const bloque: Record<Cita['estado'], string> = {
 const nombreDia = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric' })
 const rangoSemana = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' })
 
-type Quirofano = { vista: string; cirugias: Cirugia[]; fallo: boolean }
+type Quirofano = { vista: string; estado: EstadoCirugias }
 type Datos = { clave: string; citas: Cita[]; solicitudes: Solicitud[] } | { clave: string; error: true }
 
 export default function Agenda() {
@@ -56,6 +55,7 @@ export default function Agenda() {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [quirofano, setQuirofano] = useState<Quirofano | null>(null)
   const [elegida, setElegida] = useState<string | null>(null)
+  const listaCirugias = useRef<HTMLElement>(null)
   const [arrastrando, setArrastrando] = useState<string | null>(null)
   const [seleccion, setSeleccion] = useState<Cita | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -90,9 +90,9 @@ export default function Agenda() {
     if (!medico) return
     const control = new AbortController()
     cirugiasDe(lunes, sumarDias(lunes, 7), medico, control.signal)
-      .then((cirugias) => setQuirofano({ vista, cirugias, fallo: false }))
+      .then((cirugias) => setQuirofano({ vista, estado: cirugias }))
       .catch(() => {
-        if (!control.signal.aborted) setQuirofano({ vista, cirugias: [], fallo: true })
+        if (!control.signal.aborted) setQuirofano({ vista, estado: 'fallo' })
       })
     return () => control.abort()
   }, [vista, lunes, medico, version])
@@ -109,7 +109,8 @@ export default function Agenda() {
 
   const listo = datos !== null && datos.clave === clave && !('error' in datos)
   const citas = useMemo(() => (datos && 'citas' in datos ? datos.citas : []), [datos])
-  const cirugias = quirofano?.vista === vista ? quirofano.cirugias : []
+  const estadoCirugias = quirofano?.vista === vista ? quirofano.estado : null
+  const cirugias = Array.isArray(estadoCirugias) ? estadoCirugias : []
   const solicitudes = datos && 'solicitudes' in datos ? datos.solicitudes : []
   const fallo = datos !== null && datos.clave === clave && 'error' in datos
   const dias = Array.from({ length: DIAS }, (_, i) => sumarDias(lunes, i))
@@ -182,171 +183,180 @@ export default function Agenda() {
         }
       />
       <div className="mb-4 flex flex-wrap gap-3">
-        <label className="flex items-center gap-2 text-sm text-text-2">
+        <label className="flex w-full items-center gap-2 text-sm text-text-2 sm:w-auto">
           Médico
-          <select className="h-11 rounded-lg border border-text-2 bg-surface-2 px-3 text-text" value={medico} onChange={(e) => setMedico(e.target.value)}>
+          <select className="h-11 min-w-0 grow rounded-lg border border-text-2 bg-surface-2 px-3 text-text" value={medico} onChange={(e) => setMedico(e.target.value)}>
             {opc?.medicos.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm text-text-2">
+        <label className="flex w-full items-center gap-2 text-sm text-text-2 sm:w-auto">
           Sede
-          <select className="h-11 rounded-lg border border-text-2 bg-surface-2 px-3 text-text" value={sede} onChange={(e) => setSede(e.target.value)}>
+          <select className="h-11 min-w-0 grow rounded-lg border border-text-2 bg-surface-2 px-3 text-text" value={sede} onChange={(e) => setSede(e.target.value)}>
             {opc?.sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
           </select>
         </label>
+        <AvisoCirugias
+          estado={estadoCirugias}
+          alReintentar={() => {
+            setQuirofano(null) // vuelve a «Cargando»: si falla otra vez, el aviso se anuncia de nuevo
+            setVersion((v) => v + 1)
+          }}
+          alVer={() => {
+            listaCirugias.current?.focus({ preventScroll: true })
+            listaCirugias.current?.scrollIntoView({ block: 'start' })
+          }}
+        />
       </div>
       {aviso && <p role="alert" className="mb-3 text-bad">{aviso}</p>}
       <PageLayout
         recipe="calendar"
         main={
-          <div className="grid gap-4">
-            <Cirugias
-              cirugias={cirugias}
-              fallo={quirofano?.vista === vista && quirofano.fallo}
-              alReintentar={() => setVersion((v) => v + 1)}
-            />
-            <Surface className="overflow-x-auto" size="sm">
-              {fallo ? (
-                <div className="grid gap-3 p-4">
-                  <p role="alert" className="text-bad">No se pudo cargar la agenda.</p>
-                  <div><Button variant="secondary" size="sm" onClick={() => setVersion((v) => v + 1)}>Reintentar</Button></div>
-                </div>
-              ) : opc && opc.sedes.length === 0 ? (
-                <p className="p-4 text-text-2">Este consultorio aún no tiene sedes: sin una sede no se pueden agendar citas.</p>
-              ) : (
-                <div
-                  className={cx('grid min-w-[44rem] gap-px', !listo && 'opacity-60')}
-                  style={{ gridTemplateColumns: '3.5rem repeat(5, minmax(0, 1fr))' }}
-                  aria-busy={!listo}
-                >
-                  <div />
-                  {dias.map((d) => (
-                    <div key={d.toISOString()} className="pb-2 text-center text-xs font-semibold text-text-2">{nombreDia.format(d)}</div>
-                  ))}
-                  {HORAS.map((hora) => (
-                    <Fila key={hora} hora={hora}>
-                      {dias.map((dia) => {
-                        const inicioCelda = conHora(dia, hora)
-                        const finCelda = new Date(inicioCelda.getTime() + 3_600_000)
-                        const aqui = citas.filter((c) => new Date(c.inicio) >= inicioCelda && new Date(c.inicio) < finCelda)
-                        const libre = !ocupado(citas, inicioCelda, new Date(inicioCelda.getTime() + MINUTOS_CITA * 60_000))
-                        return (
-                          <div
-                            key={dia.toISOString()}
-                            className={cx('relative h-14 border-t border-line', elegida && libre && 'cursor-pointer hover:bg-surface-2')}
-                            onClick={() => elegida && soltar(dia, hora)}
-                            {...alSoltar(dia, hora)}
-                          >
+          <Surface className="overflow-x-auto" size="sm">
+            {fallo ? (
+              <div className="grid gap-3 p-4">
+                <p role="alert" className="text-bad">No se pudo cargar la agenda.</p>
+                <div><Button variant="secondary" size="sm" onClick={() => setVersion((v) => v + 1)}>Reintentar</Button></div>
+              </div>
+            ) : opc && opc.sedes.length === 0 ? (
+              <p className="p-4 text-text-2">Este consultorio aún no tiene sedes: sin una sede no se pueden agendar citas.</p>
+            ) : (
+              <div
+                className={cx('grid min-w-[44rem] gap-px', !listo && 'opacity-60')}
+                style={{ gridTemplateColumns: '3.5rem repeat(5, minmax(0, 1fr))' }}
+                aria-busy={!listo}
+              >
+                <div />
+                {dias.map((d) => (
+                  <div key={d.toISOString()} className="pb-2 text-center text-xs font-semibold text-text-2">{nombreDia.format(d)}</div>
+                ))}
+                {HORAS.map((hora) => (
+                  <Fila key={hora} hora={hora}>
+                    {dias.map((dia) => {
+                      const inicioCelda = conHora(dia, hora)
+                      const finCelda = new Date(inicioCelda.getTime() + 3_600_000)
+                      const aqui = citas.filter((c) => new Date(c.inicio) >= inicioCelda && new Date(c.inicio) < finCelda)
+                      const libre = !ocupado(citas, inicioCelda, new Date(inicioCelda.getTime() + MINUTOS_CITA * 60_000))
+                      return (
+                        <div
+                          key={dia.toISOString()}
+                          className={cx('relative h-14 border-t border-line', elegida && libre && 'cursor-pointer hover:bg-surface-2')}
+                          onClick={() => elegida && soltar(dia, hora)}
+                          {...alSoltar(dia, hora)}
+                        >
+                          <span className="pointer-events-none absolute right-2 bottom-1 z-[2] flex gap-1">
                             {cirugias
                               .filter((c) => new Date(c.fecha) >= inicioCelda && new Date(c.fecha) < finCelda)
-                              .map((c) => (
-                                <span
-                                  key={c.id}
-                                  role="img"
-                                  aria-label={`Cirugía: ${c.procedimiento}`}
-                                  title={`Cirugía: ${c.procedimiento}`}
-                                  className="pointer-events-none absolute right-2 bottom-1 z-[2] grid size-6 place-items-center rounded-full bg-bad text-bad-ink"
-                                >
-                                  <FirstAidKit size={16} weight="fill" aria-hidden />
-                                </span>
-                              ))}
-                            {aqui.map((c) => {
-                              const minutos = (new Date(c.inicio).getMinutes() / 60) * ALTO
-                              const duracion = (new Date(c.fin).getTime() - new Date(c.inicio).getTime()) / 3_600_000
-                              return (
-                                <button
-                                  key={c.id}
-                                  type="button"
-                                  draggable={c.estado === 'por_confirmar' || c.estado === 'confirmada'}
-                                  onDragStart={(e) => { e.dataTransfer.setData('cita', c.id); setArrastrando(c.id) }}
-                                  onDragEnd={() => setArrastrando(null)}
-                                  onClick={(e) => { e.stopPropagation(); setSeleccion(c) }}
-                                  className={cx(
-                                    'absolute inset-x-1 z-[1] overflow-hidden rounded-sm px-2 py-1 text-left text-xs',
-                                    bloque[c.estado],
-                                    arrastrando === c.id && 'opacity-50',
-                                    seleccion?.id === c.id && 'outline-2 outline-accent',
-                                  )}
-                                  style={{ top: `calc(${minutos}rem + 0.25rem)`, height: `calc(${duracion} * ${ALTO}rem - 0.5rem)` }}
-                                >
-                                  <b className="flex items-center gap-1 truncate">
-                                    {c.estado === 'confirmada' && <span aria-label="Confirmada" className="size-2 shrink-0 rounded-full bg-ok" />}
-                                    {c.paciente_nombre}
-                                  </b>
-                                  <span className="block truncate">{c.tipo}</span>
-                                </button>
-                              )
-                            })}
-                          </div>
-                        )
-                      })}
-                    </Fila>
-                  ))}
-                </div>
-              )}
-            </Surface>
-          </div>
+                              .map((c) => {
+                                const nombre = `${c.origen === 'urgencia' ? 'Urgencia' : 'Cirugía'}: ${c.procedimiento}`
+                                return (
+                                  <span key={c.id} role="img" aria-label={nombre} title={nombre}>
+                                    <Marca urgencia={c.origen === 'urgencia'} />
+                                  </span>
+                                )
+                              })}
+                          </span>
+                          {aqui.map((c) => {
+                            const minutos = (new Date(c.inicio).getMinutes() / 60) * ALTO
+                            const duracion = (new Date(c.fin).getTime() - new Date(c.inicio).getTime()) / 3_600_000
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                draggable={c.estado === 'por_confirmar' || c.estado === 'confirmada'}
+                                onDragStart={(e) => { e.dataTransfer.setData('cita', c.id); setArrastrando(c.id) }}
+                                onDragEnd={() => setArrastrando(null)}
+                                onClick={(e) => { e.stopPropagation(); setSeleccion(c) }}
+                                className={cx(
+                                  'absolute inset-x-1 z-[1] overflow-hidden rounded-sm px-2 py-1 text-left text-xs',
+                                  bloque[c.estado],
+                                  arrastrando === c.id && 'opacity-50',
+                                  seleccion?.id === c.id && 'outline-2 outline-accent',
+                                )}
+                                style={{ top: `calc(${minutos}rem + 0.25rem)`, height: `calc(${duracion} * ${ALTO}rem - 0.5rem)` }}
+                              >
+                                <b className="flex items-center gap-1 truncate">
+                                  {c.estado === 'confirmada' && <span aria-label="Confirmada" className="size-2 shrink-0 rounded-full bg-ok" />}
+                                  {c.paciente_nombre}
+                                </b>
+                                <span className="block truncate">{c.tipo}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )
+                    })}
+                  </Fila>
+                ))}
+              </div>
+            )}
+          </Surface>
         }
         aside={
-          <Surface>
-            {seleccion ? (
-              <>
-                <SectionHeader title="Cita" size="sm" action={<Chip tone={seleccion.estado === 'confirmada' ? 'ok' : 'warn'}>{seleccion.estado.replace('_', ' ')}</Chip>} />
-                <p className="mt-2 font-semibold break-words">{seleccion.paciente_nombre}</p>
-                <p className="text-sm text-text-2">{medicoDe(seleccion.medico_id)}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {seleccion.estado === 'por_confirmar' && (
-                    <Button size="sm" onClick={() => void intentar(() => confirmar(seleccion.id)).then(() => setSeleccion(null))}>Confirmar</Button>
+          <div className="grid gap-6">
+            <Surface>
+              {seleccion ? (
+                <>
+                  <SectionHeader title="Cita" size="sm" action={<Chip tone={seleccion.estado === 'confirmada' ? 'ok' : 'warn'}>{seleccion.estado.replace('_', ' ')}</Chip>} />
+                  <p className="mt-2 font-semibold break-words">{seleccion.paciente_nombre}</p>
+                  <p className="text-sm text-text-2">{medicoDe(seleccion.medico_id)}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {seleccion.estado === 'por_confirmar' && (
+                      <Button size="sm" onClick={() => void intentar(() => confirmar(seleccion.id)).then(() => setSeleccion(null))}>Confirmar</Button>
+                    )}
+                    {(seleccion.estado === 'por_confirmar' || seleccion.estado === 'confirmada') && (
+                      <Button size="sm" variant="secondary" onClick={() => void intentar(() => cancelar(seleccion.id)).then(() => setSeleccion(null))}>Cancelar cita</Button>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => setSeleccion(null)}>Cerrar</Button>
+                  </div>
+                  <p className="mt-3 text-xs text-text-2">Para reprogramar, arrastra la cita a otro hueco.</p>
+                </>
+              ) : (
+                <>
+                  <SectionHeader title="Por atender" size="sm" action={<Chip tone="warn">{solicitudes.length}</Chip>} />
+                  {solicitudes.length === 0 ? (
+                    <p className="mt-3 text-sm text-text-2">No hay solicitudes nuevas.</p>
+                  ) : (
+                    <ul className="divide-y divide-line">
+                      {solicitudes.map((s) => (
+                        <li key={s.id}>
+                          <button
+                            type="button"
+                            draggable
+                            onDragStart={(e) => e.dataTransfer.setData('solicitud', s.id)}
+                            onClick={() => setElegida((actual) => (actual === s.id ? null : s.id))}
+                            aria-pressed={elegida === s.id}
+                            className={cx('w-full cursor-grab py-3 text-left', elegida === s.id && 'rounded-lg bg-surface-2 px-3')}
+                          >
+                            <span className="font-display">{s.folio}</span>
+                            <span className="block font-semibold break-words">{s.nombre}</span>
+                            <span className="block text-sm text-text-2 break-words">
+                              {s.motivo}{s.aseguradora ? ` · ${s.aseguradora}` : ''}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                  {(seleccion.estado === 'por_confirmar' || seleccion.estado === 'confirmada') && (
-                    <Button size="sm" variant="secondary" onClick={() => void intentar(() => cancelar(seleccion.id)).then(() => setSeleccion(null))}>Cancelar cita</Button>
-                  )}
-                  <Button size="sm" variant="ghost" onClick={() => setSeleccion(null)}>Cerrar</Button>
-                </div>
-                <p className="mt-3 text-xs text-text-2">Para reprogramar, arrastra la cita a otro hueco.</p>
-              </>
-            ) : (
-              <>
-                <SectionHeader title="Por atender" size="sm" action={<Chip tone="warn">{solicitudes.length}</Chip>} />
-                {solicitudes.length === 0 ? (
-                  <p className="mt-3 text-sm text-text-2">No hay solicitudes nuevas.</p>
-                ) : (
-                  <ul className="divide-y divide-line">
-                    {solicitudes.map((s) => (
-                      <li key={s.id}>
-                        <button
-                          type="button"
-                          draggable
-                          onDragStart={(e) => e.dataTransfer.setData('solicitud', s.id)}
-                          onClick={() => setElegida((actual) => (actual === s.id ? null : s.id))}
-                          aria-pressed={elegida === s.id}
-                          className={cx('w-full cursor-grab py-3 text-left', elegida === s.id && 'rounded-lg bg-surface-2 px-3')}
-                        >
-                          <span className="font-display">{s.folio}</span>
-                          <span className="block font-semibold break-words">{s.nombre}</span>
-                          <span className="block text-sm text-text-2 break-words">
-                            {s.motivo}{s.aseguradora ? ` · ${s.aseguradora}` : ''}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-4 text-xs text-text-2">
-                  Arrastra una solicitud a un hueco libre, o tócala y luego toca el hueco, para crear la cita.
-                </p>
-              </>
-            )}
-            <Legend
-              className="mt-4"
-              items={[
-                { label: 'Por confirmar', tone: 'warn' },
-                { label: 'Confirmada', tone: 'ok' },
-                { label: 'Cancelada', tone: 'neutral' },
-                { label: 'Cirugía', tone: 'bad' },
-              ]}
-            />
-          </Surface>
+                  <p className="mt-4 text-xs text-text-2">
+                    Arrastra una solicitud a un hueco libre, o tócala y luego toca el hueco, para crear la cita.
+                  </p>
+                </>
+              )}
+              <Legend
+                className="mt-4"
+                items={[
+                  { label: 'Por confirmar', tone: 'warn' },
+                  { label: 'Confirmada', tone: 'ok' },
+                  { label: 'Cancelada', tone: 'neutral' },
+                ]}
+              />
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-2">
+                <li className="flex items-center gap-2"><Marca urgencia={false} />Cirugía programada</li>
+                <li className="flex items-center gap-2"><Marca urgencia />Urgencia</li>
+              </ul>
+            </Surface>
+            <Cirugias ref={listaCirugias} cirugias={cirugias} />
+          </div>
         }
       />
     </>
