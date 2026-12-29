@@ -14,3 +14,4 @@
 - 1798487359 | CLAIMED | alexis-6 | checkpoint; next: tras decisión: montar en ficha, capturas .uak-shots/QRX-024, design-critic, uak done | Harness: unknown | Model: unknown
 - 1798512044 | AVAILABLE | alexis-9 | release; claim released by alexis-9; reason: -; summary kept | Harness: claude-code | Model: claude-sonnet-5-5
 - 1798512068 | CLAIMED | alexis-6 | claim; next: montar DescargaHistorial en Historia.tsx (extend), capturas, critic, done; lessons shown #5 | Harness: unknown | Model: unknown
+- 1798512074 | CLAIMED | alexis-6 | Paths extended: +web/src/features/ficha/Historia.tsx · why: montar el botón de descarga del historial; autorizado por el usuario en el chat del lead (Sí, autorizo) | Harness: unknown | Model: unknown

@@ -170,3 +170,18 @@ Append-only; the last section of an ID replaces its section in the backlog. Why:
 - **Acceptance:** Sin sesión, la app muestra solo la pantalla de entrada; las ligas públicas (invitación, documentos del paciente y formulario web) siguen abriendo sin ella, Se entra con correo y contraseña y, si la cuenta tiene segundo paso, con el código de la app o uno de respaldo; al terminar se abre la pantalla que se quería ver, El médico que todavía no activa el segundo paso, cuando es obligatorio, llega directo a activarlo y no a una app llena de errores, Los mensajes no revelan si un correo existe; con demasiados intentos dicen cuánto esperar; sin red lo dicen en español, Si la sesión termina a media captura, se pide entrar encima de lo que se estaba escribiendo y no se pierde el texto; si entra otra persona, no ve nada de la anterior, Se puede cerrar sesión desde el menú en celular y computadora, y las demás pestañas quedan fuera, Funciona con el gestor de contraseñas del aparato; la contraseña y los códigos no quedan en la liga, en el almacenamiento del navegador ni en la consola, Revisión de `security-reviewer` sin hallazgos HIGH, Recipe: flow · Hero: formulario de entrada, Se comprueba en navegador real a 390 y 1280, Fuera de alcance: recuperar la contraseña por correo (hoy la cambia el operador, runbook) y cambiarla desde la app
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** crear `web/src/lib/sesion.ts` con el estado de la sesión y reproducir en el navegador la app sin sesión
+
+## QRX-024 · Historial clínico en PDF (paso 6)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** IDEA.md §4 paso 6 · NOM-004
+- **Depends on:** QRX-001, QRX-015, QRX-017
+- **Paths:** app/routers/historial.py, app/services/historial.py, app/tests/test_historial.py, web/src/features/historial/, web/src/features/ficha/Historia.tsx
+- **Freeze-Allowed:** no
+- **Acceptance:** PDF con datos del paciente, alergias, notas firmadas con sus adendas, recetas y cirugías en orden cronológico, Solo usuarios del consultorio; la descarga queda en la bitácora, Recipe: detail · Hero: botón de descargar historial
+- **Tests:** historial_incluye_notas_firmadas_y_adendas, historial_respeta_orden_cronologico, otro_consultorio_no_descarga_el_historial
+- **Verify:** `uv run pytest -q app/tests/test_historial.py && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** escribir la consulta que reúne el historial del paciente
+

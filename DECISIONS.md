@@ -94,3 +94,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798505235 | deadline abandoned/QRX-045.rejected/1798505072 | ABANDONED | QRX-045 abandoned: owner cris-22 not seen for 202 min; Claim kept, nothing released.
 - 1798511516 | deadline lease/QRX-028/1798511399 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798511516 | deadline abandoned/QRX-028.lease/1798511399 | ABANDONED | QRX-028 abandoned: lease expired 1 min ago; Claim kept, nothing released.
+- 1798512074 | extend QRX-024 | alexis-6 | +web/src/features/ficha/Historia.tsx | Why: montar el botón de descarga del historial; autorizado por el usuario en el chat del lead (Sí, autorizo)
