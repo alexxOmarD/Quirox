@@ -322,3 +322,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 318 | 1798574295 | alexis-11 | human | human | QRX-031 | Merge of QRX-031 in human queue: Auto-merge not explicitly authorized
 - 319 | 1798574295 | alexis-11 | human | human | QRX-024 | Merge of QRX-024 in human queue: Auto-merge not explicitly authorized
 - 320 | 1798574295 | alexis-11 | human | human | QRX-050 | Merge of QRX-050 in human queue: Auto-merge not explicitly authorized
+- 321 | 1798574578 | alexis-11 | task:QRX-024 | approve | QRX-024 | Approved SHA e36446e by alexis-11 · re-revisión ronda 2 en e36446e: build y design-lint pasan; CI backend/gates/frontend en verde; historial.py revisado: notas solo firmadas, escape de valores, permisos caso/consulta/receta, bitácora solo con ids. pytest test_historial no repetido localmente (lo cubre CI backend).. Next: bash .uak/bin/uak merge QRX-024 (the owner; after 20 min any agent can)
