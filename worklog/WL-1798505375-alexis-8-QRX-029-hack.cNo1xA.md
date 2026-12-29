@@ -11,3 +11,4 @@
 ## History
 - 1798505375 | CLAIMED | alexis-8 | claim; next: escribir el parser del XML con un CFDI ficticio; lessons shown #5 | Harness: unknown | Model: unknown
 - 1798507107 | REVIEW | alexis-8 | done; PR https://github.com/alexxOmarD/Quirox/pull/59; evidence: pytest app/tests/test_facturas.py 28 passed; suite backend completa verde; npm build ok; design-lint PASS; smoke PRODUCT_PASS; design-critic FIX corregido (cifras grandes, diferencia en pesos, datos plegados, alineación); capturas .uak-shots/QRX-029 (API simulada) · red at 74496e5: E   AssertionError: assert UUID('00000000-0000-0000-0000-000000000000') == UUID('6f1c2a3e-1111-4a2b-9c3d-000000000001'); reviewer: - | Harness: unknown | Model: unknown
+- 1798508427 | REVIEW | alexis-3 | review; reject; SHA 41d70441bf632a692c0e18812f360864e9e4e797; reviewer alexis-3; cause process-left (checks green) | Harness: unknown | Model: unknown
