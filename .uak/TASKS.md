@@ -912,3 +912,23 @@ Supuestos del plan:
   - Fuera de alcance: guardar borradores en el aparato
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** reproducir en el navegador la salida con texto sin guardar y el cambio de persona
+
+## QRX-046 · Facturas: el lint de la búsqueda no puede romper el smoke
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 1 h
+- **Rubric / Spec:** `docs/specs/003-cobros/` · seguimiento de QRX-029 (su revisión no corrió `npm run lint`)
+- **Depends on:** QRX-029
+- **Paths:** web/src/features/facturas/index.tsx
+- **Freeze-Allowed:** no
+- **Test-First:** no (`web/` no tiene corredor de pruebas; se comprueba en navegador real y con el lint)
+- **Acceptance:**
+  - `npm --prefix web run lint` pasa sin errores: `setBuscando(true)` y `setError('')` ya no se llaman de forma síncrona dentro del efecto de búsqueda (`react-hooks/set-state-in-effect`, línea 50)
+  - El comportamiento no cambia: al escribir se muestra «Buscando…», el error anterior se limpia al empezar otra búsqueda y no tapa «Sin resultados»
+  - `bash .uak/bin/smoke` completo vuelve a pasar en `main`
+  - Recipe: detail · Hero: cotejo de factura (sin cambios visuales)
+  - Se comprueba en navegador real a 390 y 1280 con la búsqueda lenta y con la búsqueda que falla
+  - Fuera de alcance: cualquier otro cambio de la pantalla de facturas
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** mover `setBuscando(true)` y `setError('')` al manejador que cambia el texto, o derivarlos del estado de la petición
