@@ -41,14 +41,14 @@ export default function Facturas() {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [version, setVersion] = useState(0)
-  const [buscando, setBuscando] = useState(false)
+  // Arranca en «Buscando…»: el efecto de abajo lanza la búsqueda inicial al montar.
+  const [buscando, setBuscando] = useState(true)
 
-  // Buscar pacientes mientras no hay uno elegido.
+  // Buscar pacientes mientras no hay uno elegido. El estado «buscando» y el error
+  // se fijan en los manejadores (al escribir, al volver a buscar), no aquí dentro.
   useEffect(() => {
     if (paciente) return
     const control = new AbortController()
-    setBuscando(true)
-    setError('')
     const espera = setTimeout(() => {
       buscar(texto, control.signal)
         .then(({ items }) => setPacientes(items))
@@ -124,7 +124,14 @@ export default function Facturas() {
     setFacturas([])
     setAviso('')
     setError('')
+    setBuscando(nuevo === null)
     setTexto('')
+  }
+
+  function escribirBusqueda(valor: string) {
+    setTexto(valor)
+    setBuscando(true)
+    setError('')
   }
 
   return (
@@ -144,7 +151,7 @@ export default function Facturas() {
                 <input
                   type="search"
                   value={texto}
-                  onChange={(e) => setTexto(e.target.value)}
+                  onChange={(e) => escribirBusqueda(e.target.value)}
                   placeholder="Nombre o teléfono"
                   maxLength={80}
                   className={`${campo} mt-4`}
