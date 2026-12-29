@@ -1,4 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798496986	hook-digest	-	0	-	2000	-	claude-code
 1798496989	next	-	0	-	3000	alexis-7	claude-code
 1798496996	status	QRX-028	0	-	2000	alexis-7	claude-code
@@ -14,3 +15,110 @@
 1798497018	status	QRX-038	1	-	0	-	claude-code
 1798497184	decision	QRX-028	0	-	4000	alexis-7	claude-code
 1798497188	msg	-	0	-	4000	alexis-7	claude-code
+1798504778	hook-digest	-	0	-	3000	-	claude-code
+1798504863	status	QRX-021	0	-	4000	-	claude-code
+1798504867	status	QRX-024	0	-	2000	-	claude-code
+1798505361
+1798504869	status	QRX-028	1	-	1000	-	claude-code
+1798505361
+1798504870	status	QRX-045	1	-	0	-	claude-code
+1798504984	status	QRX-045	0	-	2000	-	claude-code
+1798505361
+1798504986	next	-	1	-	1000	alexis-3	claude-code
+1798504989	review	QRX-045	0	-	15000	alexis-3	claude-code
+1798505015	status	QRX-045	0	-	2000	alexis-3	claude-code
+1798505022	status	QRX-045	0	-	1000	alexis-3	claude-code
+1798505031	status	QRX-045	0	-	0	alexis-3	claude-code
+1798505035	status	QRX-045	0	-	2000	alexis-3	claude-code
+1798505072	review	QRX-045	0	-	6000	alexis-3	claude-code
+1798505235	next	-	0	-	5000	alexis-3	claude-code
+1798505279	hook-digest	-	0	-	2000	-	claude-code
+1798505361	extend	-	2	invalid-option	0	alexis-7	claude-code
+1798505295	extend	QRX-028	3	overlap	2000	alexis-7	claude-code
+1798505300	msg	-	0	-	3000	alexis-7	claude-code
+1798505361
+1798505303	status	QRX-028	1	-	1000	alexis-7	claude-code
+1798505361
+1798505314	status	QRX-001	1	-	0	-	claude-code
+1798505361
+1798505314	status	QRX-002	1	-	1000	-	claude-code
+1798505361
+1798505315	status	QRX-003	1	-	0	-	claude-code
+1798505361
+1798505315	status	QRX-004	1	-	1000	-	claude-code
+1798505361
+1798505316	status	QRX-005	1	-	0	-	claude-code
+1798505361
+1798505316	status	QRX-006	1	-	1000	-	claude-code
+1798505361
+1798505317	status	QRX-007	1	-	0	-	claude-code
+1798505361
+1798505317	status	QRX-008	1	-	1000	-	claude-code
+1798505361
+1798505318	status	QRX-009	1	-	0	-	claude-code
+1798505361
+1798505318	status	QRX-010	1	-	1000	-	claude-code
+1798505361
+1798505319	status	QRX-011	1	-	0	-	claude-code
+1798505361
+1798505319	status	QRX-012	1	-	1000	-	claude-code
+1798505320	status	QRX-013	0	-	1000	-	claude-code
+1798505361
+1798505321	status	QRX-014	1	-	1000	-	claude-code
+1798505361
+1798505322	status	QRX-015	1	-	0	-	claude-code
+1798505361
+1798505322	status	QRX-016	1	-	1000	-	claude-code
+1798505361
+1798505323	status	QRX-017	1	-	0	-	claude-code
+1798505361
+1798505323	status	QRX-018	1	-	1000	-	claude-code
+1798505361
+1798505324	status	QRX-019	1	-	0	-	claude-code
+1798505361
+1798505324	status	QRX-020	1	-	1000	-	claude-code
+1798505361
+1798505325	status	QRX-021	1	-	0	-	claude-code
+1798505361
+1798505325	status	QRX-022	1	-	1000	-	claude-code
+1798505361
+1798505326	status	QRX-023	1	-	0	-	claude-code
+1798505361
+1798505326	status	QRX-024	1	-	1000	-	claude-code
+1798505361
+1798505327	status	QRX-025	1	-	0	-	claude-code
+1798505361
+1798505327	status	QRX-026	1	-	1000	-	claude-code
+1798505361
+1798505328	status	QRX-027	1	-	0	-	claude-code
+1798505361
+1798505328	status	QRX-028	1	-	1000	-	claude-code
+1798505361
+1798505329	status	QRX-029	1	-	0	-	claude-code
+1798505361
+1798505329	status	QRX-030	1	-	1000	-	claude-code
+1798505361
+1798505330	status	QRX-031	1	-	0	-	claude-code
+1798505361
+1798505330	status	QRX-032	1	-	1000	-	claude-code
+1798505361
+1798505331	status	QRX-033	1	-	0	-	claude-code
+1798505361
+1798505331	status	QRX-034	1	-	1000	-	claude-code
+1798505361
+1798505332	status	QRX-035	1	-	0	-	claude-code
+1798505361
+1798505332	status	QRX-036	1	-	1000	-	claude-code
+1798505361
+1798505333	status	QRX-037	1	-	0	-	claude-code
+1798505361
+1798505337	next	-	1	-	1000	alexis-8	claude-code
+1798505361
+1798505338	status	QRX-022	1	-	0	-	claude-code
+1798505361
+1798505339	status	QRX-023	1	-	0	-	claude-code
+1798505361
+1798505339	status	QRX-025	1	-	0	-	claude-code
+1798505340	status	QRX-029	0	-	2000	-	claude-code
+1798505361
+1798505342	status	QRX-031	1	-	1000	-	claude-code
