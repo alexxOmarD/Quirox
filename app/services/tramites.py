@@ -6,6 +6,7 @@ Lo que no sale de IDEA.md o de la spec va marcado «no verificado».
 """
 
 from datetime import UTC, datetime, timedelta
+from string import Template
 
 from sqlalchemy import func, select, text, update
 
@@ -108,10 +109,50 @@ def repartir(
     }
 
 
+# Plantilla del informe médico (antes en app/templates/pdf/). Se rellena con `_rellenar`, que
+# escapa cada valor igual que `pdf.render`: un texto del expediente nunca llega como etiqueta.
+_PLANTILLA_INFORME = """<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: letter; margin: 1.8cm 1.8cm 2.4cm 1.8cm; }
+  body { font-family: Helvetica; font-size: 10.5pt; color: #111111; }
+  h1 { font-size: 15pt; margin: 0; }
+  .chico { font-size: 9pt; color: #444444; }
+  .caja { border: 1px solid #888888; padding: 6px; }
+</style>
+</head>
+<body>
+<h1>Informe médico para pago directo</h1>
+<div class="chico">Prellenado desde el expediente. Formato y vigencia exigidos por la aseguradora: no verificado.</div>
+<br/>
+<table width="100%"><tr><td class="caja">
+  Paciente: <b>${paciente_nombre}</b><br/>
+  Fecha: ${fecha}
+</td></tr></table>
+<br/>
+<table width="100%"><tr><td class="caja">
+  Procedimiento: <b>${procedimiento}</b><br/>
+  Diagnóstico: ${diagnostico}
+</td></tr></table>
+<br/><br/><br/>
+<table width="100%"><tr>
+  <td width="50%">&nbsp;</td>
+  <td width="50%" align="center"><br/><br/>______________________________<br/>Firma autógrafa del médico (no verificado: requisitos de firma de la aseguradora)</td>
+</tr></table>
+</body>
+</html>
+"""
+
+
+def _rellenar(plantilla: str, **valores: str) -> str:
+    return Template(plantilla).substitute({k: pdf.escapar(v) for k, v in valores.items()})
+
+
 def informe_html(datos: dict) -> str:
-    """Informe médico prellenado desde el expediente. Cada valor se escapa (`pdf.render`)."""
-    return pdf.render(
-        "informe_medico",
+    """Informe médico prellenado desde el expediente."""
+    return _rellenar(
+        _PLANTILLA_INFORME,
         paciente_nombre=datos["paciente_nombre"],
         procedimiento=pdf.partir_palabras(datos["procedimiento"]),
         diagnostico=pdf.partir_palabras(datos["diagnostico"]),
