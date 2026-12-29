@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { conectarTiempoReal } from '../../lib/realtime'
 import { Button, Chip, DataBadge, PageHeader, PageLayout, SectionHeader, Stat, Surface } from '../../lib/ui'
 import { dinero, ErrorApi } from '../cobros/datos'
+import { DescargaHistorial } from '../historial/DescargaHistorial'
 import { autoria, cuando, insigniaDe, leToca, nacio, pedirFicha, type Evento, type Ficha } from './datos'
 
 type Carga = { ficha: Ficha; leida: number } | { error: string }
@@ -90,6 +91,7 @@ export function Historia({ id, alCambiar }: { id: string; alCambiar: () => void 
               </div>
             )}
             <Alergias lista={paciente.alergias} />
+            <DescargaHistorial pacienteId={id} nombre={paciente.nombre} />
             <Linea titulo="Historia" eventos={pasados} desde={1} />
             {proximos.length > 0 && <Linea titulo="Lo que sigue" eventos={proximos} desde={pasados.length + 1} />}
           </div>
