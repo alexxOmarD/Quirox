@@ -1,12 +1,12 @@
 # worklog/WL-1798486428-alexis-5-QRX-021-hack.gJ2l9o.md · QRX-021
 
 ## Live summary
-- Done: pytest -q app rc=0 en 3752a74; smoke PRODUCT_PASS 3752a74; design-lint PASS 61 archivos; web sin cambios desde 7877a89 (critic SHIP en 7877a89) · red at d0231c2: E   AssertionError: assert False
+- Done: human merge
 - Decision: pantalla sin capturas: no hay entorno sembrado
 - Why: design-critic necesita capturas; done lo exige
 - Failing: design-lint: 7 tamaños de texto en main (preexistente)
 - Commands: pytest -q app rc=0; ruff ok; npm lint/build ok
-- Next: Another agent reviews https://github.com/alexxOmarD/Quirox/pull/55; run .uak/bin/smoke
+- Next: Integrated in main: dcccf2fed194db9404ac908203a17273b4ebac42; claim next P0
 
 ## History
 - 1798486428 | CLAIMED | alexis-5 | claim; next: escribir la tabla de transiciones permitidas en `app/services/tramites.py`; lessons shown #5 | Harness: unknown | Model: unknown
@@ -20,3 +20,4 @@
 - 1798512322 | REVIEW | alexis-3 | review; reject; SHA 64e831d5f52e660ae8c801a80acba42cdf699bb3; reviewer alexis-3; cause failure-path-not-handled (checks red) | Harness: unknown | Model: unknown
 - 1798512638 | REVIEW | alexis-5 | done; PR https://github.com/alexxOmarD/Quirox/pull/55; evidence: pytest -q app rc=0 en 3752a74; smoke PRODUCT_PASS 3752a74; design-lint PASS 61 archivos; web sin cambios desde 7877a89 (critic SHIP en 7877a89) · red at d0231c2: E   AssertionError: assert False; reviewer: - | Harness: claude-code | Model: claude-sonnet-5-5
 - 1798512906 | REVIEW | alexis-3 | review; approve; SHA 3752a74d4d8a4494628c0e2af76a35934f41e1ac; reviewer alexis-3 (checks red) | Harness: unknown | Model: unknown
+- 1798512958 | INTEGRATED | alexis-5 | done; PR https://github.com/alexxOmarD/Quirox/pull/55; evidence: human merge; reviewer: alexis-3 | Harness: unknown | Model: unknown
