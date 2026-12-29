@@ -47,7 +47,7 @@ const PASOS = [
   {
     numero: '03',
     titulo: 'Ficha',
-    texto: 'Todo queda en la ficha del paciente: su historia y el saldo por cobrar, sin importar quién lo capturó.',
+    texto: 'Todo queda en la ficha del paciente: su historia, sin importar quién la capturó, junto al saldo por cobrar y lo que falta para el pago directo del seguro.',
     src: '/design-lock/screens/paciente-1280.png',
     alt: 'Historia de un paciente ficticio con su solicitud y su consulta',
     region: [40, 200, 380, 360] as Region,
@@ -60,11 +60,7 @@ const FICHA_ALT = 'Ficha de paciente ficticio con la historia: solicitud SOL-000
 export default function Landing() {
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5 md:px-8">
-        <p className="font-display text-xl">Quirox</p>
-      </header>
-
-      <section className="pb-12 pt-4 md:pb-16 md:pt-2">
+      <section className="pb-12 pt-8 md:pb-16 md:pt-10">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 md:grid-cols-[3fr_2fr] md:items-end md:gap-12 md:px-8">
           <h1 className="font-display text-hero leading-tight">Consultorio y quirófano, unidos en un solo lugar.</h1>
           <div>
@@ -86,10 +82,15 @@ export default function Landing() {
           </div>
         </div>
         <figure className="mt-8 md:mt-6">
-          {/* Ficha SOL-000123 (DESIGN.md: hero). Escritorio: banda a ancho completo a escala 1:1; celular: la lista de la historia. */}
-          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 84, 1280, 476]} className="hidden md:block" borde={false} />
-          <Recorte src={FICHA} alt={FICHA_ALT} region={[40, 200, 380, 360]} className="mx-4 md:hidden" />
-          <figcaption className="mx-auto mt-2 max-w-7xl px-4 text-sm text-text-2 md:px-8">Datos ficticios de ejemplo.</figcaption>
+          {/* Ficha SOL-000123 (DESIGN.md: hero). Se recorta debajo del nombre y del chip del encabezado de la captura: el nombre va
+              aquí como texto de ejemplo, pequeño, para que no compita con el titular. Escritorio: historia, cobro y pago directo a
+              escala 1:1, sin cortar tarjetas. Celular: la columna de cobro y pago directo (saldo y estado del seguro). */}
+          <div className="mx-auto mb-3 flex max-w-7xl flex-wrap items-center gap-3 px-4 md:px-8">
+            <p className="font-semibold">Ejemplo: Paciente Ficticia · Póliza AXA</p>
+            <span className="rounded-full border border-line px-3 py-1 text-sm text-text-2">Datos de ejemplo, no son reales</span>
+          </div>
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 195, 1280, 405]} className="hidden md:block" borde={false} />
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[880, 195, 380, 405]} className="mx-4 md:hidden" />
         </figure>
       </section>
 
