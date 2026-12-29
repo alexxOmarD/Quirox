@@ -4,7 +4,7 @@
 - Done: backend historial + tests (7) + plantilla PDF + componente web; PR #54 abierto contra main
 - Decision: componente sin montar: pendiente decisión humana (scope, Historia.tsx de QRX-026)
 - Why: Historia.tsx fuera de Paths
-- Failing: suite: permission denied intentos_login en corrida inicial (BD compartida), pasa en la siguiente
+- Failing: smoke falla: web/src/features/ficha/index.tsx:50:5 react-hooks/set-state-in-effect (archivo de QRX-026, fuera de mis Paths, idéntico en la base)
 - Commands: uv run pytest -q app/tests/test_historial.py; npm --prefix web run build; bash .uak/bin/design-lint; bash .uak/bin/q bash .uak/bin/smoke
 - Next: montar DescargaHistorial en Historia.tsx (extend), capturas, critic, done
 
@@ -15,3 +15,4 @@
 - 1798512044 | AVAILABLE | alexis-9 | release; claim released by alexis-9; reason: -; summary kept | Harness: claude-code | Model: claude-sonnet-5-5
 - 1798512068 | CLAIMED | alexis-6 | claim; next: montar DescargaHistorial en Historia.tsx (extend), capturas, critic, done; lessons shown #5 | Harness: unknown | Model: unknown
 - 1798512074 | CLAIMED | alexis-6 | Paths extended: +web/src/features/ficha/Historia.tsx · why: montar el botón de descarga del historial; autorizado por el usuario en el chat del lead (Sí, autorizo) | Harness: unknown | Model: unknown
+- 1798512442 | BLOCKED | alexis-6 | smoke falla: web/src/features/ficha/index.tsx:50:5 react-hooks/set-state-in-effect (archivo de QRX-026, fuera de mis Paths, idéntico en la base) | Harness: unknown | Model: unknown
