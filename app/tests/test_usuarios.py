@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import text
 
 from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
     CLAVE,
@@ -302,3 +303,75 @@ def test_liga_de_un_correo_ya_registrado_no_se_puede_repetir(app_real, admin, da
 
     assert uno(admin, "SELECT revocada_en IS NOT NULL FROM invitaciones WHERE creada_por = :u",
                u=otro["medico"]) is True  # fmt: skip
+
+
+def aparato_de(admin, datos, persona: str) -> str:
+    """Los avisos de esa persona en su aparato, ligados a su sesión abierta."""
+    endpoint = f"https://fcm.googleapis.com/fcm/send/{uuid.uuid4().hex}"
+    sesion = uno(admin, "SELECT id FROM sesiones WHERE usuario_id = :u", u=datos[persona])
+    with admin.begin() as c:
+        insertar(
+            c, "suscripciones_push", consultorio_id=datos["consultorio"],
+            usuario_id=datos[persona], sesion_id=sesion, endpoint=endpoint, p256dh="p", auth="a",
+        )  # fmt: skip
+    return endpoint
+
+
+def test_desactivar_no_se_traba_con_un_alta_de_avisos(app_real, admin, datos):
+    medico = como(app_real, datos["correo_medico"])
+    como(app_real, datos["correo_asistente"])
+    aparato = aparato_de(admin, datos, "asistente")
+    segundo = segundo_medico(admin, datos)
+    como(app_real, segundo["correo"])
+    sesion = uno(admin, "SELECT id FROM sesiones WHERE usuario_id = :u", u=segundo["id"])
+
+    with admin.connect() as alta, ThreadPoolExecutor(1) as pool:
+        # El segundo médico entra en el aparato de ella: su alta ya tomó la fila de los avisos.
+        alta.execute(
+            text("SELECT id FROM suscripciones_push WHERE endpoint = :e FOR UPDATE"), {"e": aparato}
+        )
+        baja = pool.submit(medico.post, f"/api/usuarios/{datos['asistente']}/desactivar")
+        with pytest.raises(TimeoutError):
+            baja.result(timeout=1)  # espera esa fila para borrarla
+        # Ligarla a su nombre pide un candado sobre su usuario: la baja no debe tenerlo cerrado.
+        alta.execute(
+            text(
+                "UPDATE suscripciones_push SET usuario_id = :u, sesion_id = :s WHERE endpoint = :e"
+            ),
+            {"u": segundo["id"], "s": sesion, "e": aparato},
+        )
+        alta.commit()
+        assert baja.result(timeout=10).status_code == 204
+
+    assert uno(admin, "SELECT activo FROM usuarios WHERE id = :u", u=datos["asistente"]) is False
+    abiertas = "SELECT count(*) FROM sesiones WHERE usuario_id = :u AND revocada_en IS NULL"
+    assert uno(admin, abiertas, u=datos["asistente"]) == 0
+    dueno = "SELECT usuario_id FROM suscripciones_push WHERE endpoint = :e"
+    assert uno(admin, dueno, e=aparato) == segundo["id"]
+
+
+def test_cambiar_rol_no_se_traba_con_un_alta_de_avisos(app_real, admin, datos):
+    medico = como(app_real, datos["correo_medico"])
+    como(app_real, datos["correo_asistente"])
+    aparato = aparato_de(admin, datos, "asistente")
+    segundo = segundo_medico(admin, datos)
+    como(app_real, segundo["correo"])
+    sesion = uno(admin, "SELECT id FROM sesiones WHERE usuario_id = :u", u=segundo["id"])
+
+    with admin.connect() as alta, ThreadPoolExecutor(1) as pool:
+        alta.execute(
+            text(
+                "UPDATE suscripciones_push SET usuario_id = :u, sesion_id = :s WHERE endpoint = :e"
+            ),
+            {"u": segundo["id"], "s": sesion, "e": aparato},
+        )
+        cambio = pool.submit(
+            medico.post, f"/api/usuarios/{datos['asistente']}/rol", json={"rol": "medico"}
+        )
+        try:
+            codigo = cambio.result(timeout=5).status_code
+        except TimeoutError:
+            codigo = "esperó al alta"
+        alta.commit()
+
+    assert codigo == 204

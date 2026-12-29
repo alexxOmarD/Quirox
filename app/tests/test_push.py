@@ -15,6 +15,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from sqlalchemy import text
 
 from app.config import settings
 from app.services import push
@@ -539,3 +540,60 @@ def test_un_consultorio_lleno_no_quita_avisos_a_otro(
     for f in espera:
         f.set_result(0)
     assert len(proveedor.a(navegador)) == 1
+
+
+def terminar_sesiones(admin, datos) -> None:
+    sql = "UPDATE sesiones SET expira_en = now() - interval '1 minute' WHERE consultorio_id = :c"
+    cambiar(admin, sql, c=datos["consultorio"])
+
+
+def en_otro_hilo(cliente, navegador: Navegador) -> tuple[threading.Thread, list[int]]:
+    codigos: list[int] = []
+
+    def alta():
+        codigos.append(cliente.post("/api/push/suscripcion", json=navegador.cuerpo).status_code)
+
+    hilo = threading.Thread(target=alta, daemon=True)
+    hilo.start()
+    return hilo, codigos
+
+
+def test_dos_altas_a_la_vez_no_se_traban(admin, datos, app_real, proveedor, medico, asistente):
+    de_ella, de_el = suscribir(asistente), suscribir(medico)
+    terminar_sesiones(admin, datos)
+    ella = con_sesion(app_real, datos["correo_asistente"])
+    # Él va a la mitad de su alta: ya tiene tomada su fila y aún no confirma.
+    with admin.connect() as el:
+        el.execute(
+            text("UPDATE suscripciones_push SET creada_en = now() WHERE endpoint = :e"),
+            {"e": de_el.endpoint},
+        )
+        hilo, codigos = en_otro_hilo(ella, de_ella)
+        hilo.join(timeout=5)
+        espero = hilo.is_alive()
+        el.rollback()
+    hilo.join(timeout=5)
+    # Si ella esperara la fila de él, y él la de ella, la base cancelaría a uno de los dos.
+    assert not espero
+    assert codigos == [204]
+    suscribir(con_sesion(app_real, datos["correo_medico"]), de_el)
+    assert duenos(admin, de_ella) == duenos(admin, de_el) == 1
+
+
+def test_alta_queda_activa_aunque_otra_borre_su_fila_vieja(
+    admin, datos, app_real, proveedor, medico
+):
+    navegador = suscribir(medico)
+    terminar_sesiones(admin, datos)
+    el = con_sesion(app_real, datos["correo_medico"])
+    with admin.connect() as ella:
+        ella.execute(
+            text("DELETE FROM suscripciones_push WHERE endpoint = :e"), {"e": navegador.endpoint}
+        )
+        hilo, codigos = en_otro_hilo(el, navegador)
+        hilo.join(timeout=1)
+        assert hilo.is_alive(), "el alta no llegó a cruzarse con el borrado"
+        ella.commit()
+    hilo.join(timeout=5)
+    assert codigos == [204]
+    assert duenos(admin, navegador) == 1

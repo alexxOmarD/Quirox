@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { comprobar, reintentar, salir, useSesion } from '../../lib/sesion'
+import { comprobar, reintentar, salir, useSesion, type Salida } from '../../lib/sesion'
 import { Button, Surface } from '../../lib/ui'
 import DosPasos from '../dos-pasos'
 import { Entrada } from './Entrada'
@@ -46,11 +46,21 @@ export function ConSesion({ children }: { children: ReactNode }) {
 }
 
 function CerrarSesion() {
-  const [fallo, setFallo] = useState(false)
+  const [salida, setSalida] = useState<Salida | null>(null)
+  const irse = async (aunqueSePierda = false) => {
+    setSalida(null)
+    setSalida(await salir(aunqueSePierda))
+  }
   return (
     <>
-      <Button variant="ghost" onClick={() => void salir().then((listo) => setFallo(!listo))}>Cerrar sesión</Button>
-      {fallo && <p role="alert" className="mt-2 font-semibold text-bad">No se pudo cerrar la sesión. Revisa tu conexión.</p>}
+      <Button variant="ghost" onClick={() => void irse()}>Cerrar sesión</Button>
+      {(salida === 'sin-guardar' || salida === 'otra-pestana') && (
+        <div role="alert" className="mt-2 grid justify-items-start gap-2">
+          <p className="font-semibold">Hay algo sin guardar en otra pestaña. Ve a ella para guardarlo: si cierras sesión, se pierde.</p>
+          <Button size="sm" variant="secondary" onClick={() => void irse(true)}>Cerrar sesión sin guardar</Button>
+        </div>
+      )}
+      {salida === 'sin-red' && <p role="alert" className="mt-2 font-semibold text-bad">No se pudo cerrar la sesión. Revisa tu conexión.</p>}
     </>
   )
 }
