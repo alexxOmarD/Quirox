@@ -159,7 +159,7 @@ export default function Facturas() {
                   <p className="text-text">
                     Paciente: <b className="font-display">{paciente.nombre}</b>
                   </p>
-                  <Button variant="ghost" size="sm" onClick={() => cambiarPaciente(null)}>
+                  <Button variant="ghost" size="sm" className="-ml-3" onClick={() => cambiarPaciente(null)}>
                     Cambiar paciente
                   </Button>
                 </div>

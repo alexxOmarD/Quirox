@@ -1,9 +1,12 @@
 import { Chip, Stat, Surface } from '../../lib/ui'
 import { dinero, type FacturaDetalle } from './datos'
 
-/** Hero: la factura frente al cargo. Cada diferencia se dice con sus dos cifras. */
+/** Hero: la factura frente al cargo. La brecha en pesos se ve de un vistazo; el detalle queda plegado. */
 export function Cotejo({ factura }: { factura: FacturaDetalle }) {
-  const hayCargo = factura.cargo_total_centavos !== null
+  const cargo = factura.cargo_total_centavos
+  const hayCargo = cargo !== null
+  const diferenciaTotal = factura.diferencias.find((d) => d.campo === 'total')
+  const diferenciaRfc = factura.diferencias.find((d) => d.campo === 'rfc_receptor')
   const conDiferencia = factura.diferencias.length > 0
 
   return (
@@ -16,47 +19,43 @@ export function Cotejo({ factura }: { factura: FacturaDetalle }) {
       </div>
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2">
-        <Stat value={dinero(factura.total_centavos)} label="Total de la factura" size="sm" />
-        {factura.cargo_total_centavos !== null && (
-          <Stat value={dinero(factura.cargo_total_centavos)} label="Total del cargo" size="sm" />
-        )}
+        <Stat value={dinero(factura.total_centavos)} label="Total de la factura" size="md" />
+        {cargo !== null && <Stat value={dinero(cargo)} label="Total del cargo" size="md" />}
       </div>
 
-      {factura.diferencias.length > 0 && (
-        <ul className="mt-6 grid gap-3 border-t border-line pt-6">
-          {factura.diferencias.map((d) =>
-            d.campo === 'total' ? (
-              <li key="total" className="text-text">
-                El total de la factura es {dinero(d.cfdi)} y el del cargo es {dinero(d.cargo)}.
-              </li>
-            ) : (
-              <li key="rfc" className="text-text">
-                El RFC de la factura ({d.cfdi}) no es el del perfil fiscal del paciente ({d.perfil}).
-              </li>
-            ),
-          )}
-        </ul>
+      {diferenciaTotal && diferenciaTotal.campo === 'total' && (
+        <p className="mt-6 text-text">
+          Diferencia de{' '}
+          <b className="font-display">{dinero(Math.abs(diferenciaTotal.cargo - diferenciaTotal.cfdi))}</b>{' '}
+          entre la factura y el cargo.
+        </p>
+      )}
+      {diferenciaRfc && diferenciaRfc.campo === 'rfc_receptor' && (
+        <p className="mt-6 text-text">
+          El RFC de la factura ({diferenciaRfc.cfdi}) no es el del perfil fiscal del paciente ({diferenciaRfc.perfil}).
+        </p>
       )}
 
-      <dl className="mt-6 grid gap-2 border-t border-line pt-6 text-sm text-text-2">
-        <div className="flex flex-wrap gap-2">
-          <dt>Folio fiscal:</dt>
-          <dd className="break-all font-mono text-text">{factura.uuid_fiscal}</dd>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <dt>RFC receptor:</dt>
-          <dd className="text-text">{factura.rfc_receptor}</dd>
-        </div>
-        {factura.uso_cfdi && (
+      <details className="mt-6 border-t border-line pt-6 text-sm text-text-2">
+        <summary className="cursor-pointer text-text">Datos del CFDI</summary>
+        <dl className="mt-4 grid gap-2">
           <div className="flex flex-wrap gap-2">
-            <dt>Uso del CFDI:</dt>
-            <dd className="text-text">{factura.uso_cfdi}</dd>
+            <dt>Folio fiscal:</dt>
+            <dd className="break-all font-mono text-text">{factura.uuid_fiscal}</dd>
           </div>
-        )}
-      </dl>
-      <p className="mt-6 text-sm text-text-2">
-        Validación en el SAT: no verificada. Queda fuera de esta versión.
-      </p>
+          <div className="flex flex-wrap gap-2">
+            <dt>RFC receptor:</dt>
+            <dd className="text-text">{factura.rfc_receptor}</dd>
+          </div>
+          {factura.uso_cfdi && (
+            <div className="flex flex-wrap gap-2">
+              <dt>Uso del CFDI:</dt>
+              <dd className="text-text">{factura.uso_cfdi}</dd>
+            </div>
+          )}
+        </dl>
+        <p className="mt-4">Validación en el SAT: no verificada. Queda fuera de esta versión.</p>
+      </details>
     </Surface>
   )
 }
