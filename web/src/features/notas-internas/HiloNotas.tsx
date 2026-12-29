@@ -115,7 +115,7 @@ export default function HiloNotas({ recursoTipo, recursoId, personas, titulo = '
             onChange={(e) => setTexto(e.target.value)}
             maxLength={TEXTO_MAX}
             rows={3}
-            className="w-full min-w-0 rounded-lg border border-line bg-surface p-3 text-base text-text"
+            className="w-full min-w-0 rounded-lg border border-line bg-surface p-3 text-text"
           />
         </label>
 
