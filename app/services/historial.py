@@ -12,6 +12,7 @@ norma sin detallarla.
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
+from string import Template
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -177,11 +178,50 @@ def _cirugias(db: Session, quien: UsuarioSesion, paciente_id: uuid.UUID) -> list
     return [_cirugia(c) for c in casos]
 
 
+# Plantilla del historial (antes en app/templates/pdf/). Se rellena con `_rellenar`, que escapa cada
+# valor igual que `pdf.render`, salvo un `pdf.Html`: un texto del expediente nunca llega como etiqueta.
+_PLANTILLA_HISTORIAL = """<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: letter; margin: 1.8cm 1.8cm 2.4cm 1.8cm; @frame pie { -pdf-frame-content: pie; left: 1.8cm; right: 1.8cm; bottom: 0.8cm; height: 1cm; } }
+  body { font-family: Helvetica; font-size: 10.5pt; color: #111111; }
+  h1 { font-size: 15pt; margin: 0; }
+  th { background-color: #eeeeee; text-align: left; font-size: 8pt; padding: 4px; border: 1px solid #888888; vertical-align: top; }
+  td, th { vertical-align: top; }
+  .chico { font-size: 9pt; color: #444444; }
+  .caja { border: 1px solid #888888; padding: 6px; }
+  td.celda { font-size: 9pt; padding: 4px; border: 1px solid #888888; }
+</style>
+</head>
+<body>
+<h1>Historial clínico</h1>
+<div class="chico">Folio ${folio} · Emitido ${emitido}</div>
+<br/>
+<table width="100%"><tr><td class="caja">
+  Paciente: <b>${paciente_nombre}</b><br/>
+  Fecha de nacimiento: ${nacimiento}<br/>
+  Alergias: ${alergias}<br/>
+  Antecedentes: ${antecedentes}
+</td></tr></table>
+<br/>
+${entradas}
+<div id="pie" class="chico">Historial clínico · Folio ${folio} · ${paciente_nombre} · Página <pdf:pagenumber/> de <pdf:pagecount/></div>
+</body>
+</html>
+"""
+
+
+def _rellenar(plantilla: str, **valores: object) -> str:
+    seguros = {k: v if isinstance(v, pdf.Html) else pdf.escapar(v) for k, v in valores.items()}
+    return Template(plantilla).substitute(seguros)
+
+
 def _documento(paciente: Paciente, folio: str, entradas: list[_Entrada]) -> str:
     ordenadas = sorted(entradas, key=lambda e: (e.fecha, str(e.id)))
     nacimiento = paciente.nacimiento.strftime("%d/%m/%Y") if paciente.nacimiento else None
-    return pdf.render(
-        "historial",
+    return _rellenar(
+        _PLANTILLA_HISTORIAL,
         paciente_nombre=paciente.nombre,
         nacimiento=nacimiento or "—",
         alergias=", ".join(paciente.alergias) or "Ninguna registrada",
