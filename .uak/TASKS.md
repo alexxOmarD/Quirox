@@ -972,3 +972,23 @@ Supuestos del plan:
   - Fuera de alcance: avisar de una adenda o una receta a medio escribir
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** capturar cada aviso como está hoy
+
+## QRX-049 · Desactivar a una persona no se traba con quien activa avisos en su aparato
+
+- **Type:** bug
+- **Priority:** P2
+- **Estimate:** 1 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` S4, R6 · hallazgo bajo de la revisión del PR 66
+- **Depends on:** QRX-032, QRX-047
+- **Paths:** app/services/usuarios.py, app/tests/test_usuarios.py
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Un médico desactiva a una persona justo cuando otro médico liga sus avisos en el aparato de ella: las dos operaciones terminan bien, sin interbloqueo en la base
+  - Al terminar, la persona queda desactivada, sin sesiones y sin avisos en ese aparato
+  - Lo mismo al cambiarle el rol a alguien
+  - Dos médicos que se desactivan entre sí a la vez siguen turnándose y el consultorio nunca se queda sin médico
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+  - Fuera de alcance: el tope de aparatos por persona y juntar en una sola función la regla del segundo paso
+- **Tests:** desactivar_no_se_traba_con_un_alta_de_avisos, cambiar_rol_no_se_traba_con_un_alta_de_avisos
+- **Verify:** `uv run pytest -q app/tests/test_usuarios.py app/tests/test_push.py`
+- **Next step:** escribir `desactivar_no_se_traba_con_un_alta_de_avisos` y verla fallar
