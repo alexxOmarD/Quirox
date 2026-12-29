@@ -1,33 +1,75 @@
-import { FirstAidKit } from '@phosphor-icons/react'
-import type { Ref } from 'react'
-import { Button, Chip, SectionHeader, Surface } from '../../lib/ui'
+import { CaretDown, FirstAidKit, Siren } from '@phosphor-icons/react'
+import { useRef, type Ref } from 'react'
+import { Button, Chip, SectionHeader, Surface, cx } from '../../lib/ui'
 import type { Cirugia } from './datos'
 
 const cuando = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-function resumen(cirugias: Cirugia[]) {
-  const urgencias = cirugias.filter((c) => c.origen === 'urgencia').length
-  const total = `${cirugias.length} ${cirugias.length === 1 ? 'cirugía' : 'cirugías'} esta semana`
-  return urgencias === 0 ? total : `${total}, ${urgencias} ${urgencias === 1 ? 'urgencia' : 'urgencias'}`
+/** `null` mientras no se sabe: una semana sin cirugías no se debe confundir con una que aún carga. */
+export type EstadoCirugias = Cirugia[] | 'fallo' | null
+
+/** Cambia la forma y no solo el color: la urgencia va rellena y con sirena, la programada en contorno. */
+export function Marca({ urgencia, className }: { urgencia: boolean; className?: string }) {
+  const Icono = urgencia ? Siren : FirstAidKit
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        'grid size-6 shrink-0 place-items-center rounded-full',
+        urgencia ? 'bg-bad text-bad-ink' : 'border border-text-2 bg-surface text-text',
+        className,
+      )}
+    >
+      <Icono size={16} weight="fill" />
+    </span>
+  )
 }
 
-type PropsAviso = { cirugias: Cirugia[]; fallo: boolean; alReintentar: () => void; alVer: () => void }
+type PropsAviso = { estado: EstadoCirugias; alReintentar: () => void; alVer: () => void }
 
-/** Una línea arriba de la cuadrícula: avisa que hay cirugías sin quitarle su lugar. */
-export function AvisoCirugias({ cirugias, fallo, alReintentar, alVer }: PropsAviso) {
-  if (fallo) {
+/**
+ * Una línea junto a los filtros. Mide lo mismo cargando, vacía, con cirugías o si falla: así la
+ * cuadrícula no se mueve. El foco se queda aquí cuando «Reintentar» desaparece.
+ */
+export function AvisoCirugias({ estado, alReintentar, alVer }: PropsAviso) {
+  const lugar = useRef<HTMLDivElement>(null)
+  return (
+    <div
+      ref={lugar}
+      role="group"
+      aria-label="Cirugías"
+      tabIndex={-1}
+      className="flex min-h-11 min-w-0 grow basis-80 items-center gap-3 rounded-lg text-sm text-text-2"
+    >
+      <Contenido
+        estado={estado}
+        alVer={alVer}
+        alReintentar={() => {
+          lugar.current?.focus({ preventScroll: true })
+          alReintentar()
+        }}
+      />
+    </div>
+  )
+}
+
+function Contenido({ estado, alReintentar, alVer }: PropsAviso) {
+  if (estado === null) return <p>Cargando cirugías…</p>
+  if (estado === 'fallo') {
     return (
-      <div className="flex flex-wrap items-center gap-3">
-        <p role="alert" className="text-bad">No se pudieron cargar las cirugías: puede haber alguna que no ves aquí.</p>
-        <Button variant="secondary" size="sm" onClick={alReintentar}>Reintentar</Button>
-      </div>
+      <>
+        <p role="alert" className="font-semibold text-bad">No se pudieron cargar las cirugías.</p>
+        <Button variant="secondary" size="sm" className="shrink-0" onClick={alReintentar}>Reintentar</Button>
+      </>
     )
   }
-  if (cirugias.length === 0) return null
+  if (estado.length === 0) return <p>Sin cirugías esta semana</p>
+  const urgencias = estado.filter((c) => c.origen === 'urgencia').length
   return (
     <Button variant="secondary" size="sm" onClick={alVer}>
-      <FirstAidKit size={20} weight="fill" className="shrink-0 text-bad" aria-hidden />
-      {resumen(cirugias)}
+      Ver {estado.length} {estado.length === 1 ? 'cirugía' : 'cirugías'}
+      {urgencias > 0 && <Chip tone="bad">{urgencias} {urgencias === 1 ? 'urgencia' : 'urgencias'}</Chip>}
+      <CaretDown size={16} aria-hidden />
     </Button>
   )
 }
@@ -39,6 +81,7 @@ export function Cirugias({ cirugias, ref }: { cirugias: Cirugia[]; ref: Ref<HTML
     <section ref={ref} tabIndex={-1} aria-label="Cirugías de la semana" className="scroll-mt-24 rounded-lg">
       <Surface>
         <SectionHeader title="Cirugías de la semana" size="sm" action={<Chip>{cirugias.length}</Chip>} />
+        <p className="mb-2 text-sm text-text-2">De lunes a domingo, a cualquier hora.</p>
         <ul className="divide-y divide-line">
           {cirugias.map((c) => (
             <li key={c.id} className="grid gap-1 py-3">

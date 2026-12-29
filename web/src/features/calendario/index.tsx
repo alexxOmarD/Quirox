@@ -1,8 +1,8 @@
-import { CalendarBlank, CaretLeft, CaretRight, FirstAidKit } from '@phosphor-icons/react'
+import { CalendarBlank, CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { conectarTiempoReal } from '../../lib/realtime'
 import { Button, Chip, Legend, PageHeader, PageLayout, SectionHeader, Surface, cx } from '../../lib/ui'
-import { AvisoCirugias, Cirugias } from './Cirugias'
+import { AvisoCirugias, Cirugias, Marca, type EstadoCirugias } from './Cirugias'
 import {
   DIAS,
   HORAS,
@@ -21,7 +21,6 @@ import {
   opciones,
   reprogramar,
   sumarDias,
-  type Cirugia,
   type Cita,
   type Opciones,
   type Solicitud,
@@ -44,7 +43,7 @@ const bloque: Record<Cita['estado'], string> = {
 const nombreDia = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric' })
 const rangoSemana = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long' })
 
-type Quirofano = { vista: string; cirugias: Cirugia[]; fallo: boolean }
+type Quirofano = { vista: string; estado: EstadoCirugias }
 type Datos = { clave: string; citas: Cita[]; solicitudes: Solicitud[] } | { clave: string; error: true }
 
 export default function Agenda() {
@@ -91,9 +90,9 @@ export default function Agenda() {
     if (!medico) return
     const control = new AbortController()
     cirugiasDe(lunes, sumarDias(lunes, 7), medico, control.signal)
-      .then((cirugias) => setQuirofano({ vista, cirugias, fallo: false }))
+      .then((cirugias) => setQuirofano({ vista, estado: cirugias }))
       .catch(() => {
-        if (!control.signal.aborted) setQuirofano({ vista, cirugias: [], fallo: true })
+        if (!control.signal.aborted) setQuirofano({ vista, estado: 'fallo' })
       })
     return () => control.abort()
   }, [vista, lunes, medico, version])
@@ -110,7 +109,8 @@ export default function Agenda() {
 
   const listo = datos !== null && datos.clave === clave && !('error' in datos)
   const citas = useMemo(() => (datos && 'citas' in datos ? datos.citas : []), [datos])
-  const cirugias = quirofano?.vista === vista ? quirofano.cirugias : []
+  const estadoCirugias = quirofano?.vista === vista ? quirofano.estado : null
+  const cirugias = Array.isArray(estadoCirugias) ? estadoCirugias : []
   const solicitudes = datos && 'solicitudes' in datos ? datos.solicitudes : []
   const fallo = datos !== null && datos.clave === clave && 'error' in datos
   const dias = Array.from({ length: DIAS }, (_, i) => sumarDias(lunes, i))
@@ -183,23 +183,28 @@ export default function Agenda() {
         }
       />
       <div className="mb-4 flex flex-wrap gap-3">
-        <label className="flex items-center gap-2 text-sm text-text-2">
+        <label className="flex w-full items-center gap-2 text-sm text-text-2 sm:w-auto">
           Médico
-          <select className="h-11 rounded-lg border border-text-2 bg-surface-2 px-3 text-text" value={medico} onChange={(e) => setMedico(e.target.value)}>
+          <select className="h-11 min-w-0 grow rounded-lg border border-text-2 bg-surface-2 px-3 text-text" value={medico} onChange={(e) => setMedico(e.target.value)}>
             {opc?.medicos.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm text-text-2">
+        <label className="flex w-full items-center gap-2 text-sm text-text-2 sm:w-auto">
           Sede
-          <select className="h-11 rounded-lg border border-text-2 bg-surface-2 px-3 text-text" value={sede} onChange={(e) => setSede(e.target.value)}>
+          <select className="h-11 min-w-0 grow rounded-lg border border-text-2 bg-surface-2 px-3 text-text" value={sede} onChange={(e) => setSede(e.target.value)}>
             {opc?.sedes.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
           </select>
         </label>
         <AvisoCirugias
-          cirugias={cirugias}
-          fallo={quirofano?.vista === vista && quirofano.fallo}
-          alReintentar={() => setVersion((v) => v + 1)}
-          alVer={() => listaCirugias.current?.focus()}
+          estado={estadoCirugias}
+          alReintentar={() => {
+            setQuirofano(null) // vuelve a «Cargando»: si falla otra vez, el aviso se anuncia de nuevo
+            setVersion((v) => v + 1)
+          }}
+          alVer={() => {
+            listaCirugias.current?.focus({ preventScroll: true })
+            listaCirugias.current?.scrollIntoView({ block: 'start' })
+          }}
         />
       </div>
       {aviso && <p role="alert" className="mb-3 text-bad">{aviso}</p>}
@@ -238,19 +243,18 @@ export default function Agenda() {
                           onClick={() => elegida && soltar(dia, hora)}
                           {...alSoltar(dia, hora)}
                         >
-                          {cirugias
-                            .filter((c) => new Date(c.fecha) >= inicioCelda && new Date(c.fecha) < finCelda)
-                            .map((c) => (
-                              <span
-                                key={c.id}
-                                role="img"
-                                aria-label={`Cirugía: ${c.procedimiento}`}
-                                title={`Cirugía: ${c.procedimiento}`}
-                                className="pointer-events-none absolute right-2 bottom-1 z-[2] grid size-6 place-items-center rounded-full bg-bad text-bad-ink"
-                              >
-                                <FirstAidKit size={16} weight="fill" aria-hidden />
-                              </span>
-                            ))}
+                          <span className="pointer-events-none absolute right-2 bottom-1 z-[2] flex gap-1">
+                            {cirugias
+                              .filter((c) => new Date(c.fecha) >= inicioCelda && new Date(c.fecha) < finCelda)
+                              .map((c) => {
+                                const nombre = `${c.origen === 'urgencia' ? 'Urgencia' : 'Cirugía'}: ${c.procedimiento}`
+                                return (
+                                  <span key={c.id} role="img" aria-label={nombre} title={nombre}>
+                                    <Marca urgencia={c.origen === 'urgencia'} />
+                                  </span>
+                                )
+                              })}
+                          </span>
                           {aqui.map((c) => {
                             const minutos = (new Date(c.inicio).getMinutes() / 60) * ALTO
                             const duracion = (new Date(c.fin).getTime() - new Date(c.inicio).getTime()) / 3_600_000
@@ -344,9 +348,12 @@ export default function Agenda() {
                   { label: 'Por confirmar', tone: 'warn' },
                   { label: 'Confirmada', tone: 'ok' },
                   { label: 'Cancelada', tone: 'neutral' },
-                  { label: 'Cirugía', tone: 'bad' },
                 ]}
               />
+              <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-2">
+                <li className="flex items-center gap-2"><Marca urgencia={false} />Cirugía programada</li>
+                <li className="flex items-center gap-2"><Marca urgencia />Urgencia</li>
+              </ul>
             </Surface>
             <Cirugias ref={listaCirugias} cirugias={cirugias} />
           </div>
