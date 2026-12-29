@@ -13,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from app.config import settings
 from app.db import SesionApp, fijar_consultorio
 from app.services import tiempo_real
 from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
@@ -28,6 +29,7 @@ from app.tests.test_auth import (  # noqa: F401  (fixtures compartidas)
     motor_app,
     uno,
 )
+from app.tests.test_dos_pasos import activar_2fa
 
 # ruff: noqa: F811
 
@@ -258,3 +260,42 @@ def test_un_lote_grande_llega_completo_aunque_toque_revalidar(
         lector.join(timeout=10)
 
         assert recibidos == enviados
+
+
+def test_ws_rechaza_al_medico_sin_segundo_paso(app_real, datos, monkeypatch):
+    monkeypatch.setattr(settings, "exigir_dos_pasos", True)
+    rechazado(app_real, sesion_de(app_real, datos["correo_medico"]))
+
+
+def test_ws_acepta_al_medico_con_segundo_paso(app_real, admin, datos, monkeypatch):
+    monkeypatch.setattr(settings, "exigir_dos_pasos", True)
+    token = sesion_de(app_real, datos["correo_medico"])
+    activar_2fa(admin, datos)  # la misma sesión: no hace falta volver a entrar
+    with conectar(app_real, token) as ws:
+        abrir(ws)
+
+
+def test_ws_no_pide_segundo_paso_a_la_asistente(app_real, datos, monkeypatch):
+    monkeypatch.setattr(settings, "exigir_dos_pasos", True)
+    with conectar(app_real, sesion_de(app_real, datos["correo_asistente"])) as ws:
+        abrir(ws)
+
+
+def test_ws_abierto_se_cierra_si_falta_el_segundo_paso(app_real, datos, monkeypatch):
+    monkeypatch.setattr(tiempo_real, "REVALIDAR_S", 0.2)
+    with conectar(app_real, sesion_de(app_real, datos["correo_medico"])) as ws:
+        abrir(ws)
+        monkeypatch.setattr(settings, "exigir_dos_pasos", True)
+        cierres = []
+
+        def leer():
+            try:
+                ws.receive_json()
+            except WebSocketDisconnect as cierre:
+                cierres.append(cierre.code)
+
+        lector = Thread(target=leer, daemon=True)
+        lector.start()
+        lector.join(timeout=5)
+
+        assert cierres == [tiempo_real.CIERRE_POLITICA]

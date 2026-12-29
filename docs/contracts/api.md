@@ -37,4 +37,4 @@
 - `limpiar_intentos_login()` borra los intentos de más de 7 días; la llama el login.
 
 ## Quién está dentro (`GET /api/auth/yo`)
-`{id, nombre, rol, consultorio_id, falta_segundo_paso}`, o 401 sin sesión. `falta_segundo_paso` es `true` solo para el médico que todavía no lo activa cuando es obligatorio: hasta entonces las demás rutas le responden 403. La web decide con ese campo, nunca con el texto del error.
+`{id, nombre, rol, consultorio_id, falta_segundo_paso}`, o 401 sin sesión. `falta_segundo_paso` es `true` solo para el médico que todavía no lo activa cuando es obligatorio: hasta entonces las demás rutas le responden 403 y `/api/ws` rechaza la conexión. La web decide con ese campo, nunca con el texto del error.

@@ -29,7 +29,7 @@ from starlette.websockets import WebSocketDisconnect
 from app.config import settings
 from app.db import fijar_consultorio, get_db
 from app.models.sistema import Evento
-from app.services import auth
+from app.services import auth, dos_pasos
 
 logger = logging.getLogger("quirox")
 
@@ -79,25 +79,37 @@ def sesion_corta(engine: Engine, consultorio_id: uuid.UUID) -> Iterator[Session]
         yield db
 
 
+def _falta_segundo_paso(db: Session, usuario_id: uuid.UUID, rol: str) -> bool:
+    """Spec 001, T1: la misma regla que `deps.sesion_actual`, que el WebSocket no usa.
+
+    Necesita el consultorio ya fijado en `db`."""
+    return (
+        settings.exigir_dos_pasos
+        and rol == "medico"
+        and not dos_pasos.tiene_segundo_paso(db, usuario_id)
+    )
+
+
 def sesion_vigente(engine: Engine, token: str, consultorio_id: uuid.UUID) -> bool:
     """¿Sigue vigente? No usa `resolver_sesion`: ese alarga `usada_en`, y una pestaña abierta
     mantendría la sesión viva para siempre, anulando la expiración por inactividad."""
     try:
         with sesion_corta(engine, consultorio_id) as db:
             fila = db.execute(
-                text("SELECT id FROM auth_sesion(:t, :i)"),
+                text("SELECT * FROM auth_sesion(:t, :i)"),
                 {
                     "t": auth.hash_token(token),
                     "i": timedelta(hours=settings.sesion_inactividad_h),
                 },
             ).first()
+            permitida = fila is not None and not _falta_segundo_paso(db, fila.usuario_id, fila.rol)
             db.rollback()
     except HTTPException:
         return False
     except SQLAlchemyError as error:
         logger.warning("no se pudo revalidar la sesión del tiempo real: %s", type(error).__name__)
         return False  # ante la duda se cierra: el cliente vuelve a entrar o sondea
-    return fila is not None
+    return permitida
 
 
 def abrir_sesion(engine: Engine, token: str | None) -> auth.SesionVigente | None:
@@ -111,10 +123,14 @@ def abrir_sesion(engine: Engine, token: str | None) -> auth.SesionVigente | None
                 text("SELECT * FROM auth_sesion(:t, :i)"),
                 {"t": auth.hash_token(token), "i": timedelta(hours=settings.sesion_inactividad_h)},
             ).first()
+            if fila is None:
+                return None
+            fijar_consultorio(db, fila.consultorio_id)
+            falta = _falta_segundo_paso(db, fila.usuario_id, fila.rol)
             db.rollback()
     except (HTTPException, SQLAlchemyError):
         return None
-    if fila is None:
+    if falta:
         return None
     usuario = auth.UsuarioSesion(fila.usuario_id, fila.nombre, fila.rol, fila.consultorio_id)
     return auth.SesionVigente(fila.id, usuario)
