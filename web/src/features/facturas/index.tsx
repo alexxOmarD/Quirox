@@ -224,13 +224,14 @@ export default function Facturas() {
               <SectionHeader title="Facturas registradas" size="sm" />
               {facturas.length === 0 && <p className="mt-4 text-text-2">Aún no hay facturas de este paciente.</p>}
               <ul className="mt-4 grid gap-2">
-                {facturas.map((f) => (
+                {facturas.map((f, indice) => (
                   <li key={f.id}>
                     <button
                       type="button"
                       onClick={() => abrir(f.id)}
-                      className="grid w-full gap-1 rounded-lg py-3 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
+                      className="grid w-full grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1 rounded-lg py-3 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-accent"
                     >
+                      <span className="row-span-2 font-display text-2xl text-accent">{String(indice + 1).padStart(2, '0')}</span>
                       <span className="text-text">{dinero(f.total_centavos)}</span>
                       <span className="text-sm text-text-2">{dia(f.creada_en)}</span>
                     </button>

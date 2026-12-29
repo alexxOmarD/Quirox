@@ -19,7 +19,12 @@ export function Cotejo({ factura }: { factura: FacturaDetalle }) {
         {hayCargo && !conDiferencia && <Chip tone="ok">Coincide</Chip>}
       </div>
 
-      {brecha !== null && <Stat className="mt-8 flex-wrap" value={dinero(brecha)} label="Diferencia" size="md" />}
+      {brecha !== null && (
+        <div className="mt-8">
+          <p className="text-text-2">Diferencia</p>
+          <p className="font-display text-5xl text-text">{dinero(brecha)}</p>
+        </div>
+      )}
 
       <div className={`mt-6 grid gap-6 sm:grid-cols-2 ${brecha === null ? '' : 'border-t border-line pt-6'}`}>
         <Stat className="flex-wrap" value={dinero(factura.total_centavos)} label="Total de la factura" size={brecha === null ? 'md' : 'sm'} />
