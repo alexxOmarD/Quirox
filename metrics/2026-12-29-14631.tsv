@@ -8,6 +8,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798496986	hook-digest	-	0	-	2000	-	claude-code
 1798496989	next	-	0	-	3000	alexis-7	claude-code
 1798496996	status	QRX-028	0	-	2000	alexis-7	claude-code
@@ -211,3 +212,62 @@
 1798512955	status	QRX-021	0	-	2000	alexis-5	claude-code
 1798512958	done	QRX-021	0	-	6000	alexis-5	claude-code
 1798512967	status	QRX-046	0	-	4000	-	claude-code
+1798512985	hook-digest	-	0	-	1000	-	claude-code
+1798512991	status	QRX-046	0	-	2000	alexis-10	claude-code
+1798512994	claim	QRX-046	0	-	5000	alexis-10	claude-code
+1798512999	inbox	-	0	-	1000	alexis-10	claude-code
+1798513446
+1798513011	status	QRX-046	1	-	1000	-	claude-code
+1798513446	map	-	0	-	1000	alexis-10	claude-code
+1798513037	status	QRX-024	0	-	3000	alexis-6	claude-code
+1798513045	log	QRX-024	0	-	14000	alexis-6	claude-code
+1798513083	done	QRX-024	0	-	11000	alexis-6	claude-code
+1798513207	done	QRX-024	0	-	11000	alexis-6	claude-code
+1798513230	done	QRX-024	0	-	10000	alexis-6	claude-code
+1798513240	status	QRX-024	0	-	13000	alexis-6	claude-code
+1798513256	hook-digest	-	0	-	2000	-	claude-code
+1798513290	hook-digest	-	0	-	2000	-	claude-code
+1798513363	status	QRX-025	0	-	2000	-	claude-code
+1798513446
+1798513367	status	QRX-028	1	-	0	alexis-7	claude-code
+1798513446
+1798513368	status	QRX-001	1	-	1000	-	claude-code
+1798513446
+1798513369	status	QRX-013	1	-	0	-	claude-code
+1798513446
+1798513369	status	QRX-014	1	-	1000	-	claude-code
+1798513446
+1798513370	status	QRX-016	1	-	0	-	claude-code
+1798513446
+1798513370	status	QRX-017	1	-	1000	-	claude-code
+1798513446
+1798513371	status	QRX-018	1	-	0	-	claude-code
+1798513446
+1798513371	status	QRX-020	1	-	1000	-	claude-code
+1798513446
+1798513372	status	QRX-021	1	-	0	-	claude-code
+1798513446
+1798513372	status	QRX-022	1	-	1000	-	claude-code
+1798513446
+1798513373	status	QRX-023	1	-	0	-	claude-code
+1798513446
+1798513373	status	QRX-024	1	-	1000	-	claude-code
+1798513394	hook-digest	-	0	-	2000	-	claude-code
+1798513399	next	-	0	-	3000	alexis-11	claude-code
+1798513403	status	QRX-025	0	-	1000	alexis-11	claude-code
+1798513408	status	QRX-025	0	-	2000	alexis-11	claude-code
+1798513411	claim	QRX-025	0	-	4000	alexis-11	claude-code
+1798513415	inbox	-	0	-	2000	alexis-11	claude-code
+1798513446
+1798513424	status	QRX-031	1	-	1000	-	claude-code
+1798513446
+1798513425	status	QRX-009	1	-	0	-	claude-code
+1798513446
+1798513425	status	QRX-012	1	-	1000	-	claude-code
+1798513446
+1798513426	status	QRX-015	1	-	0	-	claude-code
+1798513446
+1798513427	status	QRX-010	1	-	0	-	claude-code
+1798513446
+1798513427	status	QRX-011	1	-	1000	-	claude-code
+1798513425	done	QRX-046	0	-	10000	alexis-10	claude-code
