@@ -96,3 +96,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798511516 | deadline abandoned/QRX-028.lease/1798511399 | ABANDONED | QRX-028 abandoned: lease expired 1 min ago; Claim kept, nothing released.
 - 1798512074 | extend QRX-024 | alexis-6 | +web/src/features/ficha/Historia.tsx | Why: montar el botón de descarga del historial; autorizado por el usuario en el chat del lead (Sí, autorizo)
 - 1798514112 | QRX-025 | escaneo simulado en BD de pruebas (ADR 0004 pendiente); extraccion manual sin IA | Why: EscanerPendiente deja todo en pendiente; sin proveedor IA no hay propuestas
+- 1798514259 | QRX-025 | no marcar done: smoke falla por lint de QRX-029 en main; CI pendiente de ci.yml; PR depende de #54 | Why: smoke debe pasar antes de done y no es de mis Paths
