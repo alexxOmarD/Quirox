@@ -47,6 +47,12 @@ def cfdi(total="1160.00", uuid_=UUID_FICTICIO, rfc="AAA010101AAA", forma="03", u
 """.encode()
 
 
+def test_forma_de_pago_es_opcional_en_cfdi_4():
+    """Un CFDI PPD no lleva FormaPago: se lee como None y no se inventa."""
+    sin_forma = cfdi().replace(b' FormaPago="03"', b"")
+    assert facturas.leer_cfdi(sin_forma).forma_pago is None
+
+
 def test_lee_uuid_y_total_del_xml():
     leido = facturas.leer_cfdi(cfdi(total="1160.00"))
     assert leido.uuid_fiscal == uuid.UUID(UUID_FICTICIO)

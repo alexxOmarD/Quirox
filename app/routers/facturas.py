@@ -40,7 +40,7 @@ class FacturaResumen(Salida):
 
 class FacturaDetalle(FacturaResumen):
     paciente_id: Id
-    forma_pago: str
+    forma_pago: str | None
     rfc_receptor: str
     xml_archivo_id: Id
     pdf_archivo_id: Id | None
@@ -73,7 +73,7 @@ def _detalle(vista: facturas.Vista, uso_cfdi: str | None = None) -> FacturaDetal
         cargo_id=factura.cargo_id,
         creada_en=factura.creada_en,
         paciente_id=factura.paciente_id,
-        forma_pago=factura.forma_pago,
+        forma_pago=factura.forma_pago or None,
         rfc_receptor=factura.rfc_receptor,
         xml_archivo_id=factura.xml_archivo_id,
         pdf_archivo_id=factura.pdf_archivo_id,

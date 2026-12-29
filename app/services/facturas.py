@@ -3,9 +3,11 @@
 Reglas que el código aplica (todas "no verificado" contra el SAT: la validación en línea está
 fuera de alcance, IDEA.md §9; lo que sigue es solo forma):
 - Namespace CFDI 4.0 (`http://www.sat.gob.mx/cfd/4`) y del Timbre (`.../TimbreFiscalDigital`).
-- RFC: forma `AAA999999AAA` (3-4 letras, 6 dígitos, 3 caracteres). No se consulta si existe.
-- FormaPago y UsoCFDI: dos dígitos y una letra + dos dígitos. No se revisa el catálogo c_FormaPago
-  ni c_UsoCFDI.
+- FormaPago (opcional en CFDI 4.0, p. ej. PPD): si falta se lee como None. Dos dígitos; catálogo
+  c_FormaPago no revisado.
+- UsoCFDI: una letra y dos dígitos. NO VERIFICADO: forma propuesta por el código, no sale de IDEA.md
+  ni de la spec; el catálogo c_UsoCFDI no se revisa.
+- RFC: la forma `AAA999999AAA` también es propuesta NO VERIFICADA (no sale de IDEA.md ni de la spec).
 - Total: decimal con a lo más dos cifras, se convierte a centavos enteros sin flotantes.
 - El total del cargo es la suma de sus renglones vigentes por responsable, igual que
   `GET /api/cargos/{id}` (`total_centavos`). Es la cifra con la que se coteja: decisión de QRX-029.
@@ -37,7 +39,7 @@ MOTIVO_INFECTADO = "El archivo no pasó la revisión de seguridad"
 _TOTAL = re.compile(r"(0|[1-9]\d{0,11})(\.\d{1,2})?")
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _RFC = re.compile(r"[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}")
-_FORMA_PAGO = re.compile(r"\d{2}")
+_FORMA_PAGO = re.compile(r"\d{2}")  # no verificado: catálogo c_FormaPago no revisado
 _USO_CFDI = re.compile(r"[A-Z]\d{2}")
 _ELEMENTOS = {
     (NS_CFDI, "Comprobante"): "Comprobante",
@@ -64,7 +66,7 @@ class CfdiLeido:
     uuid_fiscal: uuid.UUID
     total_centavos: int
     rfc_receptor: str
-    forma_pago: str
+    forma_pago: str | None
     uso_cfdi: str
 
 
@@ -93,6 +95,12 @@ def _valida(texto: str, patron: re.Pattern[str], dato: str) -> str:
     if not patron.fullmatch(texto):
         raise CfdiInvalido(f"el dato {dato} no tiene la forma esperada")
     return texto
+
+
+def _forma_pago(comprobante: dict[str, str]) -> str | None:
+    """FormaPago es opcional en CFDI 4.0 (p. ej. PPD): si no viene, no se inventa."""
+    texto = comprobante.get("FormaPago")
+    return None if texto is None else _valida(texto, _FORMA_PAGO, "FormaPago")
 
 
 def leer_cfdi(datos: bytes) -> CfdiLeido:
@@ -135,7 +143,7 @@ def leer_cfdi(datos: bytes) -> CfdiLeido:
         uuid_fiscal=uuid.UUID(folio),
         total_centavos=_total_en_centavos(_atributo(comprobante, "Total")),
         rfc_receptor=_valida(_atributo(receptor, "Rfc"), _RFC, "Rfc"),
-        forma_pago=_valida(_atributo(comprobante, "FormaPago"), _FORMA_PAGO, "FormaPago"),
+        forma_pago=_forma_pago(comprobante),
         uso_cfdi=_valida(_atributo(receptor, "UsoCFDI"), _USO_CFDI, "UsoCFDI"),
     )
 
@@ -254,7 +262,8 @@ def registrar(
             cargo_id=cargo_id,
             uuid_fiscal=cfdi.uuid_fiscal,
             total_centavos=cfdi.total_centavos,
-            forma_pago=cfdi.forma_pago,
+            # La columna es NOT NULL: sin FormaPago se guarda "" y la API lo devuelve como null.
+            forma_pago=cfdi.forma_pago or "",
             rfc_receptor=cfdi.rfc_receptor,
             xml_archivo_id=archivo_xml.id,
             pdf_archivo_id=archivo_pdf.id if archivo_pdf is not None else None,
@@ -290,7 +299,7 @@ def ver(db: Session, quien: auth.UsuarioSesion, factura: Factura) -> Vista:
             cargo_total = None
     cfdi = CfdiLeido(
         uuid_fiscal=factura.uuid_fiscal, total_centavos=factura.total_centavos,
-        rfc_receptor=factura.rfc_receptor, forma_pago=factura.forma_pago,
+        rfc_receptor=factura.rfc_receptor, forma_pago=factura.forma_pago or None,
         uso_cfdi="",  # no se guarda: no hay columna (sin migración en este alcance)
     )  # fmt: skip
     rfc_perfil = _rfc_del_perfil(db, quien.consultorio_id, factura.paciente_id)
