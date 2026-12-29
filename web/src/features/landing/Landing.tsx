@@ -1,4 +1,3 @@
-import { Button } from '../../lib/ui'
 
 // Página pública de Quirox. Solo usa lo que dice IDEA.md y el diseño bloqueado (web/DESIGN.md).
 // Sin red externa, sin cookies, sin analítica. Datos de ejemplo ficticios.
@@ -47,20 +46,29 @@ export default function Landing() {
           <p className="mt-4 max-w-prose text-text-2 md:text-xl">
             Cada paciente en una sola ficha, en tiempo real: cita, consulta, receta, cirugía, seguro, factura y pago.
           </p>
-          <div className="mt-8">
-            <Button size="md" onClick={() => document.getElementById('como-funciona')?.scrollIntoView({ behavior: 'smooth' })}>
-              Ver cómo funciona
-            </Button>
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            {/* Primer destino real de la app (App.tsx: calendario). Requiere sesión; sin registro ni demo inventados. */}
+            <a
+              href="#/calendario"
+              className="transition-quirox inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 font-semibold text-accent-ink hover:brightness-110"
+            >
+              Ver la agenda
+            </a>
+            <a href="#como-funciona" className="font-semibold text-text-2 underline">
+              Cómo funciona
+            </a>
           </div>
         </div>
         <figure>
-          <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-1">
+          <div className="aspect-[4/3] overflow-hidden rounded-lg border border-line bg-surface shadow-1">
+            {/* Ficha SOL-000123 (DESIGN.md: hero de la landing). Recorte del bloque Historia, a escala legible. */}
             <img
-              src="/design-lock/screens/agenda-1280.png"
-              alt="Agenda semanal con citas de pacientes ficticios y la columna Por atender con dos solicitudes"
+              src="/design-lock/screens/paciente-1280.png"
+              alt="Ficha de paciente ficticio con la historia: solicitud SOL-000123, consulta y cirugía, con su saldo por cobrar y el pago directo AXA"
               width={1280}
               height={800}
-              className="aspect-[16/10] w-full object-cover object-top"
+              style={{ width: '170%', maxWidth: 'none' }}
+              className="block"
             />
           </div>
           <figcaption className="mt-2 text-sm text-text-2">Datos ficticios de ejemplo.</figcaption>
