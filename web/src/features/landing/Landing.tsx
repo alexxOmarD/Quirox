@@ -64,30 +64,32 @@ export default function Landing() {
         <p className="font-display text-xl">Quirox</p>
       </header>
 
-      <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 pb-12 pt-6 md:grid-cols-[2fr_3fr] md:items-center md:gap-12 md:px-8 md:pb-16 md:pt-8">
-        <div>
+      <section className="pb-12 pt-4 md:pb-16 md:pt-2">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 md:grid-cols-[3fr_2fr] md:items-end md:gap-12 md:px-8">
           <h1 className="font-display text-hero leading-tight">Consultorio y quirófano, unidos en un solo lugar.</h1>
-          <p className="mt-4 max-w-prose text-text-2 md:text-xl">
-            Cada paciente en una sola ficha, en tiempo real: cita, consulta, receta, cirugía, seguro, factura y pago.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            {/* Primer destino real de la app (App.tsx: calendario). Requiere sesión; sin registro ni demo inventados. */}
-            <a
-              href="#/calendario"
-              className="transition-quirox inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 font-semibold text-accent-ink hover:brightness-110"
-            >
-              Ver la agenda
-            </a>
-            <a href="#como-funciona" className="font-semibold text-text-2 underline">
-              Cómo funciona
-            </a>
+          <div>
+            <p className="max-w-prose text-text-2 md:text-xl">
+              Cada paciente en una sola ficha, en tiempo real: cita, consulta, receta, cirugía, seguro, factura y pago.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              {/* Primer destino real de la app (App.tsx: calendario). Requiere sesión; sin registro ni demo inventados. */}
+              <a
+                href="#/calendario"
+                className="transition-quirox inline-flex h-12 items-center justify-center rounded-full bg-accent px-6 font-semibold text-accent-ink hover:brightness-110"
+              >
+                Ver la agenda
+              </a>
+              <a href="#como-funciona" className="font-semibold text-text-2 underline">
+                Cómo funciona
+              </a>
+            </div>
           </div>
         </div>
-        <figure className="md:-mr-8">
-          {/* Ficha SOL-000123 (DESIGN.md: hero). Escritorio: la historia completa con sus insignias; celular: la lista de la historia. */}
-          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 84, 890, 640]} className="hidden md:block" borde={false} />
-          <Recorte src={FICHA} alt={FICHA_ALT} region={[40, 200, 380, 360]} className="md:hidden" />
-          <figcaption className="mt-2 text-sm text-text-2">Datos ficticios de ejemplo.</figcaption>
+        <figure className="mt-8 md:mt-6">
+          {/* Ficha SOL-000123 (DESIGN.md: hero). Escritorio: banda a ancho completo a escala 1:1; celular: la lista de la historia. */}
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 84, 1280, 476]} className="hidden md:block" borde={false} />
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[40, 200, 380, 360]} className="mx-4 md:hidden" />
+          <figcaption className="mx-auto mt-2 max-w-7xl px-4 text-sm text-text-2 md:px-8">Datos ficticios de ejemplo.</figcaption>
         </figure>
       </section>
 
