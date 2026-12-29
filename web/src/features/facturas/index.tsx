@@ -48,6 +48,7 @@ export default function Facturas() {
     if (paciente) return
     const control = new AbortController()
     setBuscando(true)
+    setError('')
     const espera = setTimeout(() => {
       buscar(texto, control.signal)
         .then(({ items }) => setPacientes(items))
