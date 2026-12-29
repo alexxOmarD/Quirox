@@ -1,6 +1,7 @@
 import { CaretLeft } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button, Chip, PageHeader, PageLayout, SectionHeader, Stat, Surface } from '../../lib/ui'
+import { cuidarEscrito } from '../../lib/sesion'
 import { Dictado } from '../dictado/Dictado'
 import { Recetas } from '../recetas/Recetas'
 import {
@@ -75,14 +76,28 @@ export function Editor({ nota, alFirmar, alSalir, alActualizar }: Props) {
       if (document.visibilityState === 'hidden') guardarSolo()
     }
     // Al volver la señal se reintenta lo que se quedó sin guardar.
+    const dejar = cuidarEscrito({
+      pendiente: () => !cerrada.current && (sinRespuesta.current ?? ultimos.current) !== servidor.current.campos,
+      guardar: () =>
+        guardarYa().catch((falla: unknown) => {
+          setError({ texto: mensajeDe(falla), sinGuardar: true })
+          throw falla
+        }),
+      // También cuando el servidor no contestó a tiempo y por eso no hubo error.
+      noSeGuardo: () => setError((antes) => antes ?? { texto: 'No se pudo guardar. Inténtalo de nuevo en un momento.', sinGuardar: true }),
+      soltar: () => {
+        cerrada.current = true
+      },
+    })
     window.addEventListener('online', guardarSolo)
     document.addEventListener('visibilitychange', alOcultar)
     return () => {
       window.removeEventListener('online', guardarSolo)
       document.removeEventListener('visibilitychange', alOcultar)
-      guardarSolo()
+      // Se cuida hasta que termina: cerrar sesión enseguida no debe cortar este guardado.
+      guardarYa().catch(() => undefined).finally(dejar)
     }
-  }, [guardarSolo])
+  }, [guardarSolo, guardarYa])
 
   async function terminar(accion: 'firmar' | 'descartar') {
     setOcupado(true)

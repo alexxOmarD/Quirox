@@ -1,7 +1,8 @@
 import { CalendarBlank, FileText, SignOut, Square, UserCircle, type Icon } from '@phosphor-icons/react'
-import { useEffect, useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { ConSesion } from './features/login/ConSesion'
-import { salir } from './lib/sesion'
+import { TextoPerdido } from './features/login/TextoPerdido'
+import { salir, useSesion, type Salida } from './lib/sesion'
 import { AppShell, Button, type Lugar, type Vista } from './lib/ui'
 import { Calendario, FichaPaciente, NotaConsulta } from './lib/ui/locked'
 
@@ -69,7 +70,21 @@ function vistaDeLaLiga(): string {
 export default function App() {
   const [actual, setActual] = useState(vistaDeLaLiga)
   const [hash, setHash] = useState(() => window.location.hash)
-  const [falloSalir, setFalloSalir] = useState(false)
+  const sesion = useSesion()
+  const quien = 'usuario' in sesion ? sesion.usuario.id : null
+  // Con su dueño: quien entre después no debe ver el aviso de la persona anterior.
+  const [cierre, setCierre] = useState<{ de: string | null; salida: Salida | 'cerrando' } | null>(null)
+  const salida = cierre && cierre.de === quien ? cierre.salida : null
+  const avisoSalida = useRef<HTMLDivElement & HTMLParagraphElement>(null)
+  // El menú se toca desde cualquier parte de la pantalla: el aviso se lleva a la vista.
+  // Con llaves: desde Chrome 150 `scrollIntoView` devuelve una promesa y React la tomaría como limpieza.
+  useEffect(() => {
+    avisoSalida.current?.scrollIntoView({ block: 'center' })
+    avisoSalida.current?.focus({ preventScroll: true })
+  }, [salida])
+  // Al quitar un aviso desaparece el botón que tenía el foco: sigue en la pantalla, no al principio de la página.
+  const contenido = useRef<HTMLDivElement>(null)
+  const alContenido = () => contenido.current?.focus({ preventScroll: true })
   // Atrás, adelante y la marca cambian solo el hash: la pantalla lo sigue.
   useEffect(() => {
     const alCambiar = () => {
@@ -82,8 +97,10 @@ export default function App() {
   const vista = vistas.find((v) => v.id === actual) ?? vistas[0]
   const Pantalla = vista.Pantalla
 
-  async function cerrar() {
-    setFalloSalir(!(await salir()))
+  async function cerrar(aunqueSePierda = false) {
+    if (salida === 'cerrando') return
+    setCierre({ de: quien, salida: 'cerrando' })
+    setCierre({ de: quien, salida: await salir(aunqueSePierda) })
   }
 
   // Quien acepta una invitación no tiene cuenta: ve su pantalla sola, sin la barra de la app.
@@ -101,18 +118,49 @@ export default function App() {
         views={menu}
         current={actual}
         onSelect={(id) => {
-          setFalloSalir(false)
-          if (id !== SALIR.id) window.location.hash = `#/${id}`
-          else void cerrar()
+          if (id === SALIR.id) return void cerrar()
+          if (salida !== 'cerrando') setCierre(null)
+          window.location.hash = `#/${id}`
         }}
       >
-        {falloSalir && (
-          <div role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
+        <TextoPerdido alQuitar={alContenido} />
+        {/* Siempre montado: un lector de pantalla anuncia el texto que llega, no el que ya venía. */}
+        <div role="status">
+          {salida === 'cerrando' && (
+            <p ref={avisoSalida} tabIndex={-1} className="mb-6 rounded-lg bg-surface p-4">Guardando y cerrando sesión…</p>
+          )}
+        </div>
+        {(salida === 'sin-guardar' || salida === 'otra-pestana') && (
+          <div ref={avisoSalida} tabIndex={-1} role="alert" className="mb-6 grid gap-4 rounded-lg bg-surface p-4">
+            <div>
+              <p className="font-semibold">
+                {salida === 'sin-guardar' ? 'No se pudo guardar lo que escribiste.' : 'Hay algo sin guardar en otra pestaña.'}
+              </p>
+              <p className="text-text-2">
+                {salida === 'sin-guardar' ? 'Si cierras sesión ahora, se pierde.' : 'Ve a ella para guardarlo. Si cierras sesión ahora, se pierde.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button
+                size="sm" variant="secondary"
+                onClick={() => {
+                  setCierre(null)
+                  alContenido()
+                }}
+              >
+                Seguir aquí
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void cerrar(true)}>Cerrar sesión sin guardar</Button>
+            </div>
+          </div>
+        )}
+        {salida === 'sin-red' && (
+          <div ref={avisoSalida} tabIndex={-1} role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
             <p className="font-semibold">No se pudo cerrar la sesión: sigue abierta en este aparato. Revisa tu conexión.</p>
             <Button size="sm" variant="secondary" onClick={() => void cerrar()}>Reintentar</Button>
           </div>
         )}
-        <Pantalla />
+        <div ref={contenido} tabIndex={-1} className="outline-none"><Pantalla /></div>
       </AppShell>
     </ConSesion>
   )
