@@ -28,6 +28,9 @@ def _tomar_medicos_y(
 
     Así dos médicos que se desactivan entre sí a la vez se turnan y el segundo ve el resultado
     del primero: no se puede dejar al consultorio sin médico (R6) ni haber interbloqueos.
+
+    `key_share`: quien liga algo a un médico (sus avisos en un aparato) no espera a este candado.
+    Podría tener ya tomada una fila que la baja va a borrar, y las dos se trabarían.
     """
     filas = db.scalars(
         select(Usuario)
@@ -36,7 +39,7 @@ def _tomar_medicos_y(
             (Usuario.rol == "medico") | (Usuario.id == objetivo_id),
         )
         .order_by(Usuario.id)
-        .with_for_update()
+        .with_for_update(key_share=True)
         .execution_options(populate_existing=True)
     ).all()
     actor = next((u for u in filas if u.id == quien.id), None)
