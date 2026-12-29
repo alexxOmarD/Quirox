@@ -83,9 +83,9 @@ export default function Landing() {
             </a>
           </div>
         </div>
-        <figure>
+        <figure className="md:-mr-8">
           {/* Ficha SOL-000123 (DESIGN.md: hero). Escritorio: la historia completa con sus insignias; celular: la lista de la historia. */}
-          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 70, 890, 640]} className="hidden md:block" borde={false} />
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 84, 890, 640]} className="hidden md:block" borde={false} />
           <Recorte src={FICHA} alt={FICHA_ALT} region={[40, 200, 380, 360]} className="md:hidden" />
           <figcaption className="mt-2 text-sm text-text-2">Datos ficticios de ejemplo.</figcaption>
         </figure>
