@@ -78,7 +78,13 @@ export function Editor({ nota, alFirmar, alSalir, alActualizar }: Props) {
     // Al volver la señal se reintenta lo que se quedó sin guardar.
     const dejar = cuidarEscrito({
       pendiente: () => !cerrada.current && (sinRespuesta.current ?? ultimos.current) !== servidor.current.campos,
-      guardar: guardarYa,
+      guardar: () =>
+        guardarYa().catch((falla: unknown) => {
+          setError({ texto: mensajeDe(falla), sinGuardar: true })
+          throw falla
+        }),
+      // También cuando el servidor no contestó a tiempo y por eso no hubo error.
+      noSeGuardo: () => setError((antes) => antes ?? { texto: 'No se pudo guardar. Inténtalo de nuevo en un momento.', sinGuardar: true }),
       soltar: () => {
         cerrada.current = true
       },
