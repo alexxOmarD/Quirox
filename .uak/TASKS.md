@@ -932,3 +932,43 @@ Supuestos del plan:
   - Fuera de alcance: cualquier otro cambio de la pantalla de facturas
 - **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** mover `setBuscando(true)` y `setError('')` al manejador que cambia el texto, o derivarlos del estado de la petición
+
+## QRX-047 · Tiempo real exige el segundo paso y los avisos no se traban entre sí
+
+- **Type:** bug
+- **Priority:** P1
+- **Estimate:** 2 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` T1 · hallazgos bajos de la revisión del PR 56
+- **Depends on:** QRX-027, QRX-044
+- **Paths:** app/routers/tiempo_real.py, app/services/tiempo_real.py, app/tests/test_tiempo_real.py, app/services/push.py, app/tests/test_push.py, docs/contracts/api.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con el segundo paso obligatorio, `/api/ws` no abre la conexión de un médico que no lo ha activado, igual que el resto de la API; al activarlo, conecta sin volver a entrar
+  - La asistente, y el médico que ya lo activó, se conectan como hoy
+  - Dos personas del mismo consultorio con sesiones terminadas activan sus avisos al mismo tiempo y las dos quedan activas: hoy una puede fallar por un interbloqueo en la base
+  - Revisión de `security-reviewer` sin hallazgos HIGH
+- **Tests:** ws_rechaza_al_medico_sin_segundo_paso, ws_acepta_al_medico_con_segundo_paso, ws_no_pide_segundo_paso_a_la_asistente, dos_altas_a_la_vez_no_se_traban
+- **Verify:** `uv run pytest -q app/tests/test_tiempo_real.py app/tests/test_push.py`
+- **Next step:** escribir `ws_rechaza_al_medico_sin_segundo_paso` y verla fallar
+
+## QRX-048 · Avisos claros al cerrar sesión y al interrumpirse un dictado
+
+- **Type:** bug
+- **Priority:** P2
+- **Estimate:** 2 h
+- **Rubric / Spec:** `docs/specs/001-acceso/` · hallazgos menores de la crítica de diseño del PR 57
+- **Depends on:** QRX-045
+- **Paths:** web/src/App.tsx, web/src/lib/sesion.ts, web/src/features/login/, web/src/features/consulta/Editor.tsx, web/src/features/dictado/Dictado.tsx
+- **Freeze-Allowed:** no
+- **Test-First:** no (todo ocurre en el navegador y `web/` no tiene corredor de pruebas; se comprueba en navegador real contra el servidor)
+- **Acceptance:**
+  - Con el aviso de texto sin guardar a la vista hay un solo botón principal en la pantalla, y la nota dice «Sin guardar», no «Guardando…»
+  - El aviso dice qué pasó una sola vez y, si el texto está en otra pestaña, dice que hay que ir a ella
+  - Si la sesión vence mientras se dicta, al volver la misma persona se le dice que la grabación se detuvo; si entra otra, se avisa que quedó algo sin guardar, sin decir de quién ni de qué paciente
+  - Si no se puede cerrar la sesión desde la pantalla vencida o desde la de activar el segundo paso, el motivo aparece junto al botón que se tocó
+  - Al quitar un aviso el foco no se pierde, y los avisos se anuncian con lector de pantalla
+  - Recipe: flow · Hero: aviso de texto sin guardar
+  - Se comprueba en navegador real a 390 y 1280, con captura de cada aviso en los dos anchos
+  - Fuera de alcance: avisar de una adenda o una receta a medio escribir
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** capturar cada aviso como está hoy
