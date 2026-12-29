@@ -37,7 +37,7 @@ export default function Landing() {
         <p className="font-display text-xl">Quirox</p>
       </header>
 
-      <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 pb-12 pt-6 md:grid-cols-[5fr_7fr] md:items-center md:gap-12 md:px-8 md:pb-16 md:pt-8">
+      <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 pb-12 pt-6 md:grid-cols-[2fr_3fr] md:items-center md:gap-12 md:px-8 md:pb-16 md:pt-8">
         <div>
           <h1 className="font-display text-hero leading-tight">Consultorio y quirófano, unidos en un solo lugar.</h1>
           <p className="mt-4 max-w-prose text-text-2 md:text-xl">
@@ -57,15 +57,14 @@ export default function Landing() {
           </div>
         </div>
         <figure>
-          <div className="aspect-[4/3] overflow-hidden rounded-lg">
+          <div className="aspect-[5/4] overflow-hidden rounded-lg">
             {/* Ficha SOL-000123 (DESIGN.md: hero de la landing). Recorte del bloque Historia, a escala legible. */}
             <img
               src="/design-lock/screens/paciente-1280.png"
               alt="Ficha de paciente ficticio con la historia: solicitud SOL-000123, consulta y cirugía, con su saldo por cobrar y el pago directo AXA"
               width={1280}
               height={800}
-              style={{ width: '170%', maxWidth: 'none' }}
-              className="block"
+              className="block w-[330%] max-w-none md:w-[170%]"
             />
           </div>
           <figcaption className="mt-2 text-sm text-text-2">Datos ficticios de ejemplo.</figcaption>
