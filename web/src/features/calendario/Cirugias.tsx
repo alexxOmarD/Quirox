@@ -58,7 +58,7 @@ function Contenido({ estado, alReintentar, alVer }: PropsAviso) {
   if (estado === 'fallo') {
     return (
       <>
-        <p role="alert" className="font-semibold text-bad">No se pudieron cargar las cirugías.</p>
+        <p role="alert" className="font-semibold text-bad">No cargaron las cirugías: puede faltar alguna.</p>
         <Button variant="secondary" size="sm" className="shrink-0" onClick={alReintentar}>Reintentar</Button>
       </>
     )
