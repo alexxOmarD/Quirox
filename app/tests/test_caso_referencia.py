@@ -14,18 +14,18 @@ RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ))
 
 from e2e import caso as harness
-from e2e.caso import correr_caso_axa, ruta_historial_registrada
+from e2e.caso import correr_caso_axa
 
 
 @pytest.fixture(scope="module")
 def caso() -> dict:
     """Una sola corrida para las tres pruebas: crea el consultorio ficticio y recorre los pasos."""
     if not (RAIZ / "web" / "dist" / "index.html").exists():
-        pytest.skip("falta web/dist: npm --prefix web ci && npm --prefix web run build")
+        pytest.fail("falta web/dist: npm --prefix web ci && npm --prefix web run build")
     try:
         return correr_caso_axa()
     except harness.NavegadorNoDisponible as error:
-        pytest.skip(str(error))
+        pytest.fail(str(error))
 
 
 def test_caso_axa_recorre_los_seis_pasos(caso):
@@ -50,9 +50,5 @@ def test_saldo_final_es_cero_y_el_corte_cuadra(caso):
     assert caso["obs"]["corte_cuadra"] is True
 
 
-@pytest.mark.skipif(
-    not ruta_historial_registrada(),
-    reason="QRX-024 (historial PDF) aún no está en esta rama: GET .../historial.pdf no existe",
-)
 def test_paso_6_descarga_el_historial_pdf(caso):
     assert caso["obs"]["historial_pdf"] == "%PDF-"
