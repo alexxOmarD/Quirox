@@ -1,34 +1,61 @@
 
 // Página pública de Quirox. Solo usa lo que dice IDEA.md y el diseño bloqueado (web/DESIGN.md).
 // Sin red externa, sin cookies, sin analítica. Datos de ejemplo ficticios.
-// El montaje en App.tsx no es de esta tarea (ver PR): este archivo no tiene `index.tsx`.
+// Se monta como pestaña (index.tsx). Montarla en la raíz pública requiere App.tsx tras mergear QRX-045 (followup).
 
 const FUENTE_TIEMPO =
   'https://www.cio.com/article/4000136/doctoralia-optimiza-la-gestion-sanitaria-con-noa-su-asistente-impulsado-por-ia.html'
+
+// Capturas del diseño bloqueado: 1280×800. Cada recorte es [x, y, ancho, alto] en esa escala.
+type Region = readonly [number, number, number, number]
+
+/** Muestra solo la región indicada de una captura, a escala legible: el texto no se reduce por debajo de su tamaño real. */
+function Recorte({ src, alt, region, className = '' }: { src: string; alt: string; region: Region; className?: string }) {
+  const [x, y, w, h] = region
+  return (
+    <div className={`overflow-hidden rounded-lg border border-line ${className}`} style={{ aspectRatio: `${w} / ${h}` }}>
+      <img
+        src={src}
+        alt={alt}
+        width={1280}
+        height={800}
+        loading="lazy"
+        className="block max-w-none"
+        style={{ width: `${(1280 / w) * 100}%`, marginLeft: `${(-x / w) * 100}%`, marginTop: `${(-y / w) * 100}%` }}
+      />
+    </div>
+  )
+}
 
 const PASOS = [
   {
     numero: '01',
     titulo: 'Agenda',
     texto: 'La asistente arrastra una solicitud a un hueco libre. La cita queda por confirmar y el calendario no deja empalmes.',
-    imagen: '/design-lock/screens/agenda-1280.png',
-    alt: 'Agenda semanal con citas de pacientes ficticios y la columna Por atender con dos solicitudes',
+    src: '/design-lock/screens/agenda-1280.png',
+    alt: 'Columna Por atender con dos solicitudes de pacientes ficticios',
+    region: [880, 195, 380, 330] as Region,
   },
   {
     numero: '02',
     titulo: 'Nota',
     texto: 'El doctor dicta en el celular. La nota se llena sola por secciones: signos vitales, observaciones, diagnóstico y plan.',
-    imagen: '/design-lock/screens/nota-1280.png',
-    alt: 'Nota de consulta con signos vitales y el botón Dictar nota, con datos ficticios',
+    src: '/design-lock/screens/nota-1280.png',
+    alt: 'Signos vitales de una nota con datos ficticios, llenados por dictado',
+    region: [310, 290, 390, 230] as Region,
   },
   {
     numero: '03',
     titulo: 'Ficha',
     texto: 'Todo queda en la ficha del paciente: su historia y el saldo por cobrar, sin importar quién lo capturó.',
-    imagen: '/design-lock/screens/paciente-1280.png',
-    alt: 'Ficha de paciente ficticio con su historia y el saldo por cobrar',
+    src: '/design-lock/screens/paciente-1280.png',
+    alt: 'Historia de un paciente ficticio con su solicitud y su consulta',
+    region: [40, 200, 380, 360] as Region,
   },
 ] as const
+
+const FICHA = '/design-lock/screens/paciente-1280.png'
+const FICHA_ALT = 'Ficha de paciente ficticio con la historia: solicitud SOL-000123, consulta y cirugía, con su estado y el saldo por cobrar'
 
 export default function Landing() {
   return (
@@ -57,16 +84,9 @@ export default function Landing() {
           </div>
         </div>
         <figure>
-          <div className="aspect-[5/4] overflow-hidden rounded-lg">
-            {/* Ficha SOL-000123 (DESIGN.md: hero de la landing). Recorte del bloque Historia, a escala legible. */}
-            <img
-              src="/design-lock/screens/paciente-1280.png"
-              alt="Ficha de paciente ficticio con la historia: solicitud SOL-000123, consulta y cirugía, con su saldo por cobrar y el pago directo AXA"
-              width={1280}
-              height={800}
-              className="block w-[330%] max-w-none md:w-[170%]"
-            />
-          </div>
+          {/* Ficha SOL-000123 (DESIGN.md: hero). Escritorio: la historia completa con sus insignias; celular: la lista de la historia. */}
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 70, 890, 640]} className="hidden md:block" />
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[40, 200, 380, 360]} className="md:hidden" />
           <figcaption className="mt-2 text-sm text-text-2">Datos ficticios de ejemplo.</figcaption>
         </figure>
       </section>
@@ -83,7 +103,7 @@ export default function Landing() {
                 </p>
                 <p className="mt-2 text-text-2">{paso.texto}</p>
               </div>
-              <img src={paso.imagen} alt={paso.alt} width={1280} height={800} loading="lazy" className="w-full rounded-lg border border-line bg-surface-2 object-contain" />
+              <Recorte src={paso.src} alt={paso.alt} region={paso.region} />
             </li>
           ))}
         </ol>
