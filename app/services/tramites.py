@@ -294,14 +294,14 @@ def _montos(db, quien, t, datos: dict) -> dict:
     co = datos.get("coaseguro") or {}
     try:
         r = repartir(
-            total, datos.get("autorizado_centavos"), datos.get("deducible_centavos", 0),
+            total, datos.get("autorizado_centavos"), (datos.get("deducible_centavos") or 0),
             (co.get("modo"), co.get("valor", 0)), co.get("tope_centavos"),
         )  # fmt: skip
     except (ValueError, TypeError):
         raise Condicion(["montos"]) from None
     return {
         "cargo_id": cargo_id, "autorizado_centavos": datos["autorizado_centavos"],
-        "deducible_centavos": datos.get("deducible_centavos", 0),
+        "deducible_centavos": (datos.get("deducible_centavos") or 0),
         "coaseguro_modo": co.get("modo"), "coaseguro_pb": co.get("valor") if co.get("modo") == "pb" else None,
         "coaseguro_tope_centavos": co.get("tope_centavos"), "coaseguro_centavos": r["coaseguro"],
         "aseguradora_paga_centavos": r["aseguradora"], "paciente_paga_centavos": r["paciente"],
@@ -334,7 +334,9 @@ def _condicion(db, quien, t, a: str, nota: str | None, datos: dict):
         hist["reparto"] = {k: v for k, v in cambios.items() if k.endswith("centavos")}
     if (de, a) == ("autorizado", "pagado"):
         if t.modalidad == "reembolso":
-            pass  # reembolso: solo nota (spec 003 transición 9)
+            # Spec 003, fila 9: en reembolso la única condición es una nota.
+            if not (nota or "").strip():
+                faltan.append("nota")
         else:
             if t.cargo_id is None:
                 faltan.append("cargo")

@@ -414,3 +414,35 @@ def test_alertas_concurrentes_no_duplican_pendientes(asistente, admin, datos, ca
             text("SELECT count(*) FROM pendientes WHERE origen LIKE :o"), {"o": f"tramite:{tid}%"}
         ).scalar_one()
     assert n == 1
+
+
+def test_reembolso_pagado_exige_nota(asistente, admin, datos, caso):
+    # Spec 003, fila 9: en `reembolso` la transición a `pagado` solo exige una nota.
+    _poliza(admin, datos)
+    creado = asistente.post(
+        "/api/tramites",
+        json={
+            "paciente_id": str(datos["paciente"]), "caso_id": str(caso),
+            "aseguradora": "AXA", "modalidad": "reembolso",
+        },
+    )  # fmt: skip
+    tid = creado.json()["id"]
+    assert _transicionar(asistente, tid, {"a": "documentos_pendientes"}).status_code == 200
+    _estudio(admin, datos)
+    marcas = {"informe_medico": True, "solicitud_pago_directo": True}
+    assert _transicionar(asistente, tid, {"a": "enviado", "checklist": marcas}).status_code == 200
+    assert (
+        _transicionar(asistente, tid, {"a": "en_revision", "folio": "AXA-FOL-2"}).status_code == 200
+    )
+    cargo = cargo_ok(asistente, datos, caso, linea(4500000, responsable="paciente"))
+    autorizar = {
+        "a": "autorizado", "cargo_id": cargo["id"], "autorizado_centavos": 4500000,
+        "coaseguro": {"modo": "monto", "valor": 0},
+    }  # fmt: skip
+    assert _transicionar(asistente, tid, autorizar).status_code == 200
+    sin_nota = _transicionar(asistente, tid, {"a": "pagado"})
+    assert sin_nota.status_code == 422
+    assert sin_nota.json()["faltan"] == ["nota"]
+    con_nota = _transicionar(asistente, tid, {"a": "pagado", "nota": "Reembolso depositado"})
+    assert con_nota.status_code == 200, con_nota.text
+    assert con_nota.json()["estado"] == "pagado"
