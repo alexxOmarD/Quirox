@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798497188
+Updated: 1798504863
 AVAILABLE: QRX-025 QRX-029 QRX-031 
 CLAIMED: QRX-024 QRX-028 
 BLOCKED: -
@@ -11,18 +11,18 @@ CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 QRX-021 | REVIEW | alexis-5 | until 1798581737
-QRX-024 | CLAIMED | alexis-6 | until 1798501759
+QRX-024 | CLAIMED | alexis-6 | until 1798501759 (EXPIRED: release --expired --read-summary TOKEN)
 QRX-028 | CLAIMED | alexis-7 | until 1798511399
 QRX-038 | REVIEW | cris-11 | until 1798516829
 QRX-045 | REVIEW | cris-22 | until 1798579480
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798486953 | QRX-021 | persistencia sobre libro existente (aplicar reparto = QRX-022); marcas de checklist informe/solicitud van en historial datos | Why: informe y solicitud no 
-- 1798487359 | QRX-024 | componente sin montar: pendiente decisión humana (scope, Historia.tsx de QRX-026) | Why: Historia.tsx fuera de Paths
-- 1798487685 | QRX-021 | pantalla sin capturas: no hay entorno sembrado | Why: design-critic necesita capturas; done lo exige
-- 1798488719 | deadline abandoned/QRX-038.rejected/1798487236 | ABANDONED | QRX-038 abandoned: owner cris-11 not seen for 971 min; Claim kept, nothing released.
 - 1798488719 | deadline decision/QRX-024-1798487352/1798488252 | BLOCKED_OTHER_TASK | Option: Montar DescargaHistorial (web/src/features/historial/) en web/src/features/ficha/Histo
+- 1798504863 | deadline lease/QRX-024/1798501759 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1798504863 | deadline abandoned/QRX-021.rejected/1798495583 | ABANDONED | QRX-021 abandoned: owner alexis-5 not seen for 154 min; Claim kept, nothing released.
+- 1798504863 | deadline abandoned/QRX-024.lease/1798501759 | ABANDONED | QRX-024 abandoned: lease expired 51 min ago; Claim kept, nothing released.
+- 1798504863 | deadline decision/QRX-028-1798497184/1798498084 | BLOCKED_OTHER_TASK | Option: Montar la landing en web/src/App.tsx (ruta pública sin barra, #/ por defecto) con una
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
