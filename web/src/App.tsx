@@ -75,12 +75,16 @@ export default function App() {
   // Con su dueño: quien entre después no debe ver el aviso de la persona anterior.
   const [cierre, setCierre] = useState<{ de: string | null; salida: Salida | 'cerrando' } | null>(null)
   const salida = cierre && cierre.de === quien ? cierre.salida : null
-  const avisoSalida = useRef<HTMLDivElement>(null)
+  const avisoSalida = useRef<HTMLDivElement & HTMLParagraphElement>(null)
   // El menú se toca desde cualquier parte de la pantalla: el aviso se lleva a la vista.
   // Con llaves: desde Chrome 150 `scrollIntoView` devuelve una promesa y React la tomaría como limpieza.
   useEffect(() => {
     avisoSalida.current?.scrollIntoView({ block: 'center' })
+    avisoSalida.current?.focus({ preventScroll: true })
   }, [salida])
+  // Al quitar un aviso desaparece el botón que tenía el foco: sigue en la pantalla, no al principio de la página.
+  const contenido = useRef<HTMLDivElement>(null)
+  const alContenido = () => contenido.current?.focus({ preventScroll: true })
   // Atrás, adelante y la marca cambian solo el hash: la pantalla lo sigue.
   useEffect(() => {
     const alCambiar = () => {
@@ -119,29 +123,44 @@ export default function App() {
           window.location.hash = `#/${id}`
         }}
       >
-        <TextoPerdido />
-        {salida === 'cerrando' && (
-          <div ref={avisoSalida} role="status" className="mb-6 rounded-lg bg-surface p-4">Guardando y cerrando sesión…</div>
-        )}
-        {salida === 'sin-guardar' && (
-          <div ref={avisoSalida} role="alert" className="mb-6 grid gap-4 rounded-lg bg-surface p-4">
+        <TextoPerdido alQuitar={alContenido} />
+        {/* Siempre montado: un lector de pantalla anuncia el texto que llega, no el que ya venía. */}
+        <div role="status">
+          {salida === 'cerrando' && (
+            <p ref={avisoSalida} tabIndex={-1} className="mb-6 rounded-lg bg-surface p-4">Guardando y cerrando sesión…</p>
+          )}
+        </div>
+        {(salida === 'sin-guardar' || salida === 'otra-pestana') && (
+          <div ref={avisoSalida} tabIndex={-1} role="alert" className="mb-6 grid gap-4 rounded-lg bg-surface p-4">
             <div>
-              <p className="font-semibold">Hay texto sin guardar en este aparato y no se pudo guardar.</p>
-              <p className="text-text-2">Puede estar aquí o en otra pestaña. Si sales ahora, se pierde.</p>
+              <p className="font-semibold">
+                {salida === 'sin-guardar' ? 'No se pudo guardar lo que escribiste.' : 'Hay algo sin guardar en otra pestaña.'}
+              </p>
+              <p className="text-text-2">
+                {salida === 'sin-guardar' ? 'Si cierras sesión ahora, se pierde.' : 'Ve a ella para guardarlo. Si cierras sesión ahora, se pierde.'}
+              </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Button size="sm" onClick={() => setCierre(null)}>Seguir aquí</Button>
-              <Button size="sm" variant="secondary" onClick={() => void cerrar(true)}>Cerrar sesión sin guardar</Button>
+              <Button
+                size="sm" variant="secondary"
+                onClick={() => {
+                  setCierre(null)
+                  alContenido()
+                }}
+              >
+                Seguir aquí
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => void cerrar(true)}>Cerrar sesión sin guardar</Button>
             </div>
           </div>
         )}
         {salida === 'sin-red' && (
-          <div ref={avisoSalida} role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
+          <div ref={avisoSalida} tabIndex={-1} role="alert" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-4">
             <p className="font-semibold">No se pudo cerrar la sesión: sigue abierta en este aparato. Revisa tu conexión.</p>
             <Button size="sm" variant="secondary" onClick={() => void cerrar()}>Reintentar</Button>
           </div>
         )}
-        <Pantalla />
+        <div ref={contenido} tabIndex={-1} className="outline-none"><Pantalla /></div>
       </AppShell>
     </ConSesion>
   )

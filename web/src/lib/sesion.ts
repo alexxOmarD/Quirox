@@ -36,10 +36,12 @@ const pedir = window.fetch.bind(window)
 
 const idDe = (s: Sesion) => ('usuario' in s ? s.usuario.id : null)
 
-/** Lo que alguien escribe y todavía no llega al servidor (la nota de consulta). */
+/** Lo que alguien escribe o dicta y todavía no llega al servidor. */
 type Escrito = {
   pendiente: () => boolean
   guardar: () => Promise<unknown>
+  /** Se intentó guardar para salir y no se pudo: la pantalla lo dice. */
+  noSeGuardo?: () => void
   /** Ya no es de quien está dentro: no se vuelve a enviar. */
   soltar: () => void
 }
@@ -52,6 +54,9 @@ export function cuidarEscrito(escrito: Escrito): () => void {
   escritos.add(escrito)
   return () => void escritos.delete(escrito)
 }
+
+/** Cambió si hay algo pendiente: la pantalla de entrada lo muestra. */
+export const avisarEscrito = () => oyentes.forEach((avisar) => avisar())
 
 function poner(nueva: Sesion) {
   const antes = idDe(actual)
@@ -144,6 +149,7 @@ const pausa = (ms: number) => new Promise<void>((listo) => setTimeout(listo, ms)
 async function guardarAqui(): Promise<boolean> {
   const porGuardar = [...escritos].filter((e) => e.pendiente()).map((e) => e.guardar())
   await Promise.race([Promise.allSettled(porGuardar), pausa(ESPERA_MS)])
+  escritos.forEach((e) => e.pendiente() && e.noSeGuardo?.())
   return !hayEscrito()
 }
 
@@ -176,14 +182,17 @@ entrePestanas?.addEventListener('message', ({ data }: MessageEvent<Aviso>) => {
   void guardarAqui().then((listo) => contestar(listo ? 'listo' : 'falta'))
 })
 
-/** `sin-red` y `sin-guardar`: la sesión sigue abierta. `vencida`: terminó con texto sin guardar, y
+/** `sin-red`, `sin-guardar` y `otra-pestana` (lo que falta está allá): la sesión sigue abierta. `vencida`: terminó con texto sin guardar, y
  * la pantalla de entrada deja elegir. */
-export type Salida = 'listo' | 'sin-red' | 'sin-guardar' | 'vencida'
+export type Salida = 'listo' | 'sin-red' | 'sin-guardar' | 'otra-pestana' | 'vencida'
 
 export async function salir(aunqueSePierda = false): Promise<Salida> {
   if (!aunqueSePierda) {
     const [, otras] = await Promise.all([guardarAqui(), guardarEnOtras()])
-    if (!otras || hayEscrito()) return sesionVencida() ? 'vencida' : 'sin-guardar'
+    if (!otras || hayEscrito()) {
+      if (sesionVencida()) return 'vencida'
+      return hayEscrito() ? 'sin-guardar' : 'otra-pestana'
+    }
   }
   try {
     const respuesta = await pedir('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
