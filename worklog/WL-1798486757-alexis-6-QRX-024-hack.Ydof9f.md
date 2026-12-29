@@ -16,3 +16,4 @@
 - 1798512068 | CLAIMED | alexis-6 | claim; next: montar DescargaHistorial en Historia.tsx (extend), capturas, critic, done; lessons shown #5 | Harness: unknown | Model: unknown
 - 1798512074 | CLAIMED | alexis-6 | Paths extended: +web/src/features/ficha/Historia.tsx · why: montar el botón de descarga del historial; autorizado por el usuario en el chat del lead (Sí, autorizo) | Harness: unknown | Model: unknown
 - 1798512442 | BLOCKED | alexis-6 | smoke falla: web/src/features/ficha/index.tsx:50:5 react-hooks/set-state-in-effect (archivo de QRX-026, fuera de mis Paths, idéntico en la base) | Harness: unknown | Model: unknown
+- 1798513045 | CLAIMED | alexis-6 | desbloqueo: smoke completo falla por lint ajeno (facturas, QRX-046); se entrega con smoke --affected y se declara | Harness: unknown | Model: unknown
