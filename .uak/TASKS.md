@@ -992,3 +992,26 @@ Supuestos del plan:
 - **Tests:** desactivar_no_se_traba_con_un_alta_de_avisos, cambiar_rol_no_se_traba_con_un_alta_de_avisos
 - **Verify:** `uv run pytest -q app/tests/test_usuarios.py app/tests/test_push.py`
 - **Next step:** escribir `desactivar_no_se_traba_con_un_alta_de_avisos` y verla fallar
+
+## QRX-050 · Detalles de las cirugías en la agenda
+
+- **Type:** bug
+- **Priority:** P2
+- **Estimate:** 2 h
+- **Rubric / Spec:** detalles menores de la revisión del PR 70 (QRX-038)
+- **Depends on:** QRX-038
+- **Paths:** web/src/features/calendario/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - A 390, con 7 y con 18 cirugías, el botón de cirugías lleva al título de la lista y se ven las primeras
+  - Tras «Reintentar» con teclado, el foco queda en el aviso de cirugías o en la cuadrícula, no al principio de la página
+  - Se entiende que el botón lleva a la lista antes de tocarlo
+  - Una semana con urgencia se distingue de una sin urgencia en el botón, y una urgencia se distingue de una cirugía programada en la cuadrícula, sin depender solo del color
+  - Queda claro que la lista incluye sábado y domingo aunque la cuadrícula termine en viernes
+  - La cuadrícula no se mueve cuando terminan de cargar las cirugías, y una semana sin cirugías se distingue de una que aún carga
+  - Con 4 cirugías la cuadrícula se sigue viendo al abrir, al menos 70 % a 390×844 y a 1280×720
+  - Se comprueba en navegador real a 390 y 1280, con capturas en los dos anchos
+  - Recipe: calendar · Hero: la cuadrícula de la semana
+- **Test-First:** no (solo interfaz; el proyecto web no tiene pruebas unitarias y se comprueba en navegador)
+- **Verify:** `npm --prefix web run lint && npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** reproducir a 390 con 7 cirugías que el botón deja el título fuera de la vista
