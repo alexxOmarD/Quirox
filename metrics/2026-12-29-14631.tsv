@@ -4,6 +4,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798496986	hook-digest	-	0	-	2000	-	claude-code
 1798496989	next	-	0	-	3000	alexis-7	claude-code
 1798496996	status	QRX-028	0	-	2000	alexis-7	claude-code
@@ -153,3 +154,33 @@
 1798509396	status	QRX-029	0	-	0	alexis-3	claude-code
 1798509400	status	QRX-029	0	-	3000	alexis-3	claude-code
 1798509595	review	QRX-029	0	-	7000	alexis-3	claude-code
+1798511516	next	-	0	-	4000	alexis-3	claude-code
+1798511599	status	QRX-002	0	-	2000	-	claude-code
+1798511601	status	QRX-007	0	-	2000	-	claude-code
+1798512110
+1798511603	status	QRX-039	1	-	1000	-	claude-code
+1798512110
+1798511604	status	QRX-038	1	-	0	-	claude-code
+1798511604	digest	-	0	-	2000	-	claude-code
+1798511714	status	QRX-029	0	-	3000	alexis-8	claude-code
+1798511718	done	QRX-029	0	-	6000	alexis-8	claude-code
+1798511858	status	QRX-021	0	-	4000	-	claude-code
+1798511879	hook-digest	-	0	-	1000	-	claude-code
+1798511935	status	QRX-021	0	-	3000	-	claude-code
+1798511942	status	QRX-021	0	-	0	alexis-3	claude-code
+1798511942	review	QRX-021	0	-	6000	alexis-3	claude-code
+1798511951	review	QRX-021	0	-	4000	alexis-3	claude-code
+1798512010	status	QRX-021	0	-	2000	-	claude-code
+1798512014	done	QRX-021	0	-	8000	alexis-5	claude-code
+1798512024	msg	-	0	-	2000	alexis-5	claude-code
+1798512034	status	QRX-024	0	-	4000	-	claude-code
+1798512044	release	QRX-024	0	-	4000	alexis-9	claude-code
+1798512059	claim	QRX-024	2	error	0	alexis-6	claude-code
+1798512110
+1798512059	status	QRX-024	1	-	0	alexis-6	claude-code
+1798512068	claim	QRX-024	0	-	6000	alexis-6	claude-code
+1798512074	extend	QRX-024	0	-	4000	alexis-6	claude-code
+1798512089	status	QRX-021	0	-	0	alexis-3	claude-code
+1798512089	review	QRX-021	0	-	6000	alexis-3	claude-code
+1798512095	status	QRX-028	0	-	1000	alexis-3	claude-code
+1798512096	status	QRX-045	0	-	0	alexis-3	claude-code
