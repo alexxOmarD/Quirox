@@ -35,9 +35,6 @@ export default function Landing() {
     <div className="min-h-dvh bg-bg text-text">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5 md:px-8">
         <p className="font-display text-xl">Quirox</p>
-        <a href="#como-funciona" className="rounded-full px-4 py-2 text-sm font-semibold text-text-2 hover:bg-surface-2 hover:text-text">
-          Cómo funciona
-        </a>
       </header>
 
       <section className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 pb-12 pt-6 md:grid-cols-[5fr_7fr] md:items-center md:gap-12 md:px-8 md:pb-16 md:pt-8">
@@ -60,7 +57,7 @@ export default function Landing() {
           </div>
         </div>
         <figure>
-          <div className="aspect-[4/3] overflow-hidden rounded-lg border border-line bg-surface shadow-1">
+          <div className="aspect-[4/3] overflow-hidden rounded-lg">
             {/* Ficha SOL-000123 (DESIGN.md: hero de la landing). Recorte del bloque Historia, a escala legible. */}
             <img
               src="/design-lock/screens/paciente-1280.png"
