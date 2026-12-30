@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1798576481
+Updated: 1798594116
 AVAILABLE: -
 CLAIMED: QRX-028 
 BLOCKED: -
@@ -11,15 +11,15 @@ CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 QRX-025 | REVIEW | alexis-11 | until 1798662477
-QRX-028 | CLAIMED | alexis-7 | until 1798590881
+QRX-028 | CLAIMED | alexis-7 | until 1798590881 (EXPIRED: release --expired --read-summary TOKEN)
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1798514259 | QRX-025 | no marcar done: smoke falla por lint de QRX-029 en main; CI pendiente de ci.yml; PR depende de #54 | Why: smoke debe pasar antes de done y no es de mis Pat
 - 1798529124 | deadline lease/QRX-025/1798528659 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798529124 | deadline abandoned/QRX-025.lease/1798528659 | ABANDONED | QRX-025 abandoned: lease expired 7 min ago; Claim kept, nothing released.
 - 1798531531 | deadline lease/QRX-028/1798530723 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798531531 | deadline abandoned/QRX-028.lease/1798530723 | ABANDONED | QRX-028 abandoned: lease expired 13 min ago; Claim kept, nothing released.
+- 1798594116 | extend QRX-028 | alexis-7 | +web/src/App.tsx | Why: la pantalla pública cabe en max-w-5xl y reduce las capturas a 75 %; la landing necesita el ancho completo sin ba
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

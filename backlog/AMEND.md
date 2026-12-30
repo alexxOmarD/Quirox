@@ -185,3 +185,18 @@ Append-only; the last section of an ID replaces its section in the backlog. Why:
 - **Verify:** `uv run pytest -q app/tests/test_historial.py && npm --prefix web run build && bash .uak/bin/design-lint`
 - **Next step:** escribir la consulta que reúne el historial del paciente
 
+
+## QRX-028 · Página pública de Quirox
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 4 h
+- **Rubric / Spec:** IDEA.md §0 · §1
+- **Depends on:** QRX-008, QRX-043
+- **Paths:** web/src/features/landing/, web/src/App.tsx
+- **Freeze-Allowed:** no
+- **Acceptance:** Hecha con el skill `landing-story`: la idea en 5 segundos, un dato con fuente de §10, pantallas reales y el llamado a la acción, Capturas a 1280×720 y 390×844, Recipe: landing · Hero: frase principal con captura del calendario
+- **Test-First:** no (página de contenido; la verifican design-lint y las capturas)
+- **Verify:** `npm --prefix web run build && bash .uak/bin/design-lint`
+- **Next step:** correr el skill `landing-story` con `IDEA.md`
+
