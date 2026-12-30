@@ -17,7 +17,6 @@ function Recorte({ src, alt, region, className = '', borde = true, ancho = 1280 
       <img
         src={src}
         alt={alt}
-        loading="lazy"
         className="block max-w-none"
         style={{ height: 'auto', width: `${(ancho / w) * 100}%`, marginLeft: `${(-x / w) * 100}%`, marginTop: `${(-y / w) * 100}%` }}
       />
@@ -34,7 +33,9 @@ const PASOS: Paso[] = [
     texto: 'La asistente arrastra una solicitud a un hueco libre. La cita queda por confirmar y el calendario no deja empalmes.',
     src: '/design-lock/screens/agenda-1280.png',
     alt: 'Columna Por atender con dos solicitudes de pacientes ficticios',
-    region: [888, 197, 368, 325],
+    region: [32, 205, 840, 330],
+    srcMovil: '/design-lock/screens/agenda-390.png',
+    regionMovil: [8, 173, 374, 300],
   },
   {
     numero: '02',
@@ -93,7 +94,10 @@ export default function Landing() {
             <span className="rounded-full border border-line px-3 py-1 text-sm text-text-2">Datos de ejemplo, no son reales</span>
           </div>
           <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 195, 1280, 405]} className="hidden md:block" borde={false} />
-          <Recorte src={FICHA} alt={FICHA_ALT} region={[880, 195, 380, 405]} className="mx-4 md:hidden" borde={false} />
+          <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 md:hidden">
+            <Recorte src="/design-lock/screens/paciente-390.png" alt={FICHA_ALT} region={[8, 153, 374, 515]} ancho={390} borde={false} />
+            <Recorte src={FICHA} alt={FICHA_ALT} region={[880, 195, 380, 405]} borde={false} />
+          </div>
         </figure>
       </section>
 
