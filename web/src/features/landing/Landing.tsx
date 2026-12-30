@@ -10,31 +10,31 @@ const FUENTE_TIEMPO =
 type Region = readonly [number, number, number, number]
 
 /** Muestra solo la región indicada de una captura, a escala legible: el texto no se reduce por debajo de su tamaño real. */
-function Recorte({ src, alt, region, className = '', borde = true }: { src: string; alt: string; region: Region; className?: string; borde?: boolean }) {
+function Recorte({ src, alt, region, className = '', borde = true, ancho = 1280 }: { src: string; alt: string; region: Region; className?: string; borde?: boolean; ancho?: number }) {
   const [x, y, w, h] = region
   return (
     <div className={`overflow-hidden rounded-lg ${borde ? 'border border-line' : ''} ${className}`} style={{ aspectRatio: `${w} / ${h}`, maxWidth: w }}>
       <img
         src={src}
         alt={alt}
-        width={1280}
-        height={800}
         loading="lazy"
         className="block max-w-none"
-        style={{ width: `${(1280 / w) * 100}%`, marginLeft: `${(-x / w) * 100}%`, marginTop: `${(-y / w) * 100}%` }}
+        style={{ height: 'auto', width: `${(ancho / w) * 100}%`, marginLeft: `${(-x / w) * 100}%`, marginTop: `${(-y / w) * 100}%` }}
       />
     </div>
   )
 }
 
-const PASOS = [
+type Paso = { numero: string; titulo: string; texto: string; src?: string; alt?: string; region?: Region; regionMovil?: Region; srcMovil?: string }
+
+const PASOS: Paso[] = [
   {
     numero: '01',
     titulo: 'Agenda',
     texto: 'La asistente arrastra una solicitud a un hueco libre. La cita queda por confirmar y el calendario no deja empalmes.',
     src: '/design-lock/screens/agenda-1280.png',
     alt: 'Columna Por atender con dos solicitudes de pacientes ficticios',
-    region: [888, 197, 368, 325] as Region,
+    region: [888, 197, 368, 325],
   },
   {
     numero: '02',
@@ -42,17 +42,16 @@ const PASOS = [
     texto: 'El doctor dicta en el celular. La nota se llena sola por secciones: signos vitales, observaciones, diagnóstico y plan.',
     src: '/design-lock/screens/nota-1280.png',
     alt: 'Signos vitales de una nota con datos ficticios, llenados por dictado',
-    region: [296, 270, 688, 375] as Region,
+    region: [296, 270, 688, 388],
+    srcMovil: '/design-lock/screens/nota-390.png',
+    regionMovil: [8, 180, 374, 410],
   },
   {
     numero: '03',
     titulo: 'Ficha',
-    texto: 'Todo queda en la ficha del paciente: su historia, sin importar quién la capturó, junto al saldo por cobrar y lo que falta para el pago directo del seguro.',
-    src: '/design-lock/screens/paciente-1280.png',
-    alt: 'Checklist de pago directo del seguro de un paciente ficticio: qué documentos están listos y cuáles faltan',
-    region: [876, 365, 350, 236] as Region,
+    texto: 'Es la ficha de arriba: la historia del paciente, sin importar quién la capturó, junto al saldo por cobrar y lo que falta para el pago directo del seguro.',
   },
-] as const
+]
 
 const FICHA = '/design-lock/screens/paciente-1280.png'
 const FICHA_ALT = 'Ficha de paciente ficticio con la historia: solicitud SOL-000123, consulta y cirugía, con su estado y el saldo por cobrar'
@@ -110,7 +109,12 @@ export default function Landing() {
                 </p>
                 <p className="mt-2 text-text-2">{paso.texto}</p>
               </div>
-              <Recorte src={paso.src} alt={paso.alt} region={paso.region} borde={false} />
+              {paso.src && paso.alt && paso.region && (
+                <>
+                  <Recorte src={paso.src} alt={paso.alt} region={paso.region} className={paso.regionMovil ? 'hidden md:block' : ''} borde={false} />
+                  {paso.regionMovil && <Recorte src={paso.srcMovil ?? paso.src} alt={paso.alt} region={paso.regionMovil} ancho={paso.srcMovil ? 390 : 1280} className="md:hidden" borde={false} />}
+                </>
+              )}
             </li>
           ))}
         </ol>
