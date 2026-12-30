@@ -108,3 +108,36 @@ Después de cada cambio, redesplegar y repetir.
 1. Revisar que la base esté arriba y que `DATABASE_URL` sea correcta.
 2. Si el log dice «evade RLS», `APP_DATABASE_URL` falta o usa una cuenta con privilegios (ver «Cuentas de la base»).
 3. El log solo dice el tipo de error (nunca la URL ni datos).
+
+## Prueba del caso de referencia (QRX-025)
+Recorre la colecistectomía de IDEA.md §3 con una paciente ficticia de AXA, en dos navegadores (celular y computadora). Crea su propio consultorio en la base de pruebas y levanta su servidor en `UAK_PORT`. Sin secretos: las contraseñas se generan en cada corrida y solo viven en memoria.
+
+**Requisitos (una vez):**
+```bash
+npm --prefix web ci && npm --prefix web run build
+uv run playwright install chromium
+```
+Sin `web/dist` o sin Chromium, la prueba falla y dice qué falta.
+
+**Correrla:**
+```bash
+DATABASE_URL=postgresql+psycopg://USUARIO:CLAVE@localhost:5432/quirox_test UAK_PORT=8350 \
+  uv run pytest -q app/tests/test_caso_referencia.py
+```
+- `DATABASE_URL` (con la cuenta de tu entorno, nunca escrita aquí) debe terminar en `_test` (lo exige `app/tests/conftest.py`). La base debe estar migrada: la prueba aplica `alembic upgrade head` como dueña.
+- El servidor escucha en `127.0.0.1:$UAK_PORT`. Su pid se cierra al terminar la prueba.
+- Los envíos públicos y los logins cuentan por IP, y toda corrida llega desde `127.0.0.1`. Antes de empezar, la prueba borra los contadores de esa IP en `intentos_login` de la base de pruebas. No corras esta prueba contra una base con datos reales.
+
+**Lo que no cubre todavía:**
+- El paso 3 se hace con captura manual de la nota (modo degradado de IDEA.md §4); el dictado con IA se prueba en `test_dictado.py`.
+- El paso 5 simula el veredicto «limpio» del escaneo en los archivos del consultorio de prueba: el motor de escaneo aún no está elegido (ADR 0004). Hasta entonces ningún archivo real se puede extraer ni descargar.
+- La extracción con IA no se prueba aquí; la póliza y la constancia se capturan a mano.
+
+**Si falla:**
+| Mensaje | Qué hacer |
+|---|---|
+| `falta web/dist` | Correr el build del frontend |
+| `no hay Chromium para Playwright` | `uv run playwright install chromium` |
+| `el servidor no respondió a /api/health` | Revisar que `UAK_PORT` esté libre y el servidor arranque (`uvicorn app.main:app --no-proxy-headers`) |
+| `respondió 409: el archivo no está limpio` | El escaneo simulado no corrió: revisar el paso 5 de `e2e/caso.py` |
+| `respondió 429` | Esperar 15 min o correr de nuevo: la limpieza de contadores no alcanzó |
