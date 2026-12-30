@@ -1,7 +1,7 @@
 
 // Página pública de Quirox. Solo usa lo que dice IDEA.md y el diseño bloqueado (web/DESIGN.md).
 // Sin red externa, sin cookies, sin analítica. Datos de ejemplo ficticios.
-// Se monta como pestaña (index.tsx). Montarla en la raíz pública requiere App.tsx tras mergear QRX-045 (followup).
+// Página pública en #/landing, sin la barra de la app (index.tsx `publica`).
 
 const FUENTE_TIEMPO =
   'https://www.cio.com/article/4000136/doctoralia-optimiza-la-gestion-sanitaria-con-noa-su-asistente-impulsado-por-ia.html'
@@ -13,7 +13,7 @@ type Region = readonly [number, number, number, number]
 function Recorte({ src, alt, region, className = '', borde = true }: { src: string; alt: string; region: Region; className?: string; borde?: boolean }) {
   const [x, y, w, h] = region
   return (
-    <div className={`overflow-hidden rounded-lg ${borde ? 'border border-line' : ''} ${className}`} style={{ aspectRatio: `${w} / ${h}` }}>
+    <div className={`overflow-hidden rounded-lg ${borde ? 'border border-line' : ''} ${className}`} style={{ aspectRatio: `${w} / ${h}`, maxWidth: w }}>
       <img
         src={src}
         alt={alt}
@@ -34,7 +34,7 @@ const PASOS = [
     texto: 'La asistente arrastra una solicitud a un hueco libre. La cita queda por confirmar y el calendario no deja empalmes.',
     src: '/design-lock/screens/agenda-1280.png',
     alt: 'Columna Por atender con dos solicitudes de pacientes ficticios',
-    region: [880, 195, 380, 330] as Region,
+    region: [888, 197, 368, 325] as Region,
   },
   {
     numero: '02',
@@ -42,15 +42,15 @@ const PASOS = [
     texto: 'El doctor dicta en el celular. La nota se llena sola por secciones: signos vitales, observaciones, diagnóstico y plan.',
     src: '/design-lock/screens/nota-1280.png',
     alt: 'Signos vitales de una nota con datos ficticios, llenados por dictado',
-    region: [310, 290, 440, 230] as Region,
+    region: [296, 270, 688, 375] as Region,
   },
   {
     numero: '03',
     titulo: 'Ficha',
     texto: 'Todo queda en la ficha del paciente: su historia, sin importar quién la capturó, junto al saldo por cobrar y lo que falta para el pago directo del seguro.',
     src: '/design-lock/screens/paciente-1280.png',
-    alt: 'Historia de un paciente ficticio con su solicitud y su consulta',
-    region: [40, 200, 380, 360] as Region,
+    alt: 'Checklist de pago directo del seguro de un paciente ficticio: qué documentos están listos y cuáles faltan',
+    region: [876, 365, 350, 236] as Region,
   },
 ] as const
 
@@ -60,7 +60,11 @@ const FICHA_ALT = 'Ficha de paciente ficticio con la historia: solicitud SOL-000
 export default function Landing() {
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <section className="pb-12 pt-8 md:pb-16 md:pt-10">
+      <header className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-5 md:px-8">
+        <span aria-hidden="true" className="size-3 rounded-full bg-accent" />
+        <span className="font-display text-lg font-semibold">Quirox</span>
+      </header>
+      <section className="pb-12 pt-2 md:pb-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 md:grid-cols-[3fr_2fr] md:items-end md:gap-12 md:px-8">
           <h1 className="font-display text-hero leading-tight">Consultorio y quirófano, unidos en un solo lugar.</h1>
           <div>
@@ -90,7 +94,7 @@ export default function Landing() {
             <span className="rounded-full border border-line px-3 py-1 text-sm text-text-2">Datos de ejemplo, no son reales</span>
           </div>
           <Recorte src={FICHA} alt={FICHA_ALT} region={[0, 195, 1280, 405]} className="hidden md:block" borde={false} />
-          <Recorte src={FICHA} alt={FICHA_ALT} region={[880, 195, 380, 405]} className="mx-4 md:hidden" />
+          <Recorte src={FICHA} alt={FICHA_ALT} region={[880, 195, 380, 405]} className="mx-4 md:hidden" borde={false} />
         </figure>
       </section>
 
@@ -106,7 +110,7 @@ export default function Landing() {
                 </p>
                 <p className="mt-2 text-text-2">{paso.texto}</p>
               </div>
-              <Recorte src={paso.src} alt={paso.alt} region={paso.region} />
+              <Recorte src={paso.src} alt={paso.alt} region={paso.region} borde={false} />
             </li>
           ))}
         </ol>

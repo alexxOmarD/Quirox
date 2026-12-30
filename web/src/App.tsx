@@ -106,7 +106,8 @@ export default function App() {
   // Quien acepta una invitación no tiene cuenta: ve su pantalla sola, sin la barra de la app.
   if (vista.publica?.(hash)) {
     return (
-      <main className="mx-auto min-h-dvh max-w-5xl px-4 py-8 md:px-8">
+      // La página de inicio es la única pública que ocupa todo el ancho y trae su propia cabecera.
+      <main className={vista.id === 'landing' ? 'min-h-dvh' : 'mx-auto min-h-dvh max-w-5xl px-4 py-8 md:px-8'}>
         <Pantalla />
       </main>
     )
