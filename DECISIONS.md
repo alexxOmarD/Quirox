@@ -102,3 +102,5 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798531531 | deadline lease/QRX-028/1798530723 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798531531 | deadline abandoned/QRX-028.lease/1798530723 | ABANDONED | QRX-028 abandoned: lease expired 13 min ago; Claim kept, nothing released.
 - 1798594116 | extend QRX-028 | alexis-7 | +web/src/App.tsx | Why: la pantalla pública cabe en max-w-5xl y reduce las capturas a 75 %; la landing necesita el ancho completo sin barra de la app (QRX-045 ya integrada, archivo libre); el usuario respondió 'continua' a mi pregunta de ampliar Paths
+- 1798594212 | deadline lease/QRX-028/1798590881 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1798594212 | deadline abandoned/QRX-028.lease/1798590881 | ABANDONED | QRX-028 abandoned: lease expired 55 min ago; Claim kept, nothing released.
