@@ -189,6 +189,11 @@ jobs:
             elif [ -f "$d/yarn.lock" ]; then corepack enable && (cd "$d" && yarn install --frozen-lockfile)
             fi
           done
+      # Quirox: la prueba de punta a punta corre dentro del smoke y necesita web/dist y Chromium antes de pytest.
+      - name: Web build and browser for the end-to-end test
+        run: |
+          npm --prefix web run build
+          uv run --frozen playwright install --with-deps chromium
       # Quirox: los tests de integración necesitan PostgreSQL 16 (nunca SQLite).
       - name: PostgreSQL for the product tests
         run: |

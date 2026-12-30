@@ -35,6 +35,15 @@ jobs:
       - run: uv run ruff format --check app migrations
       - run: uv run alembic upgrade head
       - run: uv run alembic check
+      # La prueba de punta a punta (app/tests/test_caso_referencia.py) sirve web/dist en un Chromium real.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci --no-audit --no-fund
+      - run: npm --prefix web run build
+      - run: uv run playwright install --with-deps chromium
       - run: uv run pytest
   frontend:
     runs-on: ubuntu-latest
