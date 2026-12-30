@@ -2,6 +2,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1798575242	done	QRX-025	0	-	23000	alexis-11	claude-code
 1798575256	hook-digest	-	0	-	12000	-	claude-code
 1798575262	status	QRX-031	0	-	30000	alexis-12	claude-code
@@ -44,3 +45,22 @@
 1798594690	done	QRX-028	0	-	13000	alexis-7	claude-code
 1798595835	wait	QRX-028	4	-	540000	alexis-7	claude-code
 1798596259	status	QRX-028	0	-	4000	alexis-7	claude-code
+1798596889	review	QRX-028	3	own-review	7000	alexis-7	claude-code
+1798596953	review	QRX-028	3	conflict	2000	rev-1	claude-code
+1798596955	status	QRX-028	0	-	1000	-	claude-code
+1798597453	whoami	-	2	unknown-command	0	-	claude-code
+1798596958	status	-	0	-	1000	-	claude-code
+1798596961	status	-	0	-	1000	-	claude-code
+1798596967	status	QRX-028	0	-	2000	-	claude-code
+1798596999	review	QRX-028	3	conflict	2000	reviewer-1	claude-code
+1798597110	register-reviewer	-	3	conflict	1000	NAME	other
+1798597119	register-reviewer	-	0	-	4000	tu-nombre	other
+1798597140	review	QRX-028	0	-	17000	nombre-revisor	claude-code
+1798597157	status	QRX-028	0	-	0	nombre-revisor	claude-code
+1798597162	status	QRX-028	0	-	2000	nombre-revisor	claude-code
+1798597200	review	QRX-028	0	-	6000	nombre-revisor	claude-code
+1798597453
+1798597217	status	QRX-028	1	-	0	alexis-7	claude-code
+1798597235	status	QRX-028	0	-	1000	alexis-3	claude-code
+1798597236	inbox	-	0	-	2000	alexis-3	claude-code
+1798597312	merge	QRX-028	0	-	15000	alexis-7	claude-code
