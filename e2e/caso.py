@@ -27,11 +27,12 @@ from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.engine import Engine
 
 RAIZ = Path(__file__).resolve().parents[1]
-ROL_APP = "quirox_caso_app"
+# Los roles son de todo el clúster: un nombre por corrida evita que dos corridas simultáneas se borren el rol.
+ROL_APP = f"quirox_caso_app_{uuid.uuid4().hex[:8]}"
 
 
 class NavegadorNoDisponible(RuntimeError):
-    """Falta el navegador: la prueba se salta con esta razón, no se da por buena."""
+    """Falta el navegador: la prueba falla con esta razón."""
 
 
 def puerto() -> int:

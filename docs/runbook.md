@@ -117,7 +117,7 @@ Recorre la colecistectomía de IDEA.md §3 con una paciente ficticia de AXA, en 
 npm --prefix web ci && npm --prefix web run build
 uv run playwright install chromium
 ```
-Sin `web/dist` o sin Chromium, la prueba se salta con su razón; no cuenta como aprobada.
+Sin `web/dist` o sin Chromium, la prueba falla y dice qué falta.
 
 **Correrla:**
 ```bash
